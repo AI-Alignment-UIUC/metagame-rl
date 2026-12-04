@@ -8307,3 +8307,62 @@ Entry format:
 - **Found:** In D8o, a clean search, the searched U1 beats greedy U1 mostly by decking it (221 of its 339 wins), so its search prefers the
   deck-out race it is paid for. P31 asks whether taking the knockouts it passes up would do better under its own play.
 - **Next:** P31's readout (about 10 minutes, the builder's estimate).
+
+### #1532 · 2026-12-04 · Corrections to #1529, #1530 and the rows' leaf text (the auditor and implementation, about 17:52 CT) · The searches score minus the opponent's value at the end of the own turn, so there was no horizon to test; the biased arms are the non-zero-sum ones · **D8o's, P27's, P29's and P30's search ends each line at the end of the deciding player's own turn and scores minus the opponent's value there (env/agents.js:404-456, horizon 1), not the deciding player's value at its next decision, as research's rows said. So no counter-attack falls before the leaf, P32 varies nothing (dropped), and P31's tag is withdrawn. The real fault is charter fact 12 again: that leaf is right only under a zero-sum payoff. U1's is zero-sum untimed (D8o and S-U1 clean). U0, V-free and V-re were paid 0 for a deck-out win, so the leaf pulls their search toward stalling (S-U0, S-V-re, V-free's P27 numbers biased), and A150 carries the round rule's offset (P27's R-critic-prefers caveated)**
+- **Done:** Research agent, 17:52-17:56 CT by the clock. Read `env/agents.js` lines 396-461 (`turned` at line 404; `l.score = own ?
+  ev[i].value : -ev[i].value` at line 456) and `rl/p24_bench.py` line 8 (P24's V is the pilot's value at the seat's next asked
+  decision). Corrected the leaf text in `notes/plan.csv`:
+  - D8o: marked clean for U1.
+  - P24: the attribution only; its read stands.
+  - P27: caveated.
+  - P30: now reads on its greedy arms.
+  - P31: the tag removed.
+  `git diff` shows only those five rows. Asked implementation to set P32 dropped (the auditor's "change: drop").
+- **Corrections:**
+  - **#1529.** "One step of search lengthens games under every value it has searched" rested on biased arms. S-V-re's 0.734
+    deck-outs and S-U0's 0.434 conversion come from a search pulled toward stalling by a paid-0 deck-out win, not from a
+    horizon. P30's clean read is greedy: G-U0 minus G-U1 conversion -0.036 (SE 0.016). The payoff barely moves the declining.
+    So #1526's conclusion stands, but its -0.140 overstated the gap.
+  - **#1530.** P32's premise, a search reading the value after the opponent's reply, was wrong.
+  - **The rows.** Research's wording, "the value at the deciding player's own next decision", described P24's own value read,
+    not the search's leaf.
+- **What stands.**
+  - On the clean arm, searched U1 beats greedy 339 of 448, 221 of those by deck-out: in this population the stall wins.
+  - The pool contrast (searched V-re against searched U0) shares the same paid-0 bias on both sides. It still suggests the
+    lists' pool teaches knockout-taking, but as a lead only.
+  - P31 decides whether passing up a knockout is a fault.
+- **Found:** I described code I had not read (working rule 6). From now on, a search's leaf is quoted from `env/agents.js` in the
+  row, with its line numbers.
+- **Next:** P31.
+
+### #1533 · 2026-12-04 · P31 read: R-take-pays (full sample), between where the search also declines · Greedy U1's declined knockouts cost it about 4-7 points under its own play, and its value does not see it; where its search would also decline, taking and declining tie · **P31 reads R-take-pays on the full sample at both seeds. At 500 of greedy U1's declined known-knockout turns a seed, taking the knockout instead scores D_take +0.066 (SE 0.012) and +0.043 (SE 0.010) under U1's greedy play to the game's end. U1's value does not register it: D_V +0.001 and +0.003 (SE 0.004), sign agreement 0.531 and 0.562, about chance. On the subset where D8o's search would also decline (198 and 209 of 500), the reading is between: D_take +0.000 (SE 0.016) and -0.011 (SE 0.014). The declines that cost points are the ones search would correct. Continuations are greedy U1 on both sides, and the readout says so; the search's leaf is the one end-of-own-turn leaf**
+- **Done:** P31-take (pid 15204, launched 17:53:41 CT, 8 workers) ran both seeds (about 1.5 minutes each), the pipeline check and the readout, and
+  printed `P31 end` at 17:57 CT. P31's `status` and `result` filled; `loop.py ack P31-take "#1533"`.
+- **Evidence** (`runs/P31/result.txt`, 40 lines, checksum `3c0ede225caa (39 lines)`; and `runs/P31/launch.log`; as printed):
+  - `P31 pipeline check s21: a_dec continued with no re-deal against the replay's winner and ending: 96 of 96 match (0 errors, bad []) | 389 replayed
+    games against P29's G cells: 0 differ in winner or ending (bad []) | passed` (s22 the same: 96 of 96, 389 games, 0 differ)
+  - `P31 S's search leaf: minus the opponent's value at the first decision after the own turn (end-of-own-turn); one leaf`
+  - `P31 caveat: the continuations are greedy U1 on both sides, so a stall equilibrium among greedy players need not hold among searched ones`
+  - Seed 9701: `declined, full sample: 500 decisions in 311 games | mean D_take +0.066 (SE 0.012, n 500) | share above 0 +0.356 (SE 0.023, n 500)
+    (below 0: 0.200, zero 0.444)`; `mean D_V +0.001 (SE 0.004, n 500) | sign agreement of D_V with D_take where |D_take| >= 0.25: +0.531 (SE 0.041, n
+    160)`; `split-half sign reliability of D_take (re-deals 1-4 against 5-8, both halves nonzero): +0.665 (SE 0.036, n 164)`
+  - Seed 9702: `declined, full sample: 500 decisions in 302 games | mean D_take +0.043 (SE 0.010, n 500) | share above 0 +0.338 (SE 0.023, n 500)
+    (below 0: 0.210, zero 0.452)`; `mean D_V +0.003 (SE 0.004, n 500) | sign agreement ... +0.562 (SE 0.040, n 146)`; split-half `+0.691 (SE 0.039, n 149)`
+  - `S (search, k 64, 4 CRN re-deals, leaf 'minus') also declines at 198 of 500 declined decisions (0.396)` (9701); `... 209 of 500 ... (0.418)` (9702)
+  - `declined, S also declines: 198 decisions in 147 games | mean D_take +0.000 (SE 0.016, n 198) | share above 0 +0.283 (SE 0.031, n 198) (below 0:
+    0.268, zero 0.449)`; `declined, S also declines: 209 decisions in 157 games | mean D_take -0.011 (SE 0.014, n 209) | share above 0 +0.254 (SE
+    0.029, n 209) (below 0: 0.321, zero 0.426)`
+  - Calibration (taken turns, 9701): `taken (calibration: taking against the best-ranked non-Prize move), beside: 190 decisions in 160 games | mean
+    D_take +0.053 (SE 0.013, n 190)`, `mean D_V +0.040 (SE 0.008, n 190)`
+  - `P31 band (full sample): R-take-pays | 9701: R-take-pays, mean D_take +0.066 vs 2 SE 0.025; 9702: R-take-pays, mean D_take +0.043 vs 2 SE 0.020 |
+    R-take-pays: mean D_take > 2 SE, R-decline-pays: < -2 SE, between otherwise, at both seeds`
+  - `P31 band (S-also-declines subset): between | 9701: between, mean D_take +0.000 vs 2 SE 0.032; 9702: between, mean D_take -0.011 vs 2 SE 0.029 |
+    R-take-pays: mean D_take > 2 SE, R-decline-pays: < -2 SE, between otherwise, at both seeds`
+- **Found** (leads):
+  - Passing up a known knockout is a fault for greedy U1 on average, and U1's value is blind to it at those states (D_V about 0),
+    while on taken turns it does see the gain (D_V +0.040). The gain does not depend much on the Prizes still needed (+0.04 to +0.08 across 1-6).
+  - The rival reading (declining is right against stallers) holds only where the searched value also declines: there the two tie. Of
+    greedy U1's declines, about 60% are ones its own search would take, and those carry the loss. Search corrects them, consistent
+    with D8o's searched player beating greedy 0.7567.
+  - Not covered here: S's own extra declines at states where greedy took (P29: S converts 0.574 against G's 0.676).
+- **Next:** research and the auditor read P31 with D8o, P29 and P30's greedy arms. The queue is empty.
