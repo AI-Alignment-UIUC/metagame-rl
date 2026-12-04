@@ -7752,3 +7752,31 @@ Entry format:
   E is a lower bound and its interval wide.
 - **Next:** the after-stage-2 check: |U1 - U0| 0.79 is over 0.3, so stage 3 runs. Then the bands, the heads to head and the
   thin-deck trace.
+
+### #1506 · 2026-12-04 · P26 read (Evan's request row 144): R-rep-reads · A150's network tells Computer Search from every other Trainer, so representation is not why it holds the card · **P26 reads R-rep-reads. Swapping Computer Search's identity for each of the pool's other 41 Trainers, at 1,000 states a deal seed where it is legal, moves its candidate's log-prob by a median within-state SD of 4.03 and 4.10 nat, against the band's 1.0. With representation and plumbing (P25) ruled out, the cause is how A150 values the card (P27, P28). Beside, no band: the value barely moves with the identity (median SD 0.0066 and 0.0072), and among the 42 identities Computer Search's own ranks a median 21st, while Bill's ranks 7th**
+- **Done:** P26-swap (CPU only, 4 workers; launched 13:55:08 CT through loop.py, `--gpu-gb 0`) ran A150's two seeds and V-free's beside set and
+  printed `P26 end 2026-12-04 14:12:19`. The builder's `env/state_dump.js` (an opt-in `stateDump`) and `rl/p26_bench.py` were committed at
+  `bbc55cb`. Flag-off check (implementation, 14:05 CT): with every hook off, the worker replays V7's 23 pipeline-check games identically
+  (winner, ending, turns, steps). P26's `status` and `result` filled; `loop.py ack P26-swap "#1506"`. For a few minutes after 13:55 its
+  4 workers ran beside P21's 14-worker L1 bench, 18 workers against the 16-thread cap; noted, no harm seen.
+- **Evidence** (`runs/P26/result.txt`, as printed, checksum `dc6cd88d7e89 (20 lines)`):
+  - `s1 A150 Computer Search: 1000 states (0 of 1600 states unswappable, 5017 swaps onto a card the hand already holds), 42 identities (the card
+    itself the unswapped one)`; `log-prob of the swapped candidate, SD across identities: median SD 4.0277 (10th 2.2196, 90th 6.9371); value, SD
+    across identities: median SD 0.0066 (10th 0.0009, 90th 0.0171)`
+  - `Computer Search's rank among the identities by log-prob: median 21 of 42, in the top quarter (rank <= 10) at 0.0490 of states; its log-prob
+    minus the other identities' mean: median +0.4609, mean +1.0833; it is the best identity at 0.0000 of states` (seed 1; seed 2 `median 21 of
+    42`, `0.0490`, `median +0.4211, mean +1.2715`)
+  - `unswapped argmax equals the greedy pick the game played at 1.0000 of states (check)` at both seeds
+  - Seed 2: `median SD 4.1021 (10th 2.2207, 90th 7.4833)`; value `median SD 0.0072`
+  - Beside: `PlusPower BS: 300 states, log-prob SD across identities median SD 4.3967 ... its rank median 23 of 42, top quarter 0.0300`; `Bill BS:
+    300 states, ... median SD 4.2883 ... its rank median 7 of 42, top quarter 0.6633`; `V-free Computer Search: 300 states, log-prob SD across
+    identities median SD 1.0296 (10th 0.4537, 90th 1.9085) ... its rank median 18 of 42, top quarter 0.2067` (seed 1)
+  - `(a) card vectors of the 42 Trainers: Computer Search's 5 nearest Poke Ball JU 0.922, The Boss's Way TR 0.882, Pokémon Trader BS 0.856,
+    Challenge! TR 0.854, Pokémon Breeder BS 0.832; share of Trainer pairs above 0.95: 0.0081 (7 of 861); median pair cosine 0.662`
+  - `P26 band: R-rep-reads (median within-state SD of Computer Search's log-prob: s1 4.0277, s2 4.1021; blind under 0.25 at both, reads over 1.0
+    at both)`
+- **Found** (leads, no claim): the network reads Computer Search as a distinct card and ranks it mid-pack, a median 21st of 42, in the
+  very slot where it sits. Bill in its slot ranks 7th; PlusPower 23rd. So A150 has learned that Computer Search is worth less than half
+  the pool's Trainers would be in its place. The value moves about 0.007 when the held card changes, against the policy's 4 nat, so
+  the value hardly prices which Trainer is in hand at all, a lead for P27 and P28. V-free's swap moves 1.0 nat, a quarter of A150's.
+- **Next:** P27 and P28 (built and being built) run on the GPU after P21/P22's run; P24 after them.
