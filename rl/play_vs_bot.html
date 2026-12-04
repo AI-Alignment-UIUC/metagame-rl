@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play the bot: Pokemon TCG (2000 STS pool)</title>
+<style>
+  body { font: 14px/1.35 system-ui, sans-serif; margin: 0; background: #1d2b24; color: #e8eee9; }
+  header { padding: 6px 14px; background: #12201a; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  header b { font-size: 16px; }
+  label.tog { cursor: pointer; user-select: none; }
+  button { font: inherit; cursor: pointer; border: 1px solid #5b7; background: #274; color: #fff; border-radius: 4px; padding: 3px 9px; margin: 2px; }
+  button:hover { background: #3a6; }
+  button.sec { background: #345; border-color: #78a; }
+  #start { max-width: 760px; margin: 24px auto; padding: 0 14px; }
+  #start select, #start input { font: inherit; padding: 3px; margin: 3px 0; max-width: 100%; }
+  #start .row { margin: 10px 0; }
+  #deckview { columns: 2; font-size: 12px; background: #12201a; padding: 6px 10px; border-radius: 4px; }
+  #game { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; padding: 8px 12px; }
+  .side { background: #26382f; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
+  .side h3 { margin: 0 0 4px; font-size: 13px; color: #9c9; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+  .card { background: #f3efdc; color: #222; border: 2px solid #8a7; border-radius: 5px; padding: 3px 5px; min-width: 118px; max-width: 150px; font-size: 12px; }
+  .card.active { border-color: #d94; background: #fbf0d4; }
+  .card.empty { background: transparent; color: #789; border: 2px dashed #456; text-align: center; min-height: 40px; }
+  .card.hand { min-width: 0; padding: 2px 6px; }
+  .card.opp { background: #ecdcdc; }
+  .card .nm { font-weight: 600; }
+  .card .dim { color: #555; }
+  .card .bad { color: #a22; }
+  .card .hp { color: #a22; font-weight: 600; }
+  .info { font-size: 12px; color: #bcd; margin: 4px 0; }
+  .info details { display: inline-block; vertical-align: top; margin-right: 8px; }
+  #moves .grp { margin: 5px 0; }
+  #moves .grp > span { display: inline-block; min-width: 62px; color: #9c9; font-size: 12px; }
+  #prompt { background: #4a3d12; border: 1px solid #cb5; border-radius: 5px; padding: 5px 8px; margin-bottom: 6px; }
+  #log { height: 62vh; overflow-y: auto; background: #12201a; border-radius: 5px; padding: 4px 6px; font-size: 12px; }
+  #log div { padding: 1px 3px; border-left: 3px solid transparent; }
+  #log .bot { color: #fbb; }
+  #log .human { color: #bdf; }
+  #log .auto { opacity: .55; }
+  #log .last { background: #5a2a2a; border-left-color: #f66; opacity: 1; }
+  #log .top { color: #cbb; font-size: 11px; margin-left: 14px; }
+  #log .turn { color: #9c9; border-top: 1px solid #345; margin-top: 3px; }
+  #banner { padding: 10px 14px; font-size: 18px; font-weight: 700; text-align: center; }
+  #banner.win { background: #2a6; } #banner.loss { background: #a33; } #banner.draw { background: #666; }
+  #err { color: #fa8; padding: 4px 14px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <b>Play the bot</b>
+  <span id="status"></span>
+  <label class="tog"><input type="checkbox" id="showHand"> show bot hand</label>
+  <label class="tog"><input type="checkbox" id="showTop" checked> show bot's top moves</label>
+  <button class="sec" id="newBtn">new game</button>
+  <span id="stats" class="info"></span>
+</header>
+<div id="err"></div>
+
+<div id="start">
+  <h2>New game</h2>
+  <div class="row">Your deck:<br><select id="humanDeck" size="12" style="width:100%"></select></div>
+  <details><summary>show the deck list</summary><div id="deckview"></div></details>
+  <div class="row">Bot's deck:<br>
+    <select id="botDeck"><option value="random">bot picks (random from the pool)</option></select></div>
+  <div class="row">You play: <select id="seat"><option value="random">random seat</option><option value="1">seat 1 (first to set up)</option><option value="2">seat 2</option></select>
+    &nbsp; seed: <input id="seed" size="10" placeholder="random"></div>
+  <button id="go">Start game</button>
+</div>
+
+<div id="banner" class="hidden"></div>
+<div id="game" class="hidden">
+  <div>
+    <div class="side" id="botSide"></div>
+    <div class="info" id="stadium" style="text-align:center"></div>
+    <div class="side" id="humanSide"></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="moves"></div>
+  </div>
+  <div>
+    <div class="info">Action log (bot's latest move highlighted)</div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const h = (tag, attrs, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+};
+let S = null, decks = [], busy = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const fail = e => { $('err').textContent = String(e.message || e); busy = false; };
+
+const counts = names => { const m = new Map(); for (const n of names) m.set(n, (m.get(n) || 0) + 1); return [...m].map(([n, c]) => c > 1 ? `${c}x ${n}` : n); };
+
+function cardBox(p, opts = {}) {
+  if (!p) return h('div', { class: 'card empty' }, opts.label || 'empty');
+  if (p.hidden) return h('div', { class: 'card' + (opts.active ? ' active' : '') }, h('div', { class: 'nm' }, 'Face-down Pokemon'));
+  const kids = [h('div', { class: 'nm' }, p.name), h('div', { class: 'dim' }, `${p.stage}  `, h('span', { class: 'hp' }, `${p.left}/${p.hp} HP`), p.damage ? ` (${p.damage} dmg)` : '')];
+  if (p.energy.length) kids.push(h('div', {}, 'Energy: ', p.energy.map(e => e.n > 1 ? `${e.n}x ${e.name}` : e.name).join(', ')));
+  if (p.tools.length) kids.push(h('div', {}, 'Tool: ', p.tools.join(', ')));
+  if (p.under.length) kids.push(h('div', { class: 'dim' }, 'Under: ', p.under.join(', ')));
+  if (p.conditions.length) kids.push(h('div', { class: 'bad' }, p.conditions.join(', ')));
+  if (opts.active && opts.detail) {
+    for (const a of p.attacks) kids.push(h('div', { class: 'dim' }, `${a.name} [${a.cost}] ${a.damage || ''}`));
+    for (const w of p.powers) kids.push(h('div', { class: 'dim' }, `Power: ${w}`));
+  }
+  return h('div', { class: 'card' + (opts.active ? ' active' : '') + (opts.opp ? ' opp' : '') }, kids);
+}
+
+function sideEl(title, side, isBot) {
+  const showHand = $('showHand').checked;
+  const piles = [`hand ${side.handCount}`, `deck ${side.deckCount}`, `prizes ${side.prizes}`];
+  const info = h('div', { class: 'info' }, piles.join('  |  '), '  ',
+    h('details', {}, h('summary', {}, `discard (${side.discard.length})`), counts(side.discard).join(', ') || 'empty'));
+  if (side.supporter.length) info.append(' Supporter in play: ' + side.supporter.join(', '));
+  const row = h('div', { class: 'row' }, cardBox(side.active, { active: true, label: 'no Active', opp: isBot, detail: true }),
+    h('div', { style: 'width:10px' }), side.bench.map((b, i) => cardBox(b, { label: 'Bench ' + (i + 1), opp: isBot })));
+  const kids = [h('h3', {}, title), row, info];
+  if (isBot) { if (showHand) kids.push(h('div', { class: 'info' }, 'Bot hand: ', side.hand.join(', ') || 'empty')); }
+  else kids.push(h('div', { class: 'row' }, side.hand.map(n => h('div', { class: 'card hand' }, n))));
+  return kids;
+}
+
+const ORDER = ['attach', 'basic', 'evolve', 'trainer', 'power', 'stadium', 'tip', 'retreat', 'attack', 'pass', 'pick', 'done', 'cancel', 'res'];
+
+function render() {
+  if (!S || !S.game) return;
+  $('start').classList.add('hidden'); $('game').classList.remove('hidden');
+  const v = S.view;
+  const me = S.humanSeat;
+  $('status').textContent = `turn ${S.turn} | step ${S.steps} | you: seat ${me} (${S.humanDeck}) vs bot (${S.botDeck}) | seed ${S.seed}`;
+  const st = S.stats;
+  $('stats').textContent = `bot decisions ${st.bot_decisions}, mean ${st.mean_ms} ms, max ${st.max_ms} ms`;
+  $('botSide').replaceChildren(...sideEl(`Bot${v.activePlayer !== me ? '  (its turn)' : ''}`, v.bot, true));
+  $('humanSide').replaceChildren(...sideEl(`You${v.activePlayer === me ? '  (your turn)' : ''}`, v.human, false));
+  $('stadium').textContent = v.stadium ? 'Stadium: ' + v.stadium : 'No Stadium in play';
+  const ban = $('banner');
+  if (S.done) {
+    ban.classList.remove('hidden');
+    const w = S.winner;
+    ban.className = w === me ? 'win' : (w === 0 || w === -1) ? 'draw' : 'loss';
+    ban.textContent = (w === me ? 'You win' : w === 0 ? 'Draw' : w === -1 ? 'Game stopped' : 'The bot wins') + (S.ending ? ` (${S.ending})` : '') + (S.error ? ` - engine error: ${S.error}` : '') + ` after ${S.turn} turns, ${S.steps} steps. Press "new game".`;
+  } else ban.className = 'hidden';
+  // prompt
+  const pr = $('prompt');
+  if (S.prompt && S.next === 'human') {
+    pr.classList.remove('hidden');
+    const p = S.prompt;
+    pr.replaceChildren(...[h('b', {}, `${p.type}: ${p.text}`), p.values ? h('div', {}, 'Options: ' + p.values.join(' / ')) : null,
+      p.cards ? h('div', {}, 'Cards: ' + counts(p.cards).join(', ')) : null, p.picked.length ? h('div', {}, 'Picked so far: ' + p.picked.map(k => k.replace(/^pick\|/, '')).join(', ')) : null].filter(Boolean));
+  } else pr.classList.add('hidden');
+  // moves
+  const mv = $('moves');
+  mv.replaceChildren();
+  if (!S.done) {
+    if (S.next !== 'human') mv.append(h('div', { class: 'info' }, 'Waiting for the bot...'));
+    const groups = new Map();
+    for (const o of S.options) { if (!groups.has(o.kind)) groups.set(o.kind, []); groups.get(o.kind).push(o); }
+    for (const kind of [...ORDER, ...[...groups.keys()].filter(k => !ORDER.includes(k))]) {
+      if (!groups.has(kind)) continue;
+      mv.append(h('div', { class: 'grp' }, h('span', {}, kind), groups.get(kind).map(o => h('button', { onclick: () => act(o.i) }, o.label))));
+    }
+  }
+  renderLog();
+}
+
+function renderLog() {
+  const el = $('log'), showTop = $('showTop').checked;
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  let lastHuman = -1;
+  S.log.forEach((e, i) => { if (e.seat === 'human') lastHuman = i; });
+  let turn = -1;
+  const rows = [];
+  S.log.forEach((e, i) => {
+    if (e.turn !== turn) { turn = e.turn; rows.push(h('div', { class: 'turn' }, `Turn ${turn}`)); }
+    const cls = `${e.seat}${e.auto ? ' auto' : ''}${e.seat === 'bot' && i > lastHuman ? ' last' : ''}`;
+    rows.push(h('div', { class: cls }, `${e.seat === 'bot' ? 'Bot' : 'You'}: ${e.label}${e.prompt && e.key !== 'pass' ? '  [' + e.prompt + ']' : ''}${e.auto ? ' (only option)' : ''}`));
+    if (e.seat === 'bot' && e.top && showTop) {
+      rows.push(h('div', { class: 'top ' + (i > lastHuman ? 'last' : '') }, `value ${e.value}, ${e.ms} ms, ${e.options} options: ` + e.top.map(t => `${t.label} ${(100 * t.p).toFixed(1)}%`).join('  |  ')));
+    }
+  });
+  el.replaceChildren(...rows);
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+
+async function act(i) {
+  if (busy) return;
+  busy = true; $('err').textContent = '';
+  try { S = await api('/act', { action: i }); render(); } catch (e) { fail(e); return; }
+  busy = false;
+}
+
+async function startGame() {
+  const humanDeck = $('humanDeck').value;
+  if (!humanDeck) return fail(new Error('pick your deck first'));
+  const seed = $('seed').value.trim();
+  $('err').textContent = '';
+  try {
+    S = await api('/new', { humanDeck, botDeck: $('botDeck').value, humanSeat: $('seat').value === 'random' ? 'random' : Number($('seat').value), ...(seed ? { seed: Number(seed) } : {}) });
+    render();
+  } catch (e) { fail(e); }
+}
+
+function showDeck() {
+  const d = decks.find(x => x.name === $('humanDeck').value);
+  $('deckview').replaceChildren(...(d ? counts(d.cards).sort().map(c => h('div', {}, c)) : []));
+}
+
+$('go').onclick = startGame;
+$('newBtn').onclick = () => { $('start').classList.remove('hidden'); $('game').classList.add('hidden'); $('banner').className = 'hidden'; };
+$('showHand').onchange = () => S && render();
+$('showTop').onchange = () => S && render();
+$('humanDeck').onchange = showDeck;
+api('/decks').then(j => {
+  decks = j.decks;
+  for (const d of decks) { $('humanDeck').append(h('option', { value: d.name }, d.name)); $('botDeck').append(h('option', { value: d.name }, d.name)); }
+  $('humanDeck').selectedIndex = 0; showDeck();
+  return api('/state');
+}).then(s => { if (s.game) { S = s; render(); } }).catch(fail);
+</script>
+</body>
+</html>
