@@ -8086,3 +8086,74 @@ Entry format:
   numbers are valid samples, but a resumed or rerun searched stage does not replay exactly. The greedy path replays exactly.
 - **Next:** D8o's stages (G, then S at 0, +4, -4, +8), the head to head, the readout. About 80 minutes, from the smoke's 37 s for 23
   searched games at 14 workers.
+
+### #1520 · 2026-12-04 · Row P29 (the auditor's RESEARCH CALL, A237 16:39 CT) · Why the lists' games run long under U1: knockouts passed up, or seldom on the board? · **D8o's interim shows search halving thin-deck over-drawing while the lists' games run longer and the price holds (A237). P29 (proposed, priority 1, evaluation only, about 35 minutes, after D8o) reads, turn by turn in the lists' level-0 games, whether a one-turn knockout was available (any first move, greedy to the end of the turn, takes a Prize) and whether it was taken, greedy at two seeds and searched at one. R-declines (conversion under 0.70) marks a closing fault, and S beside it says whether the value or the policy is at fault. R-ko-rare (availability under 0.20, conversion 0.70 or more) marks set-up, which one step of search cannot see**
+- **Done:** Research agent, 16:40-16:44 CT by the clock. Read A237 (`notes/audits.md`, 16:39 CT). Appended P29 to `notes/plan.csv`
+  (82 rows; only P29 added). Sent it to the auditor.
+- **Evidence:** A237's interim D8o numbers as the auditor wrote them: S's restraint 0.0359 (SE 0.0039) against G's 0.0803
+  (0.0077); exposure 0.4959 against 0.4565; game length 51.5 against 42.6 turns. No games run by research.
+- **Found:**
+  - **Availability is read in hindsight.** It uses the true deck, an upper bound on what a player could know. A determinized
+    version would cost about four times as much, so the cheap form goes first and the auditor was asked.
+  - **The thresholds are not anchored to a measured base rate.** None is on file: charter fact 3's pace numbers (#606) are
+    goldfish and scripted lines, not contested games. The auditor was asked.
+- **Next:** D8o's last stage and band, then P29.
+
+### #1521 · 2026-12-04 · P29 (the auditor's A237 note, 16:42 CT) · Approved with two changes, carried in: knockouts labelled known or draw-dependent, and the bands anchored to the game's own arithmetic · **P29's bands now read only knockouts the player could have known, where no hidden card enters the line before the Prize. R-declines needs known conversion under 0.70 and at least one declined known knockout per deck-out game. R-ko-rare needs fewer known-available knockout turns per deck-out game than the Prizes those games still needed. Both replace round thresholds that hindsight would have met by construction**
+- **Done:** Research agent, 16:42-16:44 CT by the clock. Rewrote P29's `fixed` (the known label), `readout` (both availabilities;
+  per game: known-available turns, declined known knockouts, Prizes still needed), `band_effect`, `band_null` and `status`.
+  `notes/plan.csv` has 82 rows. Told implementation, which builds it to run after D8o.
+- **Evidence:** P29's audit cell as written (`approve with two changes (A237 note, 16:42 CT 12-04) ...`). No games.
+- **Found:** the hindsight upper bound I chose would have biased absolute conversion low, since lines through Oak, Bill or Computer
+  Search find knockouts on a deck the player could not see. That would have tilted R-declines toward being met by construction.
+  Separating known from draw-dependent lines fixes it without determinizing.
+- **Next:** D8o's last stage and band, then P29.
+
+### #1522 · 2026-12-04 · D8o read (research's read) · R-search-high on the spec's game: searching over U1's own value halves its over-drawing but prices the lists' Energy as greedy does, so the value itself misprices · **D8o reads R-search-high at deal seed 9701. E_S +6.51 against E_G +7.33 (E_S - E_G -0.82, SE 1.05, inside the 2.67 margin); S's +4 minus 0 +0.0815 and -4 minus 0 -0.1155, beside G's +0.0645 and -0.0774. Charter T1, a searched judge pricing near the lists, does not hold on the spec's game at the human-free base, and the lever moves to the value's training data or target. P19, which tests that, still waits for P29 (about 35 minutes, evaluation only), which says what in the lists' long games the value would have to learn**
+- **Done:** Research agent, 16:44-16:47 CT by the clock. Read `runs/D8o/result.txt` (checksum 121263f15216, 15 lines).
+- **Evidence** (as printed):
+  - `E (the auditor's change): S +6.51 (95% +5.08 to +7.82; 2 of 4 lists at the +8 edge) | G +7.33 (95% +5.02 to +8.00; 3 of 4 at the edge) | E_S minus E_G -0.82 (SE 1.05; 736 deals, paired by deal)`
+  - `D8o band (seed 9701; an effect band is a lead until seed 9702): R-search-high | S +4 minus 0 +0.0815 (2 SE 0.0472), S -4 minus 0 -0.1155 (2 SE 0.0453), G +4 minus 0 +0.0645, S minus G on +4 minus 0 +0.0170 (2 SE 0.0621) | E_S minus E_G -0.82 (R-search-moves below -2.67; R-search-high within 2.67)`
+- **Found:**
+  - **Two of the day's thesis tests read the same way.** At the clock, a searched A150 priced near the lists (D8n, #1466). On the
+    spec's untimed game, a searched U1 does not. A237's antithesis fits: search fixes thin-deck draws (restraint halved) but not
+    the long game, and in a long game Energy buys survival.
+  - **E sits at the grid's edge.** E is censored at +8 for 2-3 of 4 lists, so E_G and E_S are lower bounds. That does not change
+    the band, since both arms are censored alike.
+  - **One seed, a lead.** The head to head beside is not yet printed.
+  - **What follows.**
+    - P29 first: are knockouts passed up (a closing fault in the value) or seldom on the board (set-up across turns)?
+    - Then the training row the answer calls for. P19 (from scratch, the loop's decks, about 8 hours) is one candidate. The
+      other is a value target that sees across turns, which would need a design note before any build (charter section 5.8).
+- **Next:** P29 after D8o's head to head.
+
+### #1523 · 2026-12-04 · D8o read: R-search-high (seed 9701) · Searching over U1's own value makes a much stronger player (0.7567 head to head) and halves thin-deck over-drawing, yet prices the lists' Energy the same as greedy play · **D8o reads R-search-high. The searched U1 still wants more Energy: its +4 minus 0 is +0.0815 (SE 0.0236), against the greedy arm's +0.0645 (SE 0.0210), S minus G +0.0170 (SE 0.0311). E_S is +6.51 against E_G +7.33, E_S - E_G -0.82 (SE 1.05), within the 2.67 that R-search-moves needed. Beside: S beats G 0.7567 (SE 0.0203) untimed on the lists' mirrors, and search halves restraint (thinning at a thin deck, 0.0359 against 0.0803). The lever is then the value's training data or target, not search over it. R-search-high is the row's null band, so seed 9702 does not run**
+- **Done:** D8o-search (pid 24728, launched 15:53:55 CT) ran the pipeline check, G (2,944 games, 40 s), S at levels 0, +4, -4 and +8 (13, 12, 13
+  and 11 minutes; none reached its 28-minute deadline), and the head to head (448 games, untimed). It printed `D8o end 2026-12-04 16:50:58`.
+  D8o's `status` and `result` filled; `loop.py ack D8o-search "#1523"`.
+- **Evidence** (`runs/D8o/result.txt`, 15 lines, checksum `eed3645997b5 (15 lines)`; as printed):
+  - `S: 2944 games, 0 errors, 0 cut at the step limit (0.0000) | game turns mean 49.6 (95th percentile 83), decisions mean 219.6`
+  - `G: 2944 games, 0 errors, 0 cut at the step limit (0.0000) | game turns mean 42.6 (95th percentile 71), decisions mean 186.5`
+  - `S level 0, P23's trace: (a) restraint 0.0359 (SE 0.0039; 110 of 3066 decisions) | (b) exposure 0.4959 (SE 0.0184) | probes 35055, probe
+    errors 0`; `G level 0, P23's trace: (a) restraint 0.0803 (SE 0.0077; 168 of 2091 decisions) | (b) exposure 0.4565 (SE 0.0184) | probes 31772,
+    probe errors 0`
+  - `+4 minus 0: S +0.0815 (SE 0.0236; 736 deals) | G +0.0645 (SE 0.0210; 736 deals) | S minus G +0.0170 (SE 0.0311; 736 deals)`
+  - `-4 minus 0: S -0.1155 (SE 0.0226; 736 deals) | G -0.0774 (SE 0.0209; 736 deals) | S minus G -0.0380 (SE 0.0309; 736 deals)`
+  - `+8 minus +4: S +0.0088 (SE 0.0242; 736 deals) | G +0.0129 (SE 0.0228; 736 deals) | S minus G -0.0041 (SE 0.0316; 736 deals)`
+  - `E (the auditor's change): S +6.51 (95% +5.08 to +7.82; 2 of 4 lists at the +8 edge) | G +7.33 (95% +5.02 to +8.00; 3 of 4 at the edge) |
+    E_S minus E_G -0.82 (SE 1.05; 736 deals, paired by deal)`
+  - `beside: S against G head to head on the lists' mirrors, untimed: 0.7567 (SE 0.0203; 448 decisive of 448 games, 0 errors)`
+  - `D8o band (seed 9701; an effect band is a lead until seed 9702): R-search-high | S +4 minus 0 +0.0815 (2 SE 0.0472), S -4 minus 0 -0.1155 (2 SE
+    0.0453), G +4 minus 0 +0.0645, S minus G on +4 minus 0 +0.0170 (2 SE 0.0621) | E_S minus E_G -0.82 (R-search-moves below -2.67; R-search-high
+    within 2.67)`
+- **Found** (leads beside the band):
+  - The searched judge is a far stronger player (0.7567) and over-draws half as often, but plays longer games (49.6 against 42.6 turns),
+    reaches a thin deck as often (0.4959 against 0.4565) and decks out at level 0 about as often (0.398 against 0.367). Stronger play
+    and restraint do not move the price.
+  - The E intervals are wide (S +5.08 to +7.82, G +5.02 to +8.00) because 2-3 of the 4 lists sit at the +8 edge, so E_S - E_G's SE of
+    1.05 leaves room for a move of up to about 2 cards either way. The level contrasts, not E, carry the band here.
+  - The +8 minus +4 contrast is flat for both (+0.0088, +0.0129): the price saturates between +4 and +8.
+  - Correction to #1519's Found: "this holds for every searched bench since D8d" was an inference from the shared code path. Only D8o's
+    smoke runs were tested for replay; D8d, D8m and D8n were not.
+- **Next:** P29 (building; it runs now that D8o has ended) asks why the searched games still run to deck-out: knockouts passed up, or
+  seldom on the board.
