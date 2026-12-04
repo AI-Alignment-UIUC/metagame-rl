@@ -7660,3 +7660,38 @@ Entry format:
   is the run's own check that the resume at 5 workers changes nothing by itself.
 - **Next:** stage 2 (training now), then the nothing-moving check (both differences within 0.3 and the training deck-out shares within
   0.02 of each other). It does not stop here: L1 minus U1 is -0.59 and L1's training deck-out share is 0.043 above U1's.
+
+### #1501 · 2026-12-04 · Rows P25-P28 (Evan's request row 144, his idea first) · Why A150 won't use its Trainers: one row per cause Evan named, evaluation only, about 30 minutes each · **Evan beat A150 on the play page and saw it hold Computer Search. His three causes are now four orthogonal rows at priority 1, ahead of P24 by default:**
+**- P25: implementation, the plumbing from the engine's options to the loss, including whether picks inside a Trainer are trained at all.**
+**- P26: representation, whether the output depends on which Trainer is held, by an identity swap.**
+**- P27: exploration, whether A150's own value one step ahead prefers Trainer plays its policy skips, by card, over many states.**
+**- P28: credit inside the card, whether Computer Search pays with good picks but not with the bot's.**
+- **Done:** Research agent, 13:22-13:27 CT by the clock. Read row 144 in `notes/evan-requests.md` (the coordinator first cited it as
+  143), the coordinator's evidence (one game, `runs/play/games/evan-20261204-1320.*`), `env/tokens.js` and
+  `env/tools/card_features.js` (cards enter as features plus a frozen sentence-encoder embedding of their text) and
+  `runs/P7d/gate.json` (per-probe summaries only, no move kinds, so P27 needs a fresh pass). Appended P25-P28 to
+  `notes/plan.csv` (80 rows; `git diff` shows only those four added). Sent them to the auditor, implementation and the
+  coordinator.
+- **Evidence:** archive checks, as read.
+  - C195 (#973-#982, C49-sd at the clock, the pilot's own playouts): Computer Search played now against held -0.059 (SE
+    0.019, 249 states), Oak -0.069, Item Finder -0.046, PlusPower +0.034, Gust +0.038; engine clean (#975).
+  - Archive #362: the P1 build's unit check, "4 swapped Trainer-token pairs had their logits follow". No identity-sensitivity
+    measure at real states was found in either log.
+  - The ledger: the old qprobe skipped any decision with a prompt open, so choices inside Trainers were never probed.
+- **Found:**
+  - **The one state does not stand alone, and it cuts against C195's average.** At Evan's turn 5 the value rose 0.15 after a
+    forced Computer Search. Over 249 states of C49-sd at the clock, the pilot's own playouts favoured holding.
+  - **P28's split is what reconciles them.** C195 measured the card only with the pilot's own picks. If those picks are poor
+    (Scyther fetched with Jigglypuff already benched, in Evan's game), the card is worth little to this pilot, holding is
+    right by its own follow-up, and the policy learns to hold.
+  - **P25's check (c) is the cheapest discriminator.** If picks inside Trainers carry no loss weight, P28's poor picks
+    follow by construction.
+- **Next:** the auditor's check of P25-P28. Then P25 first, P26, then P27 and P28 as RAM allows beside P21/P22's arm.
+
+### #1502 · 2026-12-04 · Evan's request row 144 first: P24 held behind P25-P28 · Evan's rows on why A150 won't play its Trainers go ahead; they run when P21/P22's run ends, since a P21 training arm caches up to 12.5 GB of GPU memory · **Research wrote Evan's row 144 as P25-P28 at 13:25 CT, waiting for the auditor: implementation plumbing, the card representation, the value against the policy at Trainer decisions, and the picks inside Computer Search. Evan's idea goes first (research's order, taken by default), so P24's queued chain (pid 11120, waiting for P21's end, no work done) was ended at 13:27 CT. P24 relaunches after P25-P28 with the same chain and record**
+- **Done:** `loop.py stop P24-hold` wrote `runs/P24/STOP`, which P24's waiting loop does not read, so the chain was ended with `taskkill /PID
+  11120 /T /F` (it and its child 46600 terminated at 13:27:11). It had printed only `P24 queued 2026-12-04 12:55:41: waits for P21's end
+  line`. STOP file removed. P24's `status` set to held. P25-P28 all need the GPU (a collected iteration, forward passes, lines). A
+  P21 training arm caches up to 12.5 GB (#1499), so they run when P21-payoff ends; their builds wait for the auditor's verdicts.
+- **Next:** the auditor's verdicts on P25-P28, then their builds, then their runs in research's order (P25, P26, P27, P28) after P21's
+  end, then P24.
