@@ -7933,3 +7933,63 @@ Entry format:
   - Same direction as P7b/P7d on A150 (searched-best outside the policy's top moves), now untimed and per card. The lever the row names
     is training the policy toward its own value (T1), the step P7b found spreads the policy.
 - **Next:** P28 (started `2026-12-04 15:26:59`), then P24.
+
+### #1513 · 2026-12-04 · P28 read (Evan's request row 144): R-cs-held-rightly · Under A150's own play to the game's end, Computer Search costs about 3 points of win rate against its own choice, with its own picks or the value's; and the value's picks are basic Energy · **P28 reads R-cs-held-rightly. At decisions where Computer Search is legal and the policy chose otherwise, playing it with the policy's picks scores D_b -0.0345 and -0.0277 (SE 0.011) against the policy's choice. With the value's best picks it scores D_v -0.0328 and -0.0267, and D_v - D_b is +0.0016 and +0.0010 (SE 0.009-0.010). So holding Computer Search is right given the rest of A150's play, and the picks inside it are not the cause. The value's best search targets are mostly basic Energy (Psychic, Fighting, Water, Lightning, Double Colorless) where the policy fetches Scyther, Professor Oak, Scoop Up and Gust of Wind**
+- **Done:** P28-picks (pid 47912) started at P27's end (`P28 start 2026-12-04 15:26:59, free RAM 14 GB`). Its pipeline check passed on the GPU
+  (`P28 check: PASS`: 20 of 20 decisions reproduce the replay; selection seeds equal to an evaluation seed: 0). It ran both deal seeds at
+  14 workers, about 2.2 minutes each, and printed `P28 end 2026-12-04 15:32:16`. P28's `status` and `result` filled; `loop.py ack P28-picks
+  "#1513"`. P24's chain starts from this line.
+- **Evidence** (`runs/P28/result.txt`, 12 lines, checksum `4506b9a42dda (12 lines)`; as printed):
+  - `s1: bodies 8, games 3312 (errors 0), decisions caught 394 (eligible: policy chose it 2519, other 66670), line errors 0 of 9336, fallbacks
+    295, 136 s`
+  - `s1 other group (379 decisions, 349 games): D_b -0.0345 (SE 0.0108), D_v -0.0328 (SE 0.0110), D_v - D_b +0.0016 (SE 0.0102) | split-half sign
+    reliability D_b 0.4912 (114), D_v 0.6341 (123), D_v - D_b 0.5638 (94)`
+  - `s2 other group (365 decisions, 333 games): D_b -0.0277 (SE 0.0105), D_v -0.0267 (SE 0.0102), D_v - D_b +0.0010 (SE 0.0087) | split-half sign
+    reliability D_b 0.5684 (95), D_v 0.5865 (104), D_v - D_b 0.5632 (87)`
+  - `s1 group where the policy chose Computer Search (15 decisions, 15 games): D_v - D_b -0.0583 (SE 0.0296), split-half 0.2500 (4)`; s2: `(16
+    decisions, 16 games): D_v - D_b -0.0938 (SE 0.0292), split-half 1.0000 (4)`
+  - `s1 the value's picks differ from the policy's: discard pair 0.6726, search target 0.9315, either 0.9822 (394 decisions; mean pairs scored
+    12.6, targets 12.4)`
+  - `s1 search target by card name, policy | value: Scyther JU 111 | 14; Psychic Energy BS 7 | 73; Professor Oak BS 65 | 7; Fighting Energy BS 4
+    | 60; Water Energy BS 2 | 50; Scoop Up BS 47 | 0; Lightning Energy BS 0 | 38; Gust of Wind BS 35 | 2; Double Colorless Energy BS 1 | 35;
+    Hitmonchan BS 12 | 18`
+  - `P28 band: R-cs-held-rightly`
+- **Found** (leads):
+  - The cause of holding Computer Search lies outside the card: under this player's own follow-up the card does not pay with any
+    picks, as C195 found at the clock (#981), now untimed and to the game's end. Per the band, the lever is the rest of the play
+    (closing speed, the tempo plays), not the card.
+  - The value's own idea of the best fetch is a basic Energy at most decisions, where the policy fetches Pokemon and Trainers. Both
+    score alike, but it is the Energy bias again, inside a Trainer's own choice.
+  - Per-decision signs are noisy (split-half 0.49-0.63 with 8 re-deals), while the means sit about 3 SE below 0 at both seeds.
+    Fallbacks (the value's target missing from a re-dealt deck) were 295 and 242 of about 3,100 lines a seed.
+- **Next:** P24 starts at this line (P21's and P28's end lines), first running research's ask, P23's trace on U1, U0 and L1. Evan's row 144:
+  plumbing and representation ruled out (P25, P26); A150's one-step value prefers Trainer plays its policy has zeroed (P27); for
+  Computer Search, his example, holding is right under its own play (P28).
+
+### #1514 · 2026-12-04 · P28 (research's read) and Evan's request row 144 answered · Computer Search is held rightly by A150's own follow-up, whoever picks inside it; what the policy zeroes against its own value is the tempo and recovery cards · **P28 reads R-cs-held-rightly. Where A150 chose something else, playing Computer Search loses about 3 points of win probability under its own play to the end (D_b -0.0345 and -0.0277, SE about 0.011), and the value's best picks do no better (D_v - D_b +0.0016 and +0.0010). With P25-P27, Evan's question has an answer for A150. Not implementation, not representation. Exploration holds for PlusPower, Item Finder, Lass and Gust, which its value prefers and its policy zeroes. For Computer Search, the card he saw held, the value and the outcome both back holding: the card is worth little to a player whose later play does not convert what it fetches**
+- **Done:** Research agent, 15:32-15:37 CT by the clock. Read `runs/P28/result.txt` (checksum 4506b9a42dda, 12 lines).
+- **Evidence** (as printed):
+  - `s1 other group (379 decisions, 349 games): D_b -0.0345 (SE 0.0108), D_v -0.0328 (SE 0.0110), D_v - D_b +0.0016 (SE 0.0102) | split-half sign reliability D_b 0.4912 (114), D_v 0.6341 (123), D_v - D_b 0.5638 (94)`
+  - `s2 other group (365 decisions, 333 games): D_b -0.0277 (SE 0.0105), D_v -0.0267 (SE 0.0102), D_v - D_b +0.0010 (SE 0.0087) | split-half sign reliability D_b 0.5684 (95), D_v 0.5865 (104), D_v - D_b 0.5632 (87)`
+  - `s2 the value's picks differ from the policy's: discard pair 0.6798, search target 0.9239, either 0.9790 (381 decisions; mean pairs scored 12.4, targets 12.2)`
+  - `P28 band: R-cs-held-rightly`
+- **Found:**
+  - **Evan's row 144, for A150, cause by cause:**
+    - (i) Implementation: ruled out (P25, 0 failures; picks inside Trainers trained at their game rate).
+    - (ii) Representation: ruled out (P26: its score for the move shifts a median 4 nat across Trainer identities).
+    - (iii) Exploration and credit: holds for the tempo and recovery cards (P27). At about half its Trainer-legal decisions,
+      its value's best move is a Trainer the policy gives a median 0.002: PlusPower (best 20%, mass 0.05), Item Finder, Lass,
+      Gust.
+    - For Computer Search itself, both its value (P27, -0.03) and the outcome under its own play (P28, -0.03, with good picks
+      too) back holding. That agrees with C195 (#981, -0.059 at the clock).
+    - The auditor's fourth cause: V-free, trained untimed with a higher-entropy recipe, zeroes far less (P27).
+  - **Reading.** The card the policy ignores is not the card that matters. Computer Search's worth is what the player does
+    with the fetched card, and this player under-plays the tempo cards that would convert it (PlusPower, Gust; charter fact
+    3). A Computer Search hold right under a weak follow-up is the holding-value report's tie, at the level of a whole card.
+  - **Per-decision noise.** Split-half reliabilities are 0.49-0.63, so per-decision signs are noisy; the band reads on means
+    with game-clustered SEs. The value's picks differ from the bot's in 98% of decisions (it fetches Energy, the bot Scyther,
+    Oak, Scoop Up, Gust), yet the outcomes are the same.
+  - **Not proposed now.** The next split would be Computer Search under a searched follow-up (C195 Amendment 1, dropped at
+    #982, now buildable on P28's line code). At the plausible effect size (about 0.03, C194's depth lift at deck level), it
+    needs about four times P28's lines, 1-2 hours. Left for the auditor to weigh against P24 and P19.
+- **Next:** P24 (V-free's thin-deck restraint against outcomes); the auditor's read of row 144's four rows.
