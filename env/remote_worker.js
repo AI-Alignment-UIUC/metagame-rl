@@ -569,6 +569,191 @@ function holdCatch(cmd, bySeed) {
   return { onDecision, play };
 }
 
+// P28 (plan row P28, rl/p28_bench.py; cmd.csBranch = { p, dets, selDets, seed, [max], [check] }, off: nothing runs; evaluation only):
+// at the job seat's main-phase decisions where playing Computer Search (an option key starting "trainer|Computer Search") is legal,
+// a copy is caught (a seeded coin keeps a share p). play() then plays, on `dets` evaluation re-deals shared by the branches
+// (Game.clone with the seat as viewer, one seed per decision and re-deal; greedy on both seats to the game's end through the Runner):
+//   n: the policy's own choice (only where it is not Computer Search); b: Computer Search with the policy's own discard and search picks;
+//   v: Computer Search with the value's best picks. The value's picks are chosen on `selDets` selection re-deals, whose seeds are odd
+//   where the evaluation seeds are even (never equal). Factorized: each discard pair (with the pilot answering the search), then each
+//   search target (with the policy's own discard pair), scored by the value at the seat's next asked main-phase decision, (v + 1) / 2,
+//   averaged over the selection re-deals; the best of each. A chosen target missing from the deck in an evaluation re-deal falls back
+//   to the pilot's own search answer there (counted). The lines are forced by stepping option keys on the re-dealt clone before the
+//   Runner takes it (fromGame). Returns { eligible, caught, rows, seconds, [check] }; one row per caught decision:
+//   { seed, seat, turn, step, group ('cs': the policy chose it, 'other'), chosen, own: { discard, search }, val: { discard, search },
+//     q: { n, b, v } (8 payoffs each, null where a line errored; n null in the 'cs' group), fallbacks, errors (evaluation lines),
+//     selErrors, pairs, targets (scored) }. cmd.csBranch.check = n: also, for the first n decisions, the chosen option on a plain clone
+//   against the replay's winner and ending, and every decision's evaluation and selection seeds for any equal pair.
+const CS_KEY = k => k.startsWith('trainer|Computer Search');
+const stepKey = (g, key) => {
+  const d = g.decision(), i = d ? d.options.findIndex(o => o.key === key) : -1;
+  if (i < 0) throw new Error('option ' + key + ' not on offer');
+  g.step(i);
+  if (g.error) throw g.error;
+};
+const hasKey = (g, key) => { const d = g.decision(); return !!d && d.options.some(o => o.key === key); };
+const pickKeys = g => g.decision().options.filter(o => o.key.startsWith('pick|')).map(o => o.key);
+
+function csCatch(cmd, bySeed) {
+  const cb = cmd.csBranch, caught = [], eligible = { cs: 0, other: 0 };
+  const mix = (c, salt, r) => (cb.seed ^ salt ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b) ^ Math.imul(r + 1, 0xc2b2ae35)) >>> 0;
+  const evalSeed = (c, r) => (mix(c, 0x28e1, r) & 0xfffffffe) >>> 0;      // even
+  const selSeed = (c, r) => (mix(c, 0x5e1a, r) | 1) >>> 0;                // odd
+  const onDecision = (s, answer) => {
+    const g = s.env.game, seat = bySeed.get(s.job.seed).iSeat;
+    if (s.t.playerId !== seat || g.decision().prompt || s.t.legal.length < 2) return;
+    const opts = s.env.current.options, cs = s.t.legal.map(a => opts[a].key).find(CS_KEY);
+    if (cs === undefined) return;
+    const chosen = opts[answer.action].key, group = CS_KEY(chosen) ? 'cs' : 'other';
+    eligible[group]++;
+    const coin = new Rng((cb.seed ^ 0x2545f491 ^ Math.imul(s.job.seed, 0x9e3779b1) ^ Math.imul(g.steps + 1, 0x85ebca6b)) >>> 0).float();
+    if (coin >= cb.p || (cb.max && caught.length >= cb.max)) return;
+    caught.push({ seed: s.job.seed, seat, turn: g.state.turn, step: g.steps, group, chosen, cs, game: g.clone(), decklists: s.env.decklists });
+  };
+  // Plays lines [{ c, build () -> a Game (throws: the line is an error), stop (stop at the seat's next main-phase decision), onStop }]
+  // in one batched Runner run; one row per line: error, q (a game played out), v ((value + 1) / 2 at the stop; q if the game ended first).
+  const run = async (lines, agents, name, enc) => {
+    const rows = lines.map(() => ({ error: null }));
+    let q = 0;
+    const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: 1 });
+    const out = await runner.run(() => {
+      while (q < lines.length) {
+        const i = q++, L = lines[i];
+        try {
+          const g = L.build();
+          return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, fromGame: () => g,
+                   ...(L.stop ? { stopAtMain: L.c.seat, onStop: s => { if (L.onStop) L.onStop(s, rows[i]); } } : {}) };
+        } catch (e) { rows[i].error = String(e.message || e); }
+      }
+      return null;
+    }, agents, {});
+    for (const r of out.results) {
+      const row = rows[r.tag], w = r.winner, me = lines[r.tag].c.seat;
+      row.error = r.error || null;
+      row.w = w; row.ending = r.ending;
+      row.q = w === me ? 1 : w === 1 || w === 2 ? 0 : 0.5;
+      row.v = r.stopped ? (r.stopped.value + 1) / 2 : row.q;
+    }
+    return rows;
+  };
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now(), nE = cb.dets, nS = cb.selDets;
+    const rows = caught.map(c => ({ seed: c.seed, seat: c.seat, turn: c.turn, step: c.step, group: c.group, chosen: c.chosen, own: null, val: null,
+      q: { n: null, b: [], v: [] }, fallbacks: 0, errors: 0, selErrors: 0, pairs: 0, targets: 0 }));
+    // Stage 1: the policy's own picks at the true state: the card played, the pilot answering, stopped at the next main-phase decision.
+    const own = await run(caught.map(c => ({ c, stop: true,
+      build: () => { const g = c.game.clone(); c.h0 = g.history.length; stepKey(g, c.cs); return g; },
+      onStop: (s, row) => {
+        const ks = s.env.game.history.slice(c.h0 + 1).filter(e => e.p === c.seat && e.pr).map(e => e.k);
+        const part = [[]];
+        for (const k of ks) { if (k === 'done') part.push([]); else if (k.startsWith('pick|')) part[part.length - 1].push(k); }
+        row.picks = { discard: part[0], search: part[1] && part[1].length ? part[1][0] : null, cancelled: ks.includes('cancel') };
+      } })), agents, name, enc);
+    const live = [];
+    caught.forEach((c, ci) => {
+      const o = own[ci].picks;
+      if (own[ci].error || !o || o.cancelled || o.discard.length !== 2 || !o.search) { rows[ci].errors++; return; }
+      rows[ci].own = { discard: o.discard, search: o.search };
+      live.push(ci);
+    });
+    // Stage 2: the selection lines (pairs with the pilot's own search answer; targets with the policy's own discard pair).
+    const sel = [];
+    for (const ci of live) {
+      const c = caught[ci], D0 = rows[ci].own.discard;
+      const pairs = new Map();
+      try {
+        const g0 = c.game.clone();
+        stepKey(g0, c.cs);
+        for (const X of pickKeys(g0)) {
+          const g1 = c.game.clone();
+          stepKey(g1, c.cs); stepKey(g1, X);
+          for (const Y of pickKeys(g1)) { const p = [X, Y].sort(); pairs.set(p.join('~'), p); }
+        }
+        pairs.set(D0.slice().sort().join('~'), D0.slice().sort());
+      } catch (e) { rows[ci].selErrors++; }
+      const P = [...pairs.values()], T = new Map();
+      const base = r => { const g = c.game.clone(new Rng(selSeed(c, r)), c.seat); stepKey(g, c.cs); return g; };
+      for (let r = 0; r < nS; r++) {
+        for (const p of P) sel.push({ c, ci, kind: 'pair', key: p.join('~'), r, stop: true, build: () => { const g = base(r); p.forEach(k => stepKey(g, k)); stepKey(g, 'done'); return g; } });
+        try {
+          const g = base(r);
+          D0.forEach(k => stepKey(g, k)); stepKey(g, 'done');
+          for (const t of pickKeys(g)) T.set(t, 1);
+          for (const t of pickKeys(g)) sel.push({ c, ci, kind: 'target', key: t, r, stop: true,
+            build: () => { const g2 = base(r); D0.forEach(k => stepKey(g2, k)); stepKey(g2, 'done'); stepKey(g2, t); stepKey(g2, 'done'); return g2; } });
+        } catch (e) { rows[ci].selErrors++; }
+      }
+    }
+    const sres = sel.length ? await run(sel, agents, name, enc) : [];
+    const score = new Map();                       // ci -> { pair: Map(key -> [v]), target: Map(key -> [v]) }
+    sel.forEach((L, li) => {
+      const x = sres[li], S = score.get(L.ci) || score.set(L.ci, { pair: new Map(), target: new Map() }).get(L.ci), m = S[L.kind];
+      if (x.error) { if (L.kind === 'target' || !/not on offer/.test(x.error)) rows[L.ci].selErrors++; return; }
+      if (!m.has(L.key)) m.set(L.key, []);
+      m.get(L.key).push(x.v);
+    });
+    const best = (m, ownKey) => {                   // the highest mean; the policy's own on a tie
+      let bk = null, bv = -Infinity;
+      const mean = a => a.reduce((u, v) => u + v, 0) / a.length;
+      for (const [k, a] of m) if (mean(a) > bv + 1e-9 || (k === ownKey && mean(a) >= bv - 1e-9)) { bk = k; bv = mean(a); }
+      return bk;
+    };
+    for (const ci of live) {
+      const S = score.get(ci), r = rows[ci];
+      if (!S || !S.pair.size || !S.target.size) { r.val = null; continue; }
+      r.pairs = S.pair.size; r.targets = S.target.size;
+      const own = r.own;
+      const bp = best(S.pair, own.discard.slice().sort().join('~'));
+      r.val = { discard: bp.split('~'), search: best(S.target, own.search) };
+    }
+    // Stage 3: the branches on the evaluation re-deals, to the game's end.
+    const lines = [];
+    for (const ci of live) {
+      const c = caught[ci], r = rows[ci];
+      if (!r.val) { r.errors++; continue; }
+      for (let d = 0; d < nE; d++) {
+        const base = () => c.game.clone(new Rng(evalSeed(c, d)), c.seat);
+        if (c.group === 'other') lines.push({ c, ci, o: 'n', d, build: () => { const g = base(); stepKey(g, c.chosen); return g; } });
+        lines.push({ c, ci, o: 'b', d, build: () => { const g = base(); stepKey(g, c.cs); return g; } });
+        lines.push({ c, ci, o: 'v', d, build: () => {
+          const g = base();
+          stepKey(g, c.cs); r.val.discard.forEach(k => stepKey(g, k)); stepKey(g, 'done');
+          if (hasKey(g, r.val.search)) { stepKey(g, r.val.search); stepKey(g, 'done'); } else r.fallbacks++;
+          return g;
+        } });
+      }
+    }
+    const eres = lines.length ? await run(lines, agents, name, enc) : [];
+    for (const ci of live) { if (rows[ci].val) { rows[ci].q.n = caught[ci].group === 'other' ? [] : null; } }
+    lines.forEach((L, li) => {
+      const x = eres[li], r = rows[L.ci], bad = !!x.error;
+      r.errors += bad;
+      r.q[L.o][L.d] = bad ? null : x.q;
+    });
+    // The check: the chosen option on a plain clone against the replay's winner and ending; the two seed sets.
+    let check;
+    if (cb.check) {
+      const cs = caught.slice(0, cb.check), b = { n: cs.length, match: 0, errors: 0, bad: [] };
+      const rs = cs.length ? await run(cs.map(c => ({ c, build: () => { const g = c.game.clone(); stepKey(g, c.chosen); return g; } })), agents, name, enc) : [];
+      rs.forEach((x, i) => {
+        const f = finals.get(cs[i].seed);
+        b.errors += !!x.error;
+        if (!x.error && f && x.w === f.winner && x.ending === f.ending) b.match++;
+        else b.bad.push({ seed: cs[i].seed, step: cs[i].step, line: [x.w, x.ending, x.error], actual: f ? [f.winner, f.ending] : null });
+      });
+      let overlap = 0, seeds = 0;
+      for (const c of caught) {
+        const ev = new Set(Array.from({ length: nE }, (_, d) => evalSeed(c, d)));
+        for (let r = 0; r < nS; r++) { seeds++; overlap += ev.has(selSeed(c, r)); }
+        seeds += ev.size;
+      }
+      check = { b, seeds: { decisions: caught.length, seeds, overlap } };
+    }
+    return { eligible, caught: caught.length, rows, seconds: (Date.now() - t0) / 1000, ...(check ? { check } : {}) };
+  };
+  return { onDecision, play };
+}
+
 // Plays the listed games and reports each one's result (rl/gpu_matrix.py, rl/metagame.py). Deck i is
 // piloted by model slot cmd.slots[i], or by slot 0 in both seats. With cmd.out, both seats' decisions
 // are recorded and written there.
@@ -831,10 +1016,13 @@ async function games(cmd) {
   const onDecS = !sd ? onDecH : (s, answer, k) => { if (onDecH) onDecH(s, answer, k); sd.onDecision(s, answer); };
   const tsr = cmd.trainerSearch ? trainerSearch(cmd, enc, bySeed) : null;      // P27 (env/trainer_search.js): chained like the hooks above
   const onDecR = !tsr ? onDecS : (s, answer, k) => { if (onDecS) onDecS(s, answer, k); tsr.onDecision(s, answer); };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecR }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecR });
+  const csb = cmd.csBranch ? csCatch(cmd, bySeed) : null;      // P28: chained like the hooks above
+  const onDecC = !csb ? onDecR : (s, answer, k) => { if (onDecR) onDecR(s, answer, k); csb.onDecision(s, answer); };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecC }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecC });
   const trainerSearchOut = tsr ? await tsr.search(RemotePilot, PolicySearchAgent) : null;
   const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
+  const csBranch = csb ? await csb.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
   const row = (r, extra) => {
@@ -866,7 +1054,7 @@ async function games(cmd) {
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
-           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}),
+           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(csBranch ? { csBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}),
            ...(trainerSearchOut ? { trainerSearch: trainerSearchOut } : {}) };
 }
 

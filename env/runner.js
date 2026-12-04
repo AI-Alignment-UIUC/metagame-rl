@@ -140,6 +140,13 @@ class Runner {
             s.stopped = { player: s.t.playerId, value: out[i].value };
             return;
           }
+          // P28 (opt-in, a job with stopAtMain: a seat id; off: nothing changes): stop at that seat's first asked main-phase decision
+          // (no prompt open), as untilTurnEnd does, with stopped { player, value } and a call to job.onStop(slot) if given.
+          if (s.job.stopAtMain === s.t.playerId && !s.env.game.decision().prompt) {
+            s.stopped = { player: s.t.playerId, value: out[i].value };
+            if (s.job.onStop) s.job.onStop(s);
+            return;
+          }
           if (onDecision) onDecision(s, out[i], keep ? rec.action.length : -1);
           if (keep) {
             const k = rec.action.length;

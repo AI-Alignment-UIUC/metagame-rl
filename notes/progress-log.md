@@ -7780,3 +7780,21 @@ Entry format:
   the pool's Trainers would be in its place. The value moves about 0.007 when the held card changes, against the policy's 4 nat, so
   the value hardly prices which Trainer is in hand at all, a lead for P27 and P28. V-free's swap moves 1.0 nat, a quarter of A150's.
 - **Next:** P27 and P28 (built and being built) run on the GPU after P21/P22's run; P24 after them.
+
+### #1507 · 2026-12-04 · P27 and P28 built; the GPU queue after P21/P22 set · P27, then P28, then P24 run by themselves as P21/P22's run ends · **P27 (A150's own one-step value at Trainer decisions, P7b/P7d's search) and P28 (Computer Search's picks, three branches on 8 shared re-deals) are built and checked. They are queued as detached chains that wait on each other's end lines: P27 at P21's end, P28 at P27's, P24 at P21's and P28's. So Evan's row 144 rows run first and the order survives a session restart**
+- **Done:** Lean-builders wrote implementation's specs; implementation reviewed their reports.
+  - P27: `env/trainer_search.js`, an opt-in `trainerSearch` catch, `rl/p27_bench.py`. Smoke: 47 decisions, 0 line errors, the search's
+    candidates equal to the engine's legal options at 47 of 47.
+  - P28: `csCatch` in `env/remote_worker.js`, opt-in `stopAtMain` and `onStop` in `env/runner.js`, `rl/p28_bench.py`. `P28 check: PASS`:
+    20 of 20 decisions reproduce the replay, and the selection seeds (odd) never equal the evaluation seeds (even). Smoke: 24 decisions,
+    0 line errors of 568, 3 fallbacks.
+  - Flag-off: with every hook off, V7's 23 check games replay identically (implementation 14:05 CT, and the P28 builder after its
+    change).
+  - Records and chains in `runs/P27`, `runs/P28`. P24's chain now waits for P21's and P28's end lines.
+  - Launched through loop.py at 15:14:48-58 CT: `P24-hold2: pid 12188`, `P27-critic: pid 38536`, `P28-picks: pid 47912`. The first try
+    for P27 and P28 was refused (`the record has no readout`) until each record gained its readout section.
+- **Found:** In the P28 smoke's body, Computer Search was A150's own choice at 314 of 10,849 eligible decisions (2.9%). The builder
+  estimates P28 at 30-40 minutes a seed on the GPU, so each seed is its own stage with a 28-minute deadline. The P28 builder's CPU
+  smoke ran torch with 17 threads beside P21's arm, over the 16-thread cap, and it first ran a smoke at too high a coin for about 49
+  minutes before killing it. Neither harmed P21, but builders' smokes should pin torch's threads; noted for the next build.
+- **Next:** P21/P22's stage 3, its bands and heads to head, then the queue: P27, P28, P24.
