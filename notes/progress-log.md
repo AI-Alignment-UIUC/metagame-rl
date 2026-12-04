@@ -8014,3 +8014,32 @@ Entry format:
     do deck out do so later, and fewer reach the thin deck at all.
   - L1 thins most of the three (0.066-0.072). Its practice on draw-heavy decks has not taught restraint at this budget.
 - **Next:** P24's pipeline check and lines (V-free, then V-re), running now.
+
+### #1516 · 2026-12-04 · P24 read: Step 1 R-hold-pays, Step 2 between · Where V-free thinned a thin deck, holding back wins about 3 points more under its own play; its value leans the right way but agrees on the sign only 64-67% of the time · **P24 reads Step 1 R-hold-pays: at V-free's thin-deck decisions where it thinned, holding scores D_Q +0.0335 and +0.0290 (SE 0.0071) under its own greedy play to the game's end, and +0.0201 and +0.0209 under its own training payoff. Step 2 reads between: its value prefers holding on average (D_V +0.0146 and +0.0134, SE 0.0036 and 0.0026), but its sign agrees with D_Q's at 0.6667 and 0.6364, between the 0.55 and 0.70 the bands set. So a one-step improvement exists at these decisions, and the value half knows it: neither a clean search fix nor a blind value**
+- **Done:** P24-hold2 (pid 12188) started at P21's and P28's end lines (`P24 start 2026-12-04 15:32:49, free RAM 14 GB`). It ran research's
+  trace on P21's arms (#1515), then `P24 check: PASS` on the GPU, then V-free and V-re at 14 workers, about 3.4 and 2.3 minutes, and printed
+  `P24 end 2026-12-04 15:43:30`. Line errors: 28 and 15 of about 9,600 lines a seed for V-free, under the 0.5% stop. P24's `status` and
+  `result` filled; `loop.py ack P24-hold2 "#1516"`.
+- **Evidence** (`runs/P24/result.txt`, 8 lines, checksum `bd09136c551e (8 lines)`; as printed):
+  - `V-free s1 thinned (604 decisions, 493 games; bodies 8, line errors 28; P23-style eligible thinned 905, held 8349): mean D_Q +0.0335 (SE
+    0.0071), share D_Q > 0 0.1490 | mean D_Q_train +0.0201 (SE 0.0043) | mean D_V +0.0146 (SE 0.0036) | agreement with D_Q 0.6667, with D_Q_train
+    0.6579 | corr(D_V, D_Q) 0.1019 | split-half 0.7778 (63 decisions) | a_h lines thinning at the next turn 0.2291 (2702 lines)`
+  - `V-free s2 thinned (596 decisions, 502 games; bodies 8, line errors 15; P23-style eligible thinned 1011, held 8233): mean D_Q +0.0290 (SE
+    0.0071), share D_Q > 0 0.1443 | mean D_Q_train +0.0209 (SE 0.0056) | mean D_V +0.0134 (SE 0.0026) | agreement with D_Q 0.6364, with D_Q_train
+    0.6486 | corr(D_V, D_Q) 0.1101 | split-half 0.9038 (52 decisions) | a_h lines thinning at the next turn 0.1985 (2766 lines)`
+  - Held sample: `V-free s1 held (317 decisions, 276 games; ...): mean D_Q +0.1337 (SE 0.0153), ... mean D_V +0.0454 (SE 0.0078) | agreement with
+    D_Q 0.8289`; s2 `mean D_Q +0.1001 (SE 0.0154)`, `mean D_V +0.0320 (SE 0.0053)`, `agreement with D_Q 0.7455`
+  - V-re beside: `mean D_Q +0.0197 (SE 0.0112)` and `+0.0223 (SE 0.0106)`; `mean D_V +0.0117 (SE 0.0055)` and `-0.0032 (SE 0.0046)`
+  - `P24 band: Step 1 R-hold-pays; Step 2 between`
+- **Found** (leads):
+  - The gain is concentrated: D_Q is above 0 at only 0.149 and 0.144 of the thinned decisions (most are exact ties over 8 re-deals).
+    The split-half reads on 52-63 decisions only.
+  - Holding often does not stick: about 0.20-0.23 of the a_h lines thin at the lists' next turn with a choice, the tie mechanism the
+    row named, which caps what one-step holding buys.
+  - Where V-free held, holding was much better (D_Q +0.10 to +0.13) and its value agrees more (0.75-0.83). So the value tracks the
+    clear cases and blurs on the marginal ones where the policy thins.
+  - Together with P23 (V-free thins 0.10 of thin-deck choices) and P21 (the spec's payoff cuts the lists' deck-outs by reaching thin
+    decks less), the deck-out part of the Energy bias has a play-level lever worth about 3 points at these decisions. The value sees it
+    only partly.
+- **Next:** No approved row is left (P19 gated; P14 and P16 to be rewritten). The GPU is free; research and the auditor read P24-P28 and
+  P21/P22.
