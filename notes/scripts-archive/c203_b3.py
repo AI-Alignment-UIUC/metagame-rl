@@ -39,7 +39,9 @@ def shape(v):
 def main():
     run = ROOT / sys.argv[sys.argv.index("--run") + 1]
     at = int(sys.argv[sys.argv.index("--at") + 1])
-    h0, _ = hashes(SRC)
+    arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d   # C215 (#1165): --source, --out; defaults as C203
+    src = ROOT / arg("--source") if arg("--source") else SRC
+    h0, _ = hashes(src)
     h1, _ = hashes(run / f"population_it{at:04d}.pt")
     S, meta = {}, {}
     lists = [v for _, v in archived_decks(P)]
@@ -111,10 +113,13 @@ def main():
            "list_descendants": {"n": len(by_root.get("list", [])),
                                 "mean_pte": [round(float(np.mean([shape(v)[k] for v in by_root["list"]])), 3) for k in K] if by_root.get("list") else None},
            "entrants_total": len(entrants), "entrant_survival_past_20": {str(b): s for b, s in sorted(surv.items())},
-           "kept_edits": sum(len(v) for v in kept.values()), "edit_rows": len(E)}
+           "kept_edits": sum(len(v) for v in kept.values()), "edit_rows": len(E), "hash_source_file": src.relative_to(ROOT).as_posix()}
+    from c168_read import wall_share                     # C215: C168's wall signature on the population at --at
+    out["wall_share"] = round(float(wall_share([a["deck"] for a in torch.load(run / f"population_it{at:04d}.pt", map_location="cpu",
+                                                                              weights_only=False)["population"]])), 3)
     if out["list_descendants"]["mean_pte"]:
         out["list_descendants"]["change"] = [round(out["list_descendants"]["mean_pte"][j] - lists_mean[k], 3) for j, k in enumerate(K)]
-    f = ROOT / f"runs/probe/C203-lists-in-selection/b3_read_{at}.json"
+    f = ROOT / (arg("--out") or f"runs/probe/C203-lists-in-selection/b3_read_{at}.json")
     f.write_text(json.dumps(out, indent=1), encoding="utf-8")
     print(json.dumps(out, indent=1))
     if not out["learner_unchanged"]:

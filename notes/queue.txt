@@ -1,0 +1,24 @@
+# The implementation queue (#1296), run one row at a time by notes/scripts/queue.sh (Evan's 6 GB kept free beside each).
+# A row runs when its plan audit cell starts with "approve", its record and chain exist in runs/<row>/, its status is not
+# done, and its launch log has no end line; the first such row in this order goes next. A queued row already running is
+# waited out first. Order: the charter's (priority, then file order), with the auditor's orders inside it.
+# Columns: row  run-id  kind  gpu-gb
+D8d  D8d-searched     screen  3
+V6   V6-pool          screen  3
+P11  P11-judge        screen  3
+D8h  D8h-checkpoints  screen  3
+# D9   D9-climb         screen  3   (stopped 19:08 CT at the auditor's call, D8h first; held for research's call on its judge; #1306)
+D9b  D9b-judges       screen  3
+P12  P12-length       pilot   10
+D8i  D8i-clock        screen  3
+D9c  D9c-field        screen  3
+P13  P13-practice     pilot   10
+D8j  D8j-countcode    screen  3
+D8k  D8k-slotcode     screen  3
+# P16  P16-league       pilot   10   (not queued: research 16:48 CT, the branch after arm D's 150,000-game readout and D8k decides; design section P, A223)
+D8h2 D8h2-checkpoints screen  3    # between V-re and V-free (the auditor, A223 note 20:28): P17 is stopped at V-re's end, D8h2 runs, then P17 resumes
+D8l  D8l-ladder       screen  3    # right after D8h2 in every case, before P17's decision chain (research 00:48, the auditor's suggestion; A225)
+D8m  D8m-strength     screen  3    # approved A226 note 04:47; D8l read between, so it waits at priority 2 and runs after P17, before P7b, by default (research 07:44 CT 12-02; Evan's rows 105, 115: nothing parks on his reply)
+P17  P17-scratch      pilot   10   # ahead of P7b: the auditor's 17:51 (approved), at P7b's next run boundary; P7b resumes after it | held 04:00 CT 12-02 for D8l's 324 retry, then 04:47 for D8m's decision (research 04:46): released by implementation once D8l's band reads (not R-judge-closes: at once; R-judge-closes: after D8m, if approved)
+# P7b  P7b-bounded      pilot   10   (closed between 16:25 and 16:28 CT 12-03: the interleave runs P7b, runs/P7b/interleave.py; A234's hazard note, #1472)
+# P14  P14-countcode    pilot   10   (closed between 16:25 and 16:28 CT 12-03 with P7b's line: P14 goes in the interleave's P slot if it runs, A234, #1472) # behind P7b: D8j read R-gate-shut (14:04 CT), so P14 waits at priority 3 (the row)

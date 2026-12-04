@@ -1,15 +1,16 @@
 """The unattended research loop (log #176). A supervisor outside Claude watches the runs at no token cost and starts a
 short, fresh `claude -p` round (notes/round.md) only when something happened, so no session lives long enough to
-compact and a dead session loses nothing. Launches go through `launch`, which applies the method's limits as code
-(method §1, §5, §8, §10): free slots and RAM, the lineage cap and the prevention floor, at most 2 unadopted
-components, no repeated flag, no silent repeat of a launched configuration. Launched runs are detached from the
-session that started them, so they outlive it.
+compact and a dead session loses nothing. Launches go through `launch`, which applies the machine's limits and the
+charter's launch rules as code (notes/charter.md §5): free slots, RAM and GPU memory, a plan row id, the row's record
+(bands and stop rule) written first, no repeated flag, no silent repeat of a launched configuration. The archived
+method's rules (C-number ids, the §8 floor, the 2-component cap) were removed at the relaunch (log #1171). Launched
+runs are detached from the session that started them, so they outlive it.
 
   .venv/Scripts/python notes/scripts/loop.py state                  # rebuild runs/loop/state.md and print it
-  .venv/Scripts/python notes/scripts/loop.py launch C50-fresh-s1 --candidate C50 --record runs/screens/C50/record.md \
-      --kind screen --start prevention --from fresh -- sh runs/screens/C50/chain.sh
-  .venv/Scripts/python notes/scripts/loop.py stop C50-fresh-s1      # its STOP file: it ends after the current iteration
-  .venv/Scripts/python notes/scripts/loop.py ack C50-fresh-s1 "#181"   # the ended run has its log entry
+  .venv/Scripts/python notes/scripts/loop.py launch V2-s1 --candidate V2 --record runs/V2/record.md --run runs/V2/s1 \
+      --kind probe -- .venv/Scripts/python.exe -m rl.some_bench --seed 1
+  .venv/Scripts/python notes/scripts/loop.py stop V2-s1             # its STOP file: it ends after the current iteration
+  .venv/Scripts/python notes/scripts/loop.py ack V2-s1 "#1173"      # the ended run has its log entry
   .venv/Scripts/python notes/scripts/loop.py pause [hours] | resume | disable | enable
   .venv/Scripts/python notes/scripts/loop.py round [--dry]          # start a round now
   .venv/Scripts/python notes/scripts/loop.py daemon                 # the Task Scheduler entry (task metagame-loop)
@@ -22,6 +23,8 @@ Interactive sessions touch runs/loop/seen through a hook (.claude/settings.json)
 minutes of it.
 """
 import argparse
+import contextlib
+import csv
 import ctypes
 import hashlib
 import json
@@ -36,6 +39,12 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
+try:
+    import msvcrt
+except ImportError:                                      # not Windows (the laptop): fcntl
+    msvcrt = None
+    import fcntl
+
 ROOT = Path(__file__).resolve().parents[2]
 LOOP = ROOT / "runs" / "loop"
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
@@ -45,10 +54,10 @@ MEMORY = Path.home() / ".claude" / "projects" / "C--Users-evanc-Desktop-333" / "
 # The ground truth and its scorer: a round never edits them; a change halts the loop until Evan runs `rehash`.
 FROZEN = ["rl/answer_key.py", "notes/data/2000-super-trainer-showdown-california"]
 
-MAX_SLOTS = 3            # method §1: at most 3 screens; pilot trainers count as slots
+MAX_SLOTS = 3            # at most 3 trainers (screens and pilots) at once; probes run beside them
 # What a run holds (#161, #175: a soft-target trainer about 8 GB, a plain fork about 5, a lists h2h 3.3); a launch
 # leaves at least RAM_CRIT_GB free after it.
-FOOTPRINT_GB = {"pilot": 8.0, "screen": 5.0, "probe": 3.5}
+FOOTPRINT_GB = {"pilot": 6.0, "screen": 5.0, "probe": 3.5}   # pilot 8.0 to 6.0 on 12-01 (#1336): P12's training held 2-5.4 GB (free RAM 10.6-12.7 GB while it trained, 13.6-16 without); the chains still stop a run under 6 GB free
 # GPU memory a run adds once loaded (#190, #230: a screen about 3.7 GB, a pilot trainer with its watcher's evaluations
 # about 6); a launch keeps the card at most GPU_SHARE full (CLAUDE.md), counting runs launched in the last
 # GPU_LOADING_MIN minutes as not yet loaded.
@@ -57,6 +66,7 @@ GPU_SHARE = 0.8
 GPU_LOADING_MIN = 10
 RAM_LOW_GB = 5.0         # wakes a round
 RAM_CRIT_GB = 3.0        # two ticks running: the newest trainer gets its STOP file
+RAM_RESERVE_GB = 6.0     # Evan, 11-30 13:25 ("You're using too much memory", 0.1 GB free): a launch leaves this free
 ROUNDS_PER_DAY = 20      # Evan's cap (log #176: 12; 20 from log #232)
 # The loop's switches are Evan's (log #232): a round may not run them.
 SWITCHES = ("pause", "resume", "disable", "enable", "round", "daemon", "rehash", "seed", "install")
@@ -66,7 +76,7 @@ EVENT_GAP_MIN = 20       # after a round ends, before an event starts the next o
 SLOT_GAP_H = 2.0         # a free slot alone wakes a round at most this often
 SEEN_MIN = 45
 ROUND_TIMEOUT_MIN = 120
-LOOK_OFFSETS = (3, 5, 10, 15, 20, 30)   # method §9
+LOOK_OFFSETS = (3, 5, 10, 15, 20, 30)
 HUMAN = (13.5, 28.0, 18.0)   # the 24 STS 2000 lists' median Pokémon / Trainers / Energy (rl/lab.py HUMAN_SHAPE)
 TRAINERS = ("rl.metagame", "rl.train")
 SKIP_FLAGS = {"--reseed", "--seed", "--run", "--stop-file", "--out", "--iters", "--resume"}
@@ -94,9 +104,42 @@ def load(path: Path, default):
 
 def save(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")       # #1137: one tmp per process; a shared registry.tmp collided (#1133)
     tmp.write_text(json.dumps(obj, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    for i in range(50):                                  # a reader holding the target open blocks os.replace on Windows
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == 49:
+                raise
+            time.sleep(0.1)
+
+
+@contextlib.contextmanager
+def reg_lock(timeout=600):
+    """#1137: one launch, ack or seed at a time, from reading registry.json to writing it. Three launches in one second
+    lost C206-c49's entry (#1133), and serializing the gate checks also stops two launches both passing a RAM or GPU
+    gate only one fits. The OS releases the lock if its holder dies."""
+    LOOP.mkdir(parents=True, exist_ok=True)
+    f = open(LOOP / "registry.lock", "a+b")
+    t0 = time.time()
+    while True:
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1) if msvcrt else fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            if time.time() - t0 > timeout:
+                f.close()
+                raise
+            time.sleep(0.2)
+    try:
+        yield
+    finally:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1) if msvcrt else fcntl.flock(f, fcntl.LOCK_UN)
+        f.close()
 
 
 def append(path: Path, row: dict) -> None:
@@ -417,27 +460,19 @@ def seeds(cmd: list) -> dict:
     return {f: str(v) for f, v in flag_pairs(t) if f in ("--seed", "--reseed")}
 
 
-def floor_problems(reg: dict, start: str, frm: str) -> list:
-    """Method §8 for a new screen: at most 2 live on one start state, at most half of 10 from one state, and one
-    prevention start in every 4."""
-    screens = sorted((e for e in reg.values() if e.get("kind") == "screen"), key=lambda e: e.get("launched", ""))
-    p = []
-    if frm != "fresh":
-        live_same = sum(1 for e in screens if e.get("alive") and e.get("from") == frm)
-        if live_same >= 2:
-            p.append(f"2 live screens already start from {frm} (§8: at most 2 of 3 slots on one lineage)")
-        n = sum(1 for e in screens[-9:] if e.get("from") == frm) + 1
-        if n > 5:
-            p.append(f"{n} of the last 10 screens would start from {frm} (§8: at most half from one state)")
-    last3 = screens[-3:]
-    if start != "prevention" and len(last3) == 3 and all(e.get("start") != "prevention" for e in last3):
-        p.append("none of the last 3 screens was a prevention start, so this one must be (§8: one in every 4)")
-    return p
+def plan_ids() -> set:
+    """The row ids of notes/plan.csv: a launch names the plan row it runs (charter §5.6)."""
+    import csv
+    try:
+        with open(ROOT / "notes" / "plan.csv", encoding="utf-8", newline="") as f:
+            return {r["id"].strip() for r in csv.DictReader(f) if r.get("id")}
+    except (OSError, KeyError):
+        return set()
 
 
-def launch_problems(a, cmd: list, reg: dict, free_gb: float, slots_used: int, gpu=(0.0, 16.0)) -> list:
+def launch_problems(a, cmd: list, reg: dict, free_gb: float, slots_used: int, gpu=(0.0, 16.0), plan=None) -> list:
     """Why a launch is refused (empty if it isn't). gpu is (GB in use, counting runs still loading; GB total), or None
-    when nvidia-smi can't be read."""
+    when nvidia-smi can't be read. plan is the set of plan row ids (default: read from notes/plan.csv)."""
     p = []
     hs = ROOT / "runs" / "loop" / "HOLD-SCREENS"           # C193 Amendment 4: new screens hold while an evaluation's cells wait
     if os.environ.get("LOOP_SELFTEST"):
@@ -458,14 +493,14 @@ def launch_problems(a, cmd: list, reg: dict, free_gb: float, slots_used: int, gp
         elif free_gb < FOOTPRINT_GB[a.kind] + RAM_CRIT_GB + float(m.group(1)):
             p.append(f"free RAM {free_gb:.1f} GB is under the {FOOTPRINT_GB[a.kind] + RAM_CRIT_GB:.1f} GB a {a.kind} needs plus the "
                      f"{float(m.group(1)):.1f} GB reserved for an evaluation's next cell (runs/loop/HOLD-SCREENS)")
-    if not re.fullmatch(r"C\d+[a-z]?", a.candidate or ""):
-        p.append("--candidate must be a candidate id like C50 (§10)")
+    if (a.candidate or "") not in (plan_ids() if plan is None else plan):
+        p.append("--candidate must be a row id of notes/plan.csv, such as V2 or D1 (charter §5.6)")
     rec = ROOT / a.record if a.record else None
     if not rec or not rec.is_file():
-        p.append("--record must name the run's record, written before launch (§10)")
+        p.append("--record must name the run's record, written before launch (charter §5.5)")
     else:
         text = rec.read_text(encoding="utf-8", errors="ignore").lower()
-        p += [f"the record has no {w} (§10)" for w in ("bands", "kill") if w not in text]
+        p += [f"the record has no {w} (charter §5.5)" for w in ("bands", "stop rule", "readout") if w not in text]
     if not cmd:
         p.append("no command after --")
     old = reg.get(a.name)
@@ -475,12 +510,14 @@ def launch_problems(a, cmd: list, reg: dict, free_gb: float, slots_used: int, gp
         p.append(f"{a.name} is still running (pid {old['pid']})")
     slot = a.kind in ("screen", "pilot")
     if slot and slots_used >= MAX_SLOTS:
-        p.append(f"{slots_used} of {MAX_SLOTS} slots are busy (§1)")
-    need = FOOTPRINT_GB[a.kind] + RAM_CRIT_GB
+        p.append(f"{slots_used} of {MAX_SLOTS} slots are busy")
+    need = FOOTPRINT_GB[a.kind] + RAM_RESERVE_GB
     if free_gb < need:
         p.append(f"free RAM {free_gb:.1f} GB is under the {need:.1f} GB a {a.kind} needs ({FOOTPRINT_GB[a.kind]:.1f} "
-                 f"held, {RAM_CRIT_GB:.0f} left over; #175)")
+                 f"held, {RAM_RESERVE_GB:.0f} left for Evan; 11-30)")
     g = GPU_GB[a.kind] if a.gpu_gb is None else a.gpu_gb
+    if g > 0 and (ROOT / "runs" / "GPU-PAUSE").exists() and not os.environ.get("LOOP_SELFTEST"):
+        p.append("runs/GPU-PAUSE is Evan's: nothing new starts on the GPU (#1140); a CPU-only probe passes --gpu-gb 0")
     if gpu is None:
         if g > 0:
             p.append("GPU memory can't be read (nvidia-smi); launch when it can (CLAUDE.md: at most 80%)")
@@ -496,20 +533,16 @@ def launch_problems(a, cmd: list, reg: dict, free_gb: float, slots_used: int, gp
     if m and gpu is not None and a.kind in ("screen", "pilot") and gpu[0] + g + float(m.group(1)) > GPU_SHARE * gpu[1]:
         p.append(f"GPU memory {gpu[0]:.1f} GB in use plus the {g:.1f} GB a {a.kind} adds plus the {float(m.group(1)):.1f} GB reserved for "
                  f"an evaluation's next cell is over {GPU_SHARE:.0%} of {gpu[1]:.1f} GB (runs/loop/HOLD-SCREENS)")
-    if len(a.components) > 2:
-        p.append(f"{len(a.components)} unadopted components; a launch stacks at most 2 on a recipe (§10)")
     for toks in invocations(cmd):
         rep = repeated(toks)
         if rep:
-            p.append(f"flag(s) {', '.join(rep)} passed twice in one command (§10)")
-    if a.kind == "screen" and not a.evan_row and not a.resume:
-        p += floor_problems(reg, a.start, a.frm)
+            p.append(f"flag(s) {', '.join(rep)} passed twice in one command")
     sig = signature(cmd)
     if sig and not a.resume:
         same = [k for k, e in reg.items() if e.get("sig") == sig and k != a.name]
         if same and not a.replicate_of:
             p.append(f"the same configuration as {same[0]}; a replication passes --replicate-of {same[0]} and a new "
-                     f"seed (§5: no silent repeats)")
+                     f"seed (no silent repeats)")
         if a.replicate_of:
             base = reg.get(a.replicate_of)
             if not base:
@@ -533,6 +566,11 @@ def resolve(cmd: list) -> list:
 
 
 def launch(a, cmd: list) -> None:
+    with reg_lock():                                     # #1137
+        _launch(a, cmd)
+
+
+def _launch(a, cmd: list) -> None:
     if os.environ.get(DRY_ENV):
         sys.exit(f"dry run: launch refused (it would run {' '.join(cmd)})")
     reg = registry()
@@ -547,7 +585,7 @@ def launch(a, cmd: list) -> None:
     run.mkdir(parents=True, exist_ok=True)
     p = spawn(resolve(cmd), run / "launch.log", env=dict(os.environ))
     e = {"candidate": a.candidate, "kind": a.kind, "run": a.run.replace("\\", "/"), "record": a.record,
-         "start": a.start, "from": a.frm, "components": a.components, "evan_row": a.evan_row,
+         "from": a.frm,
          "looks": [int(x) for x in a.looks.split(",")] if a.looks else None, "look_wait": a.look_wait, "until": a.until,
          "progress": a.progress or None, "cmd": cmd, "sig": signature(cmd), "seeds": seeds(cmd),
          "replicate_of": a.replicate_of, "gpu_gb": GPU_GB[a.kind] if a.gpu_gb is None else a.gpu_gb, "pid": p.pid, "ctime": creation_time(p.pid), "launched": stamp(),
@@ -639,6 +677,11 @@ def wake_reason(sup: dict, free_slots: int):
     since_end = now - sup.get("last_end", 0)
     if sup.get("pending") and since_end >= EVENT_GAP_MIN * 60:
         return "; ".join(sup["pending"])
+    if (ROOT / "runs" / "GPU-PAUSE").exists():   # #1140: under Evan's pause a free slot or the heartbeat can't launch anything
+        return None
+    hs = ROOT / "runs" / "loop" / "HOLD-SCREENS"  # working rule 11 (11-13): a reserve_only hold blocks every plan launch too
+    if hs.exists() and "reserve_only=" in hs.read_text(encoding="utf-8", errors="ignore"):
+        return None
     if free_slots and since_end >= SLOT_GAP_H * 3600:
         return f"{free_slots} free slot(s)"
     if now - sup.get("last_start", 0) >= HEARTBEAT_H * 3600:
@@ -700,7 +743,7 @@ def tick(sup: dict) -> None:
     free, _ = ram_gb()
     sup["crit"] = sup.get("crit", 0) + 1 if free < RAM_CRIT_GB else 0
     if sup["crit"] >= 2:
-        live = sorted((e for e in reg.values() if e["alive"] and e.get("kind") in ("screen", "pilot")),
+        live = sorted((e for e in reg.values() if e["alive"] and e.get("kind") in ("screen", "pilot", "probe")),   # 11-30: P7 trained two arms as a "probe"
                       key=lambda e: e["launched"])
         if live:
             name = next(k for k, v in reg.items() if v is live[-1])
@@ -708,9 +751,13 @@ def tick(sup: dict) -> None:
             add(f"free RAM {free:.1f} GB twice running: wrote {name}'s STOP file (newest trainer)")
             log(f"RAM {free:.1f} GB: stopped {name}")
         sup["crit"] = 0
-    elif free < RAM_LOW_GB:
+    elif free < RAM_LOW_GB and any(e["alive"] for e in reg.values()):  # #1170: with nothing of ours live a round can free no RAM
         add(f"free RAM {free:.1f} GB")
     finish_round(sup)
+    try:                                                 # charter §5.11: the agents read this digest first
+        write_state()
+    except Exception:
+        log("state.md not rebuilt:\n" + traceback.format_exc())
     why = blocked(sup)
     if why:
         sup["blocked"] = why
@@ -771,11 +818,64 @@ def section(text: str, start: str, stop_re: str) -> str:
     return text[i:m.start() if m else len(text)].strip()
 
 
+def usage_lines() -> list:
+    """The week's usage and the even pace to 92% at its reset (charter §5; working rule 18)."""
+    try:
+        u = json.loads((Path.home() / ".claude" / "usage-latest.json").read_text(encoding="utf-8"))
+        used, reset, t = u["seven_day"]["used_percentage"], u["seven_day"]["resets_at"], u["t"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["**Usage:** no reading (~/.claude/usage-latest.json unreadable)."]
+    hours = (reset - time.time()) / 3600
+    if hours <= 0:
+        return [f"**Usage:** no reading: the reading's week reset at {stamp(reset)}."]
+    pace = (92 - used) / hours
+    return [f"**Usage:** week {used}% at {stamp(t)}, resets {stamp(reset)}, {hours:.1f} h left: an even pace to 92% "
+            f"allows {pace:.2f} points an hour. Thin turns and no fan-outs while above it."]
+
+
+def plan_lines() -> list:
+    """notes/plan.csv's open rows, in the order implementation takes them (charter §5.11)."""
+    try:
+        with open(ROOT / "notes" / "plan.csv", encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+    except (OSError, csv.Error):
+        return ["", "## Plan", "", "notes/plan.csv unreadable."]
+    word = lambda r: ((r.get("status") or "").strip().split() or ["?"])[0].rstrip(",").lower()
+    shut = [r for r in rows if word(r) in ("done", "dropped")]
+    live = [r for r in rows if r not in shut]
+    def rank(r):
+        st, au = word(r), (r.get("audit") or "").lower()
+        stage = 0 if st == "running" else 3 if st == "held" else 1 if au.startswith("approve") else 2
+        return stage, (r.get("priority") or "2").strip()[:1] or "2"
+    live.sort(key=rank)
+    waiting = sum(1 for r in live if rank(r)[0] == 2 and not (r.get("audit") or "").strip())
+    L = ["", "## Plan (notes/plan.csv)", "",
+         f"{len(rows)} rows: {len(shut)} done or dropped, {len(live)} open; {waiting} wait for the auditor "
+         f"(at most 10, charter §5.11).", "",
+         "| row | priority | audit | status |", "|---|---|---|---|"]
+    cut = lambda s, n: (s or "-").replace("|", "/").replace("\n", " ")[:n]
+    L += [f"| {r.get('id')} | {cut(r.get('priority'), 3)} | {cut(r.get('audit'), 40)} | {cut(r.get('status'), 70)} |"
+          for r in live]
+    return L
+
+
+def audit_lines() -> list:
+    """The newest audit heading and the open research calls."""
+    try:
+        text = (ROOT / "notes" / "audits.md").read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+    heads = re.findall(r"^## (A\d+ .*)$", text, re.M)
+    calls = re.findall(r"^RESEARCH CALL:.*$", text, re.M)
+    return ["", "## Latest audit and research calls", "", f"- {heads[-1] if heads else 'none'}"] + \
+           [f"- {c[:300]}" for c in calls[-2:]]
+
+
 def write_state(reason: str = "", dry: bool = False) -> str:
     reg, sup, procs = registry(), load(LOOP / "sup.json", {}), processes()
     free, total = ram_gb()
     bad = frozen_changes()
-    L = [f"# Loop state, {stamp()}", "", "Rebuilt by `notes/scripts/loop.py state` before every round; do not edit.", ""]
+    L = [f"# Loop state, {stamp()}", "", "Rebuilt by the supervisor every 10 minutes and before every round (`loop.py state` by hand); do not edit.", ""]
     if reason:
         L.append(f"**Why this round:** {reason}." + (" **DRY RUN** (notes/round.md, Dry runs)." if dry else ""))
     r = sup.get("round")
@@ -786,26 +886,26 @@ def write_state(reason: str = "", dry: bool = False) -> str:
              f"{MAX_SLOTS}.")
     L.append("**Integrity:** " + ("frozen files unchanged." if not bad else "CHANGED: " + ", ".join(bad)
                                   + " (the loop halts; Evan checks them)."))
+    L += usage_lines() + plan_lines() + audit_lines()
     L += ["", "## Live runs (registered)", ""]
     live = [(k, e) for k, e in reg.items() if e["alive"]]
     if live:
-        L += ["| run | C | kind | start | iteration | looks | game errors (iteration:count) | launched |",
+        L += ["| run | plan row | kind | from | iteration | looks | game errors (iteration:count) | launched |",
               "|---|---|---|---|---|---|---|---|"]
         for k, e in live:
             it = iteration(rows(progress(e)))
             lk = looks(e)
             nxt = next((x for x in lk if it is None or x > it), None)
             errs = error_iterations(progress(e))
-            L.append(f"| {k} | {e['candidate']} | {e['kind']} | {e['start']} from {Path(e['from']).name} | {it} | "
+            L.append(f"| {k} | {e['candidate']} | {e['kind']} | {Path(e.get('from') or 'fresh').name} | {it} | "
                      f"{','.join(map(str, lk)) or 'from first iteration'} (next {nxt}) | {', '.join(errs) or 'none'} | "
                      f"{e['launched']} |")
     else:
         L.append("None.")
     L += ["", "## Ground truth (the 24 STS 2000 lists)", "",
-          "Median 13.5 / 28 / 18 Pokémon / Trainers / Energy, 8 archetypes. Targets (method §3): the best decks' shape "
-          "within 5 of each median, at least 3 archetypes, the best decks at least 0.5 against the lists under a pilot "
-          "that passes the pilot rows. A consistent deviation (more Energy, fewer Trainers, one type) means part of the "
-          "process is wrong. Live screens first, then the last 3 finished ones for reference:", "",
+          "Median 13.5 / 28 / 18 Pokémon / Trainers / Energy, 8 archetypes (notes/charter.md §1). A consistent "
+          "divergence (more Energy, fewer Trainers, one type) is a diagnosis of what the learning gets wrong, never "
+          "something to code in. Deck-level runs since the relaunch (live first, then the last 3 finished):", "",
           "| screen | iteration | best 12 P / T / E | distance (last; mean of 5) | population median | deck-outs |",
           "|---|---|---|---|---|---|"]
     shown = [(k, e) for k, e in reg.items() if e["alive"] and e.get("kind") == "screen"]
@@ -824,19 +924,6 @@ def write_state(reason: str = "", dry: bool = False) -> str:
     un = unregistered(procs, reg)
     L += ["", "## Project jobs not started through loop.py", ""]
     L += [f"- pid {pid}{' (trainer, counts as a slot)' if t else ''}: {cmd[:220]}" for pid, t, cmd in un] or ["None."]
-    screens = sorted((e for e in reg.values() if e.get("kind") == "screen"), key=lambda e: e.get("launched", ""))
-    counts = {}
-    for e in screens[-10:]:
-        counts[e["from"]] = counts.get(e["from"], 0) + 1
-    L += ["", "## Exploration floor (method §8, enforced by `loop.py launch`)", "",
-          f"- Last 10 screens by start state: " + "; ".join(f"{n} from {k}" for k, n in counts.items()) + ".",
-          f"- Starts of the last 4: {', '.join(e['start'] for e in screens[-4:]) or 'none'}."]
-    for s in sorted(counts):
-        why = floor_problems(reg, "escape", s)
-        if why:
-            L.append(f"- A new escape screen from {s} is refused: {'; '.join(why)}.")
-    if floor_problems(reg, "escape", "fresh"):
-        L.append("- The next screen must be a prevention start.")
     handoff = LOOP / "handoff.md"
     L += ["", "## Last handoff (runs/loop/handoff.md)", ""]
     L += [handoff.read_text(encoding="utf-8").strip()] if handoff.exists() else ["None yet."]
@@ -872,7 +959,7 @@ def install() -> None:
 
 
 def seed() -> None:
-    """Register past screens (legacy: never live) from their config.json, so the floor counts the real history."""
+    """Register past screens (legacy: never live) from their config.json, so the duplicate check sees them."""
     reg = registry(mark=False)
     n = 0
     for cfg in sorted((ROOT / "runs" / "screens").glob("*/config.json"), key=lambda p: p.stat().st_ctime):
@@ -882,7 +969,7 @@ def seed() -> None:
         c = load(cfg, {})
         frm = (c.get("fork_from") or "").replace("\\", "/")
         reg[name] = {"legacy": True, "kind": "screen", "candidate": "", "run": f"runs/screens/{name}",
-                     "start": "escape" if frm else "prevention", "from": frm or "fresh", "acked": "before #176",
+                     "from": frm or "fresh", "acked": "before #176",
                      "launched": stamp(cfg.stat().st_ctime), "sig": None, "seeds": {}}
         n += 1
     save_registry(reg)
@@ -894,62 +981,60 @@ def selftest() -> None:
     import tempfile
     tmp = Path(tempfile.mkdtemp())
     rec = tmp / "record.md"
-    rec.write_text("Bands: J 0.4-0.5. Kill: looks 3/5/10.\n")
+    rec.write_text("Bands: J 0.4-0.5. Stop rule: looks 3/5/10. Readout: x_read.py.\n")
     chain = tmp / "c.sh"
     chain.write_text("run=runs/screens/x\n.venv/Scripts/python.exe -m rl.metagame --run x --lr 2e-4 \\\n"
                      "  --turnover-every 10 --reseed 7 --turnover-every 5 > x.log 2>&1\n")
     good = ROOT / "runs" / "_loop_selftest.sh"
 
     def args(**kw):
-        d = dict(name="T1", candidate="C50", record=str(rec), kind="screen", start="escape", frm="S479",
-                 components=[], evan_row=None, resume=False, replicate_of=None, looks=None, until=None, progress=None,
-                 gpu_gb=None)
+        d = dict(name="T1", candidate="V2", record=str(rec), kind="screen", frm="fresh", resume=False,
+                 replicate_of=None, looks=None, until=None, progress=None, gpu_gb=None)
         d.update(kw)
         return argparse.Namespace(**d)
 
-    def screen(i, frm="S479", start="escape", live=False, **kw):
-        return {"kind": "screen", "from": frm, "start": start, "alive": live, "launched": f"2026-10-01 00:{i:02d}", **kw}
-
     cmd = [".venv/Scripts/python.exe", "-m", "rl.metagame", "--lr", "2e-4", "--reseed", "3"]
     fails = []
+    def refused(*x):                                    # against the selftest's plan, not the live notes/plan.csv
+        return launch_problems(*x, plan={"V2", "D1", "P2"})
 
     def check(name, problems, expect):
         hit = any(expect in q for q in problems) if expect else not problems
         if not hit:
             fails.append(f"{name}: expected {expect or 'no problem'}, got {problems}")
 
-    check("clean", launch_problems(args(), cmd, {}, 20, 0), None)
-    check("candidate", launch_problems(args(candidate="x"), cmd, {}, 20, 0), "--candidate")
-    check("record", launch_problems(args(record="nope.md"), cmd, {}, 20, 0), "--record")
-    check("slots", launch_problems(args(), cmd, {}, 20, 3), "slots are busy")
-    check("ram", launch_problems(args(), cmd, {}, 7, 0), "free RAM")
-    check("pilot ram", launch_problems(args(kind="pilot"), cmd, {}, 10, 0), "free RAM")
-    check("probe ram", launch_problems(args(kind="probe"), cmd, {}, 7, 3), None)
-    check("gpu", launch_problems(args(), cmd, {}, 20, 0, (10.0, 16.3)), "GPU memory")
-    check("gpu ok", launch_problems(args(), cmd, {}, 20, 0, (9.0, 16.3)), None)
-    check("pilot gpu", launch_problems(args(kind="pilot"), cmd, {}, 20, 0, (7.5, 16.3)), "GPU memory")
-    check("gpu unread", launch_problems(args(), cmd, {}, 20, 0, None), "can't be read")
-    check("cpu probe", launch_problems(args(kind="probe", gpu_gb=0.0), cmd, {}, 20, 0, (12.9, 16.3)), None)
-    check("stack", launch_problems(args(components=["a", "b", "c"]), cmd, {}, 20, 0), "unadopted")
+    check("clean", refused(args(), cmd, {}, 20, 0), None)
+    check("plan row D1", refused(args(candidate="D1"), cmd, {}, 20, 0), None)
+    check("not a plan row", refused(args(candidate="C50"), cmd, {}, 20, 0), "--candidate")
+    check("no candidate", refused(args(candidate=""), cmd, {}, 20, 0), "--candidate")
+    check("live plan", [] if {"V2", "V3", "D1"} <= plan_ids() else ["notes/plan.csv ids unreadable"], None)
+    old = tmp / "old.md"
+    old.write_text("Bands: J 0.4-0.5.\n")
+    check("record stop rule", refused(args(record=str(old)), cmd, {}, 20, 0), "no stop rule")
+    many = {f"s{i}": {"kind": "screen", "from": "S479", "alive": i < 2, "launched": f"2026-10-01 00:{i:02d}"}
+            for i in range(9)}
+    check("no floor", refused(args(frm="S479"), cmd, many, 20, 0), None)
+    check("record", refused(args(record="nope.md"), cmd, {}, 20, 0), "--record")
+    check("slots", refused(args(), cmd, {}, 20, 3), "slots are busy")
+    check("ram", refused(args(), cmd, {}, 7, 0), "free RAM")
+    check("pilot ram", refused(args(kind="pilot"), cmd, {}, 10, 0), "free RAM")
+    check("probe ram", refused(args(kind="probe"), cmd, {}, 10, 3), None)   # 3.5 held + 6 left for Evan
+    check("gpu", refused(args(), cmd, {}, 20, 0, (10.0, 16.3)), "GPU memory")
+    check("gpu ok", refused(args(), cmd, {}, 20, 0, (9.0, 16.3)), None)
+    check("pilot gpu", refused(args(kind="pilot"), cmd, {}, 20, 0, (7.5, 16.3)), "GPU memory")
+    check("gpu unread", refused(args(), cmd, {}, 20, 0, None), "can't be read")
+    check("cpu probe", refused(args(kind="probe", gpu_gb=0.0), cmd, {}, 20, 0, (12.9, 16.3)), None)
     try:
         good.write_text(chain.read_text())
-        check("repeat", launch_problems(args(), ["sh", "runs/_loop_selftest.sh"], {}, 20, 0), "--turnover-every")
+        check("repeat", refused(args(), ["sh", "runs/_loop_selftest.sh"], {}, 20, 0), "--turnover-every")
     finally:
         good.unlink(missing_ok=True)
-    three = {f"s{i}": screen(i) for i in range(3)}
-    check("prevention floor", launch_problems(args(), cmd, three, 20, 0), "prevention start")
-    check("prevention ok", launch_problems(args(start="prevention", frm="fresh"), cmd, three, 20, 0), None)
-    check("evan exempt", launch_problems(args(evan_row=40), cmd, three, 20, 0), None)
-    mixed = {f"s{i}": screen(i, start="prevention" if i == 0 else "escape") for i in range(5)}
-    check("half of 10", launch_problems(args(), cmd, mixed, 20, 0), "at most half")
-    two = {"a": screen(1, live=True), "b": screen(2, live=True), "c": screen(3, frm="fresh", start="prevention")}
-    check("lineage", launch_problems(args(), cmd, two, 20, 0), "at most 2 of 3")
-    reg = {"R1": {"kind": "pilot", "sig": signature(cmd), "seeds": seeds(cmd)}}
-    check("duplicate", launch_problems(args(kind="pilot"), cmd, reg, 20, 0), "same configuration")
-    check("same seed", launch_problems(args(kind="pilot", replicate_of="R1"), cmd, reg, 20, 0), "same seeds")
+    reg ={"R1": {"kind": "pilot", "sig": signature(cmd), "seeds": seeds(cmd)}}
+    check("duplicate", refused(args(kind="pilot"), cmd, reg, 20, 0), "same configuration")
+    check("same seed", refused(args(kind="pilot", replicate_of="R1"), cmd, reg, 20, 0), "same seeds")
     cmd4 = cmd[:-1] + ["4"]
-    check("replication", launch_problems(args(kind="pilot", replicate_of="R1"), cmd4, reg, 20, 0), None)
-    check("registered", launch_problems(args(name="R1", kind="pilot"), cmd4, {"R1": {"kind": "pilot"}}, 20, 0),
+    check("replication", refused(args(kind="pilot", replicate_of="R1"), cmd4, reg, 20, 0), None)
+    check("registered", refused(args(name="R1", kind="pilot"), cmd4, {"R1": {"kind": "pilot"}}, 20, 0),
           "already registered")
     print("\n".join(fails) if fails else f"loop selftest: all checks pass")
     sys.exit(1 if fails else 0)
@@ -976,18 +1061,15 @@ def main(argv=None) -> None:
                                     "daemon", "rehash", "seed", "selftest", "install"])
     ap.add_argument("name", nargs="?", help="a run id (launch, stop, ack) or hours (pause)")
     ap.add_argument("ref", nargs="?", help="ack: the log entry, e.g. #181")
-    ap.add_argument("--candidate", default="")
-    ap.add_argument("--record", default="", help="the run's record (method §10), written before launch")
+    ap.add_argument("--candidate", default="", help="the plan row this run belongs to (an id of notes/plan.csv)")
+    ap.add_argument("--record", default="", help="the run's record (bands and stop rule), written before launch")
     ap.add_argument("--run", default="", help="the run's folder (default runs/screens/<name>)")
     ap.add_argument("--kind", choices=["screen", "pilot", "probe"], default="screen",
                     help="screen and pilot runs take a slot; probes run beside them")
-    ap.add_argument("--start", choices=["escape", "prevention", "other"], default="escape", help="method §8")
     ap.add_argument("--from", dest="frm", default="fresh", help="the start state (a checkpoint path) or fresh")
-    ap.add_argument("--components", default="", help="the unadopted components stacked on the recipe, comma-separated")
-    ap.add_argument("--evan-row", type=int, default=None, help="Evan's idea (evan-requests row): exempt from the floor")
     ap.add_argument("--replicate-of", default=None, help="a registered run this one replicates with a new seed")
     ap.add_argument("--resume", action="store_true", help="continue a registered run that stopped")
-    ap.add_argument("--looks", default="", help="absolute look iterations, comma-separated (default: method §9 offsets)")
+    ap.add_argument("--looks", default="", help="absolute look iterations, comma-separated (default: LOOK_OFFSETS from the first iteration)")
     ap.add_argument("--look-wait", type=float, default=0,
                     help="minutes after a look is reached before it wakes a round (a watcher's readings take ~25)")
     ap.add_argument("--gpu-gb", type=float, default=None,
@@ -996,7 +1078,6 @@ def main(argv=None) -> None:
     ap.add_argument("--progress", default="", help="the log.jsonl to read iterations from (default <run>/log.jsonl)")
     ap.add_argument("--dry", action="store_true", help="round: a dry round that launches and edits nothing")
     a = ap.parse_args(argv)
-    a.components = [c for c in a.components.split(",") if c]
     if os.environ.get(ROUND_ENV) and a.cmd in SWITCHES:
         sys.exit(f"`loop.py {a.cmd}` is Evan's switch; a round may not run it (log #232)")
     if a.cmd == "launch":
@@ -1017,8 +1098,10 @@ def main(argv=None) -> None:
         else:
             if not a.ref:
                 sys.exit('ack needs the log entry, e.g. ack C50-x "#181"')
-            reg[a.name]["acked"] = a.ref
-            save_registry(reg)
+            with reg_lock():                             # #1137: re-read under the lock
+                reg = registry(mark=False)
+                reg[a.name]["acked"] = a.ref
+                save_registry(reg)
             print(f"{a.name}: logged in {a.ref}")
     elif a.cmd == "pause":
         until = stamp(time.time() + float(a.name) * 3600) if a.name else ""
@@ -1048,7 +1131,8 @@ def main(argv=None) -> None:
         (LOOP / "ALERT").unlink(missing_ok=True)
         print("frozen hashes recorded; alert cleared")
     elif a.cmd == "seed":
-        seed()
+        with reg_lock():                                 # #1137
+            seed()
     elif a.cmd == "install":
         install()
     elif a.cmd == "selftest":

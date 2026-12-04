@@ -45,6 +45,8 @@ def in_order(screens, kills):
         time.sleep(60)
     for n, a, _ in ARMS:
         s = screens[n]
+        if not Q.alive(n) and s.rows() and s.rows()[-1]["iter"] >= ITERS - 1:   # #1133: finished before a restart; not relaunched
+            continue
         if not Q.alive(n):
             s.launch(resume=n in Q.reg())
         threading.Thread(target=s.watch, args=(kills[a],), daemon=True).start()

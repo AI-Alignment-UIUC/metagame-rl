@@ -1,0 +1,6 @@
+{
+  "name": "decidueye-perch",
+  "version": "0.9.0",
+  "description": "A perch pane beside the chat: a line-art owl per agent role and live metagame-rl project state.",
+  "types": "./types/index.d.ts"
+}

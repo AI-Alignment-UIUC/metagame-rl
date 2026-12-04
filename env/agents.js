@@ -301,8 +301,16 @@ class PolicySearchAgent {
   // own choice on the same lines (pWorse). "value": as before.
   constructor(pilot, enc, { k = 4, dets = 4, maxSteps = 40, seed = 0, horizon = 1, crn = false, keepLines = false, followups = 1,
                             trainerOnly = false, includeTrainer = false, score = 'value', lineOpponent = null, searchKey = null,
-                            allTrainers = false, afterstate = false, trace = false } = {}) {
+                            allTrainers = false, afterstate = false, trace = false, leaf = 'minus', rootLog = null } = {}) {
     this.pilot = pilot;
+    // rootLog (plan row P3; opt-in, off: nothing runs): a function. Each searched decision with more than 4 candidates hands it the root's
+    // lines: per candidate, in the policy's order, the first field of its key (no card named), the policy's log-probability when the pilot
+    // sends it (lp) and its score on each shared re-deal (null where the move did not exist in that copy), and the index of the move chosen.
+    this.rootLog = rootLog;
+    // leaf (plan row V4): how a line that ends at the other seat's decision is scored. 'minus' (as before): minus that seat's
+    // value, which is right only if the payoffs sum to zero; under the round rule they don't (env/game.js reward). 'seat': the
+    // pilot's own estimate of the searching seat's points there (valueOther, from a model with an outcome head), when it sends one.
+    this.leaf = leaf;
     this.trace = trace;                              // C202 Amendment 3's rule-9 check (off: nothing recorded): lineSteps, cappedKeys
     this.afterstate = afterstate;                    // C149: a line ends at the first decision with no prompt open (the option resolved)
     this.trainerOnly = trainerOnly; this.includeTrainer = includeTrainer;
@@ -320,7 +328,10 @@ class PolicySearchAgent {
     this.enc = enc;
     this.k = k; this.dets = dets; this.maxSteps = maxSteps;
     this.rng = new Rng(seed);
+    // cands, opt9, opt13, opt17, opt25: options searched in all, and searched decisions with 9, 13, 17, 25 or more of them;
+    // leafBoth, leafDiffer: decisions scored under both leaves (leaf 'seat'), and those where 'minus' would have chosen another move
     this.stats = { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, followupLines: 0, followupPrompts: 0,
+                   cands: 0, opt9: 0, opt13: 0, opt17: 0, opt25: 0, leafBoth: 0, leafDiffer: 0,
                    ...(trace ? { lineSteps: {}, cappedKeys: {} } : {}) };
   }
 
@@ -384,6 +395,8 @@ class PolicySearchAgent {
           }
         }
       }
+      this.stats.cands += cands.length;
+      for (const n of [9, 13, 17, 25]) if (cands.length >= n) this.stats['opt' + n]++;
       return { me, cands, startTurn, best: e.best };
     });
     this.stats.searches += items.length;
@@ -439,7 +452,9 @@ class PolicySearchAgent {
       const ev = await this.pilot.evaluate(ask.map(l => ({ obs: l.t.obs, legal: l.t.legal, env: l.env })), 0);
       ask.forEach((l, i) => {
         if (turned(l)) {
-          l.score = l.t.playerId === probs[l.pi].me ? ev[i].value : -ev[i].value;
+          const own = l.t.playerId === probs[l.pi].me;
+          l.score = own ? ev[i].value : -ev[i].value;
+          if (this.leaf === 'seat' && ev[i].valueOther !== undefined) { l.alt = l.score; if (!own) l.score = ev[i].valueOther; }
           byPrizes(l); fin(l);
         } else {
           let a = ev[i].best;
@@ -467,6 +482,23 @@ class PolicySearchAgent {
         if (m > bestMean) { bestMean = m; best = a; }
       }
       if (best !== p.best) this.stats.changed++;
+      if (this.rootLog && p.cands.length > 4) {
+        const e = items[pi].e, opts = items[pi].b.env.current.options;
+        this.rootLog({ k: p.cands.map(a => opts[a].key.split('|')[0]), lp: p.cands.map((a, i) => (e.lp && e.lp[i] !== undefined ? +e.lp[i].toFixed(4) : null)),
+                       s: p.cands.map(a => { const row = new Array(this.dets).fill(null); for (const l of byProb[pi]) if (l.a === a) row[l.r] = +l.score.toFixed(4); return row; }),
+                       best: p.cands.indexOf(best) });
+      }
+      if (this.leaf === 'seat') {                    // V4: the move the 'minus' leaf would have chosen on the same lines
+        let altBest = p.cands[0], altMean = -Infinity, any = false;
+        for (const a of p.cands) {
+          const ls = byProb[pi].filter(l => l.a === a);
+          if (!ls.length) continue;
+          if (ls.some(l => l.alt !== undefined)) any = true;
+          const m = ls.reduce((x, l) => x + (l.alt !== undefined ? l.alt : l.score), 0) / ls.length;
+          if (m > altMean) { altMean = m; altBest = a; }
+        }
+        if (any) { this.stats.leafBoth++; if (altBest !== best) this.stats.leafDiffer++; }
+      }
       if (prizes) {                                  // C132's check: the Prizes of this choice against the value's own choice
         const mean = (a, f) => { const s = byProb[pi].filter(l => l.a === a).map(f); return s.length ? s.reduce((x, y) => x + y, 0) / s.length : null; };
         let vBest = null, vMean = -Infinity;

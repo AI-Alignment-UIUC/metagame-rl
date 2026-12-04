@@ -144,8 +144,12 @@ class RemotePilot {
 
   evaluate(batch, k = this.k) {
     if (!this.agents.has(k)) this.agents.set(k, new RemoteAgent(this.slot, 'tokens', true, k));
-    return this.agents.get(k).act(batch).then(out => out.map(o => ({
-      order: [o.action, ...(o.top || []).filter(a => a !== o.action)], best: o.action, value: o.value })));
+    return this.agents.get(k).act(batch).then(out => out.map(o => {
+      const order = [o.action, ...(o.top || []).filter(a => a !== o.action)];
+      const lpOf = o.top && o.topLp && o.top.length === o.topLp.length ? new Map(o.top.map((a, i) => [a, o.topLp[i]])) : null;   // P3: lp, in order's order
+      return { order, best: o.action, value: o.value, ...(lpOf ? { lp: order.map(a => lpOf.get(a)) } : {}),
+               ...(o.valueOther !== undefined ? { valueOther: o.valueOther } : {}) };   // V4: the other seat's points, from an outcome head
+    }));
   }
 }
 
@@ -156,9 +160,10 @@ class RemotePilot {
 // per copy the decision's transition index, the moves searched and each copy's score (undefined without cmd.probe).
 function probeCatch(cmd, enc) {
   const probe = cmd.probe || null;
-  if (!probe) return { onDecision: null, search: async () => undefined };
+  if (!probe) return { onDecision: null, search: async () => undefined, leafStats: () => null };
   const prng = new Rng((cmd.seed ^ 0x2545f491) >>> 0);
   const caught = [];
+  let leaf = null;
   const onDecision = (s, answer, k) => {
     if (k < 0 || s.t.legal.length < 2) return;
     const g = s.env.game;
@@ -180,9 +185,14 @@ function probeCatch(cmd, enc) {
     });
     const S = new PolicySearchAgent(new RemotePilot(0, probe.k || 4), enc, { k: probe.k || 4, dets: probe.dets || 4,
       maxSteps: probe.maxSteps || 40, seed: (probe.seed || 0) ^ cmd.seed, crn: true, keepLines: true,
+      // probe.leaf (opt-in; plan row P7): the search's leaf, 'seat' for V4's fix (env/agents.js); without it the default, as before
+      ...(probe.leaf ? { leaf: probe.leaf } : {}),
       followups: (probe.followups && probe.followups.n) || 1 });
     const res = [];
     for (let i = 0; i < items.length; i += 32) res.push(...await S.act(items.slice(i, i + 32)));
+    // probe.leaf (P7): the search's own counts, so a run shows its leaf was used (decisions scored under both leaves, and
+    // those where the old leaf would have chosen another move)
+    if (probe.leaf) leaf = { searches: S.stats.searches, both: S.stats.leafBoth, differ: S.stats.leafDiffer };
     if (probe.log) {                                 // C137 (log only): per probe, the top-1 and best-scored moves by key and the margin
       const mean = s => { const v = (s || []).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       fs.appendFileSync(probe.log, res.map((r, i) => {
@@ -200,7 +210,7 @@ function probeCatch(cmd, enc) {
     }
     return caught.map((c, i) => ({ k: c.k, cands: res[i].cands || null, scores: res[i].scores || null })).filter(p => p.cands);
   };
-  return { onDecision, search };
+  return { onDecision, search, leafStats: () => leaf };
 }
 
 // BENCH-P5 (runs/probe/BENCH/P5/record.md; cmd.ppBranch, off: nothing runs): at the learner's main-phase decisions with a
@@ -408,7 +418,7 @@ async function collect(cmd) {
   const results = out.results.map(r => ({ id: r.id, winner: r.winner, ending: r.ending, seats: r.seats, decks: r.decks, steps: r.steps, error: r.error,
                                           ...(cmd.roundTurns ? { turns: r.turns, roundT: r.roundT } : {}) }));
   return { ok: true, out: cmd.out, transitions: out.rec.action.length, games: out.stats.games, seconds: (Date.now() - t0) / 1000, results,
-           ...(probes ? { probes } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}) };
+           ...(probes ? { probes } : {}), ...(pc.leafStats() ? { probeLeaf: pc.leafStats() } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}) };
 }
 
 // Plays the listed games and reports each one's result (rl/gpu_matrix.py, rl/metagame.py). Deck i is
@@ -425,7 +435,7 @@ async function games(cmd) {
   const pilot = (i, rec) => {
     const slot = cmd.slots ? cmd.slots[i] : 0;
     const name = (rec ? 'r' : 'o') + slot;
-    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy);
+    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog ? 64 : null);   // policyLog: below
     return name;
   };
   // C138: cmd.loopSearch = { k, dets, maxSteps, seed }; a job with lsearch: true has both seats played by LoopSearchAgent, as
@@ -515,7 +525,10 @@ async function games(cmd) {
               score: js.score || 'value',                                             // C132's "prizes" score, off by default
               horizon: js.horizon || 1, lineOpponent: js.lineOpponent || null,        // C132b's horizon and line opponent
               searchKey: js.searchKey || null, allTrainers: !!js.allTrainers,       // C136's trigger; C138's candidate rule
-              trace: !!js.trace });                                                   // C202 Amendment 3's rule-9 check
+              trace: !!js.trace,                                                      // C202 Amendment 3's rule-9 check
+              leaf: js.leaf || 'minus',                                               // V4: the leaf's side (env/agents.js)
+              // P3: a path stem; this worker appends its searched roots' lines to <stem>-<pid>.jsonl (env/agents.js rootLog)
+              rootLog: js.rootLog ? (o => fs.appendFileSync(`${js.rootLog}-${process.pid}.jsonl`, JSON.stringify(o) + String.fromCharCode(10))) : null });
         }
         return 's' + slot;
       };
@@ -584,8 +597,31 @@ async function games(cmd) {
     }
     return c;
   };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDec }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDec });
+  // watch (plan row D1, rl/pair_bench.py; opt-in, off: nothing runs): card full names. Each plain game's result then carries
+  // watched { seat: n }, the copies of those names still in that seat's deck or face-down Prizes at the game's last asked decision.
+  const wt = cmd.watch ? { names: new Set(cmd.watch), by: new Map() } : null;
+  const onDecW = !wt ? onDec : (s, answer, k) => {
+    const c = {};
+    for (const p of s.env.game.state.players) c[p.id] = [p.deck, ...p.prizes].reduce((n, z) => n + z.cards.filter(x => wt.names.has(x.fullName)).length, 0);
+    wt.by.set(s.job.seed, c);
+    if (onDec) onDec(s, answer, k);
+  };
+  // policyLog (plan row P0, rl/policy_mass.py; opt-in, off: nothing runs): a file. The plain games' pilots then ask for their top-64
+  // reply (the same move is played), and each main-phase decision with two or more legal options appends one JSON line: seed, seat,
+  // game turn, the acting player's deck and hand sizes, every legal option's key with the policy's probability (best first; the
+  // first 64), and the option played.
+  const pl = cmd.policyLog || null;
+  const onDecP = !pl ? onDecW : (s, answer, k) => {
+    if (!s.env.game.decision().prompt && s.t.legal.length >= 2 && answer.top && answer.topLp) {
+      const opts = s.env.current.options, me = s.env.game.state.players.find(p => p.id === s.t.playerId);
+      fs.appendFileSync(pl, JSON.stringify({ seed: s.job.seed, seat: s.t.playerId, turn: s.env.game.state.turn, deck: me.deck.cards.length,
+        hand: me.hand.cards.length, n: s.t.legal.length, opts: answer.top.map((a, i) => [opts[a].key, +Math.exp(answer.topLp[i]).toFixed(5)]),
+        played: opts[answer.action].key }) + '\n');
+    }
+    if (onDecW) onDecW(s, answer, k);
+  };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP });
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
   const bySeed = new Map(cmd.jobs.map(j => [j.seed, j]));
@@ -593,7 +629,8 @@ async function games(cmd) {
     const job = bySeed.get(r.seed);
     return { i: job.i, j: job.j, iSeat: job.iSeat, seed: job.seed, winner: r.winner, ending: r.ending, turns: r.turns,
              prizesLeft: r.prizesLeft, steps: r.steps, error: r.error, ...(r.roundT !== undefined ? { roundT: r.roundT } : {}),
-             ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}), ...extra };
+             ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}),
+             ...(wt && !extra.search ? { watched: wt.by.get(r.seed) || null } : {}), ...extra };
   };
   const results = out.results.map(r => row(r, {}));
   if (sOut) results.push(...sOut.results.map(r => row(r, { search: true })));
@@ -605,6 +642,7 @@ async function games(cmd) {
     }
     return a;
   }, { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, seconds: sSeconds,
+       cands: 0, opt9: 0, opt13: 0, opt17: 0, opt25: 0, leafBoth: 0, leafDiffer: 0,                 // V4's counters (env/agents.js)
        ...(js.score === 'prizes' ? { pCmp: 0, pChosen: 0, pValue: 0, pWorse: 0 } : {}),            // C132's check
        ...(js.lineOpponent ? { oppActs: 0, oppBad: 0 } : {}) }) : null;                            // C132b's check
   return { ok: true, games: results.length, seconds: (Date.now() - t0) / 1000, results,
@@ -732,6 +770,7 @@ F.readFrames(process.stdin, (type, payload) => {
     const K = header.k || 0;                     // a top-k reply (log #148): K options a row, -1 past its legal ones
     resolve(Array.from({ length: header.n }, (_, i) => ({ action: arrays.action[i], logp: arrays.logp[i], value: arrays.value[i],
                                                           sampled: arrays.sampled ? arrays.sampled[i] : 1,
+                                                          ...(arrays.value_other ? { valueOther: arrays.value_other[i] } : {}),   // V4
                                                           ...(K && arrays.top ? { top: Array.from(arrays.top.subarray(i * K, (i + 1) * K)).filter(a => a >= 0) } : {}),
                                                           ...(K && arrays.top_lp ? { topLp: Array.from(arrays.top_lp.subarray(i * K, (i + 1) * K)).filter(x => x > -1e8) } : {}) })));   // C133
     return;
@@ -751,6 +790,15 @@ F.readFrames(process.stdin, (type, payload) => {
       if (msg.cmd === 'collect') { F.writeJson(process.stdout, await collect(msg)); return; }
       if (msg.cmd === 'games') { F.writeJson(process.stdout, await games(msg)); return; }
       if (msg.cmd === 'qprobe') { F.writeJson(process.stdout, await qprobe(msg)); return; }
+      // An extension command (opt-in; plan row P6): none is registered unless a hook worker (env/tools/p6_worker.js) adds
+      // one to global.__workerCommands before requiring this file, and then the handler gets the classes it needs. With none
+      // registered nothing changes.
+      const ext = (global.__workerCommands || {})[msg.cmd];
+      if (ext) {
+        tokens.history = msg.history || 0; tokens.chain = msg.chain || 0; tokens.canon = msg.canon || 0;
+        F.writeJson(process.stdout, await ext(msg, { RemoteAgent, RemotePilot, Runner, tokens, PolicySearchAgent, Rng }));
+        return;
+      }
       throw new Error('unknown command ' + msg.cmd);
     } catch (e) {
       F.writeJson(process.stdout, { ok: false, error: String(e && e.stack || e) });

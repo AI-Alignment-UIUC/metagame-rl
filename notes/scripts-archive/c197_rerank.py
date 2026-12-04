@@ -53,16 +53,16 @@ def field_pairs(n):
     return [(d, int(f)) for d in range(n) for f in rng.choice([e for e in range(n) if e != d], FIELD, replace=False)]
 
 
-def hold(log, t0):
+def hold(log, t0, cpu=False):
     import queue_c90 as Q
     while True:
         if time.time() - t0 > 75 * 60:
             log("KILL: stage past 75 minutes"); sys.exit(4)
-        if Q.GPU_PAUSE.exists():
+        if Q.GPU_PAUSE.exists() and not cpu:             # C208: GPU-PAUSE stops GPU work; a --device cpu run keeps only the RAM hold
             log("GPU-PAUSE: stopping at a chunk boundary"); sys.exit(5)
         free, _ = Q.loop.ram_gb()
         g = Q.loop.gpu_mem()
-        if free >= 2 and g and g[0] <= 0.8 * g[1]:
+        if free >= 2 and (cpu or g and g[0] <= 0.8 * g[1]):
             return
         log(f"holding: free RAM {free:.1f} GB, GPU {g}")
         time.sleep(60)
@@ -106,22 +106,32 @@ def run(a):
     t0, res, errs, games, lines, capped = time.time(), [], 0, 0, 0, 0
     spec = {**H_SPEC, **({"maxSteps": a.max_steps} if a.max_steps else {}), **({"trace": True} if a.trace else {})}   # C202 Amendment 3
     trace = {"lineSteps": {}, "cappedKeys": {}}
-    tag = ("_C49" if a.pilot else "") + ("_lists" if a.add_lists else "")
+    dm = None
+    if a.draw_mask >= 0:                                 # C208: C206's evaluation-only draw mask, exactly as c193_run.py passes it
+        assert a.judge != "H", "C208's mask is for greedy judges only (the search runner isn't masked)"
+        sys.path.insert(0, str(ROOT / "ar"))
+        from c193_run import DRAW_NAMES
+        dm = {"n": a.draw_mask, "names": DRAW_NAMES, "dry": False}
+    dmt = {q: 0 for q in ("asked", "main", "low", "masked", "removed", "empty")}
+    tag = ("_C49" if a.pilot else "") + ("_lists" if a.add_lists else "") + (f"_dm{a.draw_mask}" if dm else "")
     f = OUT / f"{a.run}_{a.judge}{tag}{'_limit' + str(a.limit) if a.limit else ''}{part}{'_ms' + str(a.max_steps) if a.max_steps else ''}.json"
 
     def save(done):
         f.write_text(json.dumps({"run": a.run, "judge": a.judge, "deals": a.deals, "deal_seed": DEAL_SEED[a.judge], "field_seed": FIELD_SEED,
                                  "search": spec if a.judge == "H" else None, "pilot_check": chk, "games": games, "errors": errs,
                                  **({"trace": trace} if a.trace else {}),
-                                 "lines": lines, "capped": capped, "seconds": round(time.time() - t0, 1), "complete": done, "results": res}),
+                                 "lines": lines, "capped": capped, **({"draw_mask": dm, "draw_mask_counts": dmt} if dm else {}), "seconds": round(time.time() - t0, 1), "complete": done, "results": res}),
                      encoding="utf-8")
     try:
         gm = GpuMatrix.attach(model, rp, workers, device=a.device)
         for c0 in range(0, len(pairs), a.chunk):
-            hold(log, t0)
+            hold(log, t0, cpu=a.device == "cpu")
             ps, ks = pairs[c0:c0 + a.chunk], keys[c0:c0 + a.chunk]
-            gm.play(decks, a.deals, DEAL_SEED[a.judge], pairs=ps, pair_keys=ks, round_turns=ROUND, search=spec if a.judge == "H" else None)
+            gm.play(decks, a.deals, DEAL_SEED[a.judge], pairs=ps, pair_keys=ks, round_turns=ROUND, search=spec if a.judge == "H" else None,
+                    **({"draw_mask": dm} if dm else {}))
             errs += gm.last["errors"]; games += gm.last["games"]
+            for q in dmt:
+                dmt[q] += (gm.last.get("drawMask") or {}).get(q, 0)
             st = gm.last.get("search") or {}
             lines += st.get("lines", 0); capped += st.get("capped", 0)
             for q in trace:
@@ -164,7 +174,7 @@ def read(boot=200, runs=("C171-W-s48", "C171-W-s49")):
         pte = np.array([[sum(ST[c] == k for c in x["deck"]) for k in (1, 2, 3)] for x in pop])
         dce = np.array([list(x["deck"]).count("Double Colorless Energy BS") for x in pop])
         J = {}
-        for j in ("G1", "G2", "H", "G1_C49", "H_C49"):
+        for j in ("G1", "G2", "H", "G1_C49", "H_C49", "G1_dm10"):       # C208: G1_dm10 is G1's deals under the draw mask
             fp = OUT / f"{run}_{j}.json"
             if fp.exists():
                 d = json.loads(fp.read_text(encoding="utf-8"))
@@ -227,6 +237,26 @@ def read(boot=200, runs=("C171-W-s48", "C171-W-s49")):
                     o[f"changes_{j}_vs_G1"] = 25 - len(top[j] & top["G1"])     # research: H's reshuffle against G2's (the noise floor)
             if "H" in J and "G2" in J:
                 o["overlap_H_G2"] = len(top["H"] & top["G2"])
+        if "G1" in J and "G1_dm10" in J:                     # C208: delta = corr(z_G1m, T) - corr(z_G1, T), paired on the same games
+            a_, b_ = J["G1"], J["G1_dm10"]
+            ga, gb = {}, {}                              # #1152: pair by (deck, field deck) block, the same 6 deals in both (game order differs)
+            for g_, r_ in ((ga, a_), (gb, b_)):
+                for k_, x in enumerate(r_):
+                    g_.setdefault((x["i"], x["j"]), []).append(k_)
+            paired = set(ga) == set(gb) and all(len(ga[k]) == len(gb[k]) for k in ga)
+            bk = sorted(ga)
+            rng3, ds = np.random.default_rng(2), []
+            for _ in range(boot):
+                if paired:
+                    pick = [bk[q] for q in rng3.integers(len(bk), size=len(bk))]
+                    ka, kb = [k for b in pick for k in ga[b]], [k for b in pick for k in gb[b]]
+                else:
+                    ka, kb = rng3.integers(len(a_), size=len(a_)), rng3.integers(len(b_), size=len(b_))
+                ds.append(np.corrcoef(zs(b_, n, kb), pte[:, 1])[0, 1] - np.corrcoef(zs(a_, n, ka), pte[:, 1])[0, 1])
+            o["C208_delta"] = round(o["G1_dm10"]["corr_z_T"] - o["G1"]["corr_z_T"], 4)
+            o["C208_delta_se"], o["C208_paired"] = round(float(np.nanstd(ds, ddof=1)), 4), paired
+            if "G2" in J:
+                o["C208_floor_F"] = round(o["G2"]["corr_z_T"] - o["G1"]["corr_z_T"], 4)
         if "G1_C49" in J and "H_C49" in J:                   # Amendment 1: C49-sd's dT_H on the same decks and deals
             o["dT_H_C49"] = o["H_C49"]["top25_median_pte"][1] - o["G1_C49"]["top25_median_pte"][1]
             o["overlap_H_G1_C49"] = len(top["H_C49"] & top["G1_C49"])
@@ -279,6 +309,7 @@ def main():
     ap.add_argument("--part", default="", help="C202: K/N, the K-th of N equal slices of the pairs (merged by --read)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--draw-mask", type=int, default=-1, help="C208: C206's mask of C205's draw Trainers at deck <= N, both seats (evaluation only)")
     ap.add_argument("--pilot", default="", help="C197 Amendment 1: a pilot other than W's own (runs/pilot/C49-sd/model_it00199.pt)")
     ap.add_argument("--read", action="store_true")
     ap.add_argument("--add-lists", action="store_true", help="C203 (a): the 24 lists added to the population (123 decks)")

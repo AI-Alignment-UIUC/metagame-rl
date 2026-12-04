@@ -270,12 +270,13 @@ def hold(log, t_stage=None):
         if t_stage is not None and time.time() - t_stage > 75 * 60:
             log("KILL: stage past 75 minutes while holding")
             sys.exit(4)
-        if Q.GPU_PAUSE.exists():
+        cpu = RUN.get("device") == "cpu"                 # #1146: GPU-PAUSE stops GPU work; a --device cpu run keeps only the RAM hold
+        if Q.GPU_PAUSE.exists() and not cpu:
             log("GPU-PAUSE: stopping at a chunk boundary")
             sys.exit(5)
         free, _ = Q.loop.ram_gb()
         g = Q.loop.gpu_mem()
-        if free >= 2 and g and g[0] <= 0.8 * g[1]:
+        if free >= 2 and (cpu or g and g[0] <= 0.8 * g[1]):
             return
         log(f"holding: free RAM {free:.1f} GB, GPU {g}")
         time.sleep(60)
@@ -345,6 +346,7 @@ def run(stage, seed, players, games, chunk, workers, limit, dirs=("minus", "plus
                                          "pilot": PILOT, "search": spec if player != "greedy" else None, "gate_vs": RUN["gate_vs"] if stage == "gate" else None,
                                          "lines": lines, "capped": capped, "games": n_games, "errors": errs,
                                          **({"tag": RUN["tag"]} if tag else {}), **({"draw_mask": dm, "draw_mask_counts": dmt} if dm else {}),
+                                         **({"round_turns": RUN["round_turns"]} if RUN.get("round_turns") else {}),
                                          "seconds": round(time.time() - t0, 1), "complete": complete, "results": res}), encoding="utf-8")
             for c0 in range(0, len(L), chunk):
                 hold(log, t_stage)
@@ -369,7 +371,7 @@ def run(stage, seed, players, games, chunk, workers, limit, dirs=("minus", "plus
                     kw = {"search": spec if player == "search" else None}
                 keys = [ids[i] for i, _ in pairs] if not DECKS.get("c199") else [m["list"] * N_VAR + m["v"] for m in pm]
                 gm.play(decks, games, GAME_SEED[seed], pairs=pairs, pair_keys=keys,
-                        round_turns=fixed.GAME["roundTurns"], **kw, **({"trainer_play": True} if RUN.get("trainer_play") else {}),
+                        round_turns=RUN.get("round_turns") or fixed.GAME["roundTurns"], **kw, **({"trainer_play": True} if RUN.get("trainer_play") else {}),
                         **({"draw_mask": dm} if dm else {}))
                 errs += gm.last["errors"]
                 for q in dmt:
@@ -471,6 +473,59 @@ def read():
         print(k, {x: y for x, y in v.items() if x not in ("by_list", "by_removed_name", "within_list_name")})
 
 
+def c206_read(boot=1000, suf=""):
+    """C206 (#1157): M_minus(mask) - M_minus(M0) per pilot and seed, paired on C193's fixed deals: each list's variants are resampled
+    with the same picks in both cells (lists fixed, as Amendment 3's SE), M is the mean over lists of the decisive win share. Pooled
+    over seeds as the record: mean of the seeds' deltas, SE hypot(se1, se2) / 2. Bands from record.md (Amendment 2 included)."""
+    def load(tag, seed):
+        f = OUT / f"cells_greedy-{tag}_s{seed}{suf}.json"           # run()'s name for a tagged greedy cell, both dirs
+        d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        if not d or not d.get("complete"):
+            return None
+        g = {}
+        for x in d["results"]:
+            if x["dir"] == "minus" and x["winner"] in (1, 2):
+                g.setdefault(x["list"], {}).setdefault(x["v"], []).append(x["winner"] == x["iSeat"])
+        return g
+    def m(g, pick):
+        sh = []
+        for li, vs in pick.items():
+            w = [z for v in vs for z in g[li].get(v, [])]
+            if w:
+                sh.append(sum(w) / len(w))
+        return float(np.mean(sh))
+    rng, out = np.random.default_rng(206), {}
+    for P in ("C49", "W48"):
+        for mk in ("M10", "M15"):
+            per = {}
+            for s in (1, 2):
+                a, b = load(f"{P}-M0", s), load(f"{P}-{mk}", s)
+                if not (a and b):
+                    continue
+                full = {li: sorted(set(a[li]) | set(b.get(li, {}))) for li in a}
+                ds = []
+                for _ in range(boot):
+                    pick = {li: [vs[q] for q in rng.integers(len(vs), size=len(vs))] for li, vs in full.items()}
+                    ds.append(m(b, pick) - m(a, pick))
+                per[s] = {"M0": round(m(a, full), 4), mk: round(m(b, full), 4), "delta": round(m(b, full) - m(a, full), 4),
+                          "se_paired": round(float(np.std(ds, ddof=1)), 4)}
+            if len(per) == 2:
+                d_ = (per[1]["delta"] + per[2]["delta"]) / 2
+                out[f"{P}_{mk}"] = {"s1": per[1], "s2": per[2], "delta": round(d_, 4),
+                                    "se": round(float(np.hypot(per[1]["se_paired"], per[2]["se_paired"]) / 2), 4),
+                                    "M_mask": round((per[1][mk] + per[2][mk]) / 2, 4)}
+            elif per:
+                out[f"{P}_{mk}_partial"] = per
+    c = [out.get(f"{P}_M10") for P in ("C49", "W48")]
+    if all(c):
+        up = all(x["delta"] >= 0.03 and x["delta"] >= 2 * x["se"] for x in c) or             all(x["M_mask"] >= 0.50 and x["delta"] >= 2 * x["se"] for x in c)
+        flat = all(abs(x["delta"]) < 0.015 and x["se"] <= 0.0075 for x in c)
+        out["band"] = "R-overdraw-prices" if up else "R-not-pricing" if flat else "between"
+    (OUT / f"c206_paired{suf}.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print(json.dumps(out, indent=1))
+    return out
+
+
 def pooled():
     """C193's bands (Amendments 1, 3): each cell pooled over both seeds (mean of the seeds' M, SE from the lists-fixed SEs), read
     at 0.48 / 0.52 with each seed on the same side of 0.50; then C194's launch condition (R-pilot-value, or between with the
@@ -518,12 +573,14 @@ def main():
     ap.add_argument("--draw-mask", type=int, default=-1, help="C206: mask DRAW_NAMES at main-phase decisions with the acting deck at or under N (evaluation only)")
     ap.add_argument("--draw-mask-dry", action="store_true", help="C206's M0: count what --draw-mask would mask, mask nothing")
     ap.add_argument("--pilot", default="", help="C206: the pilot file on both seats (default C49-sd)")
+    ap.add_argument("--round-turns", default="", help="C212 (P3): the cells' clock, \"T\" or \"A-B\" (default: fixed.GAME's 20-45)")
     ap.add_argument("--tag", default="", help="C206: a label in the cell file's name and read key (pilot and mask)")
     ap.add_argument("--chunk", type=int, default=6, help="lists a chunk")
     ap.add_argument("--workers", type=int, default=fixed.EVAL_WORKERS)
     ap.add_argument("--limit", type=int, default=0, help="the first N lists only (the timed pilot)")
     ap.add_argument("--variants-only", action="store_true")
     ap.add_argument("--read", action="store_true")
+    ap.add_argument("--c206-read", action="store_true", help="C206 (#1157): M10/M15 - M0 on M_minus, paired on the same deals")
     ap.add_argument("--read-pilot", action="store_true")
     ap.add_argument("--pooled", action="store_true", help="C193's pooled bands and C194's launch condition, from read.json")
     a = ap.parse_args()
@@ -532,6 +589,9 @@ def main():
         OUT = ROOT / a.out_dir
     DECKS.update({"from": a.decks_from or None, "top": a.top, "c199": a.c199})
     RUN.update(trainer_play=a.trainer_play)
+    if a.round_turns:                                    # C212 = P3: the cells at another clock (e.g. 64), off: fixed.GAME's 20-45
+        from rl.train import round_turns
+        RUN["round_turns"] = round_turns(a.round_turns)
     RUN.update(tag=a.tag, draw_mask={"n": a.draw_mask, "names": DRAW_NAMES, "dry": a.draw_mask_dry} if a.draw_mask >= 0 else None)
     if a.pilot:
         global PILOT
@@ -539,6 +599,8 @@ def main():
     RUN.update(horizon=a.horizon, maxSteps=a.max_steps or None, gate_vs=a.gate_vs, device=a.device, cap_kill=a.cap_kill or None)
     if a.pooled:
         return pooled()
+    if a.c206_read:
+        return c206_read(suf="_limit2" if a.read_pilot else "")
     if a.read or a.read_pilot:
         global LIMIT_READ
         LIMIT_READ = a.read_pilot
