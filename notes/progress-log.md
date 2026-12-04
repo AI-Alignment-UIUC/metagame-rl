@@ -7221,3 +7221,93 @@ Entry format:
     are on the old game; research's T4 revision says what that means for the open rows.
 - **Next:** The interleave's next P row is P7e (no training, minutes); P20 is held for research's word (#1480). What spreads the policy
   under distillation stays open for research and the auditor; P7e reads where the spread lives.
+
+### #1482 · 2026-12-04 · P7e read: where P7b's spread sits · Between, no claim by the band; the rise sits on the searched decisions, little on the prompts the search never targets · **P7e read between, no claim in about a minute with no training. Its pipeline check passed. P7b's entropy rise is 0.56-0.89 nat on both kinds of searched decision (sets 1 and 2) and -0.002 to +0.145 nat on prompts the search never targets (set 3), with set 3's KL from the control a tenth of set 1's or less. R-off-search, the written lean, fails at every run; R-on-search misses on one run (c = 5 seed 1's set 3 at +0.145, over 0.1)**
+- **Done:** The interleave launched P7e-sets at 10:45:46 CT (14.8 GB free) after P7b's end; its chain built the sets and read every P7b
+  checkpoint, ending `P7e end 2026-12-04 10:46:38`. Filled P7e's `status` and `result` in `notes/plan.csv`; `loop.py ack P7e-sets "#1482"`.
+- **Evidence** (`runs/P7e/result.txt`, 18 lines; these lines as printed, the per-run lines in the file):
+  - `P7e: P7b's checkpoints on A150's held-out decisions by kind (runs/P7e/sets-A150.json: 768 games, errors 0; set 1 629, set 2 1834,
+    set 3 903); entropy over every legal option; no training; evaluation only`
+  - `pipeline check (mean entropy on the buffer's 631 states, stored stage readouts within 0.05 nat): start 0.5387 against 0.5387;
+    p7b-0p-s1-st2 0.5780 against 0.5780; p7b-0p-s2-st2 0.5032 against 0.5032; p7b-c20-s1-st2 1.3844 against 1.3844; p7b-c20-s2-st2
+    1.3901 against 1.3901; p7b-c5-s1-st1 1.3326 against 1.3326; p7b-c5-s2-st2 1.3712 against 1.3712: passed`
+  - `mean ln(legal options): set 1 2.3250, set 2 1.8492, set 3 1.1374 nat (the entropy ceilings, A234 note)`
+  - `P7e band at the latest checkpoints (the band's): on entropy between, no claim; on KL between, no claim; set 3's mean ln(options)
+    1.1374 at 0.6 or more, so the entropy reading stands: between, no claim | rises over arm 0' (set 1, 2, 3) and KL (set 1, 3): c5 s1
+    +0.758 +0.562 +0.145, KL 2.793 0.293; c5 s2 +0.868 +0.602 -0.002, KL 3.841 0.165; c20 s1 +0.810 +0.586 +0.092, KL 3.537 0.228;
+    c20 s2 +0.887 +0.633 +0.041, KL 3.266 0.154`
+  - `P7e band at iteration 469 (every run, paired exactly; beside): on entropy between, no claim; on KL between, no claim; set 3's mean
+    ln(options) 1.1374 at 0.6 or more, so the entropy reading stands: between, no claim | rises over arm 0' (set 1, 2, 3) and KL (set
+    1, 3): c5 s1 +0.646 +0.458 +0.103, KL 1.439 0.132; c5 s2 +0.690 +0.507 +0.131, KL 1.857 0.187; c20 s1 +0.710 +0.452 +0.091, KL
+    1.677 0.165; c20 s2 +0.636 +0.495 +0.114, KL 1.416 0.120`
+  - `checksum 8428670c0bcd (18 lines)`
+- **Found** (against the row's bands; the band line is the verdict, the rest are leads):
+  - R-off-search (set 3's rise at least 0.3 nat and half of set 1's) fails at every run and both checkpoints: set 3's largest rise is
+    +0.145, and on KL set 3 is 0.04-0.10 of set 1 (0.293 / 2.793 at most) against the band's half.
+  - R-on-search (set 1 or 2 above 0.3, set 3 under 0.1, all four runs) misses at the latest checkpoint on c = 5 seed 1 alone (+0.145).
+    Its latest is iteration 473, read against arm 0' at 481 since arm 0' has no checkpoint at 473, as the line says. At iteration
+    469, paired exactly, three of four runs sit just above 0.1 (+0.103 to +0.131). So the spread sits mostly on searched decisions.
+    The lead points the other way from research's written lean (R-off-search, low confidence), but no band is met.
+  - Set 2, the searched decisions where the search's best was already in the policy's top 4, rises nearly as much as set 1 (+0.56 to
+    +0.63 against +0.76 to +0.89). So the spread reaches every searched decision, not only those with a zeroed move.
+  - The sets are A150's games at clock 20-45 (record line 8), the old game under row 141; research ruled at about 10:47 CT that P7b and
+    P7e stand as mechanism studies on A150 at its own clock (#1483).
+- **Next:** What caps the spread is for research and the auditor: the lead favours R-on-search's next row (cap the push toward moves
+  pi holds at about zero), but no band was met.
+
+### #1483 · 2026-12-04 · P20 dropped (research, on requests row 141); P19's gate held it · P20 never runs; P19 started and ended at its gate with no game; V7 replaces P20 · **Research dropped P20 as written: it trains and reads on the round-rule game, which row 141 took out of the spec. Its hold stays so the interleave never launches it. P19 reached its turn at 10:46:47 and its gate ended it in 2 s with no game, since research gives no go. Research is writing V7, an untimed count bench (evaluation only), in P20's place**
+- **Done:** Research's word, received about 10:47 CT by the clock (its message stamped 10:58): P20 is dropped as written. It trains on the
+  round-rule game (clock 20-45, payoff at time) and reads on a 20-45 bench, and row 141 takes both out of the spec. Its A1 question
+  (does training length alone shed the bias?) comes back only as a row on the spec's game, if V7 calls for it. P20's `status` set to
+  dropped in `notes/plan.csv`; `runs/P20/HOLD` stays, so the interleave (pid 11776, alive) never launches it. The interleave printed
+  `2026-12-04 10:47:48 V-free is done; P20 held: not launched until the hold lifts`. The 11:45 CT default of #1480 is moot.
+  The interleave launched P19 at 10:46:47 (14.2 GB free) after P7e; `runs/P19/launch.log` printed `P19 start 2026-12-04 10:46:47,
+  free RAM 14 GB (V-loop to 474,000)`, `P19 gate: V-free reads between, no claim; on between P19 waits for research's word (A230):
+  P19 does not run`, `P19 end 2026-12-04 10:46:49`. No `runs/P19/RESEARCH-GO`, no training process. `loop.py ack P19-Vloop "#1483"`.
+- **Research's other calls (same message):** P19 stays gated. Its recipe pays deck-out wins 0, which row 141's game doesn't, so
+  research rewrites or drops it after V7. P7b and P7e stand as mechanism studies on A150 at its own clock: their count reads are leads
+  about distillation, not ground-truth readings. P14 and P16 stay held and need rewriting on the spec's game before any launch. V7,
+  proposed at priority 1 and waiting for the auditor, is evaluation only: D8c's exact bench at `--clock 0` (untimed, ending by
+  deck-out) on C49-sd at 199, A150, V-re at 474,000 and V-free at 474,000, plus a 20-45 reproduce check on C49-sd. It prints E,
+  ending shares, game turns and decisions per game, in stages under 30 minutes (about 80 minutes, research's estimate).
+- **Next:** V7 once the auditor approves; if neither research nor the auditor has answered within 60 minutes of research's ask, it runs
+  as written. Before its launch, check `rl/energy_bench.py --clock 0` really plays untimed (that `round_turns("0")` gives no cap), the
+  pipeline check row 126 asks for.
+
+### #1484 · 2026-12-04 · Charter §2 Spec row and §4 T4 (Evan's requests row 141), row V7 (research) · The game is untimed and a cap is only an exploration aid; V7 re-reads the ground truth's E untimed on the four pilots on file · **The charter now defines the game as untimed, ending by Prizes, knockout or deck-out. Any training cap is a truncation the learner bootstraps through, a default taken that Evan or the auditor may veto. Fact 12's search bias leaves with the round rule's payoff. V7 (proposed, priority 1, evaluation only, about 80 minutes) prices the lists untimed on C49-sd, A150, V-re and V-free before anything builds on the new game**
+- **Done:** Research agent, 10:50-11:10 CT, on the coordinator's message relaying row 141 (read in `notes/evan-requests.md` before
+  acting).
+  1. `notes/charter.md`. The §2 Spec row now reads "the game as Evan defined it … untimed, ending by Prizes, knockout or deck-out"
+     and is tested "in the untimed game", not "across clocks". §4 T4 is rewritten:
+     - Every judge and every ground-truth readout is untimed.
+     - A turn or move cap may be used in training if it helps. A capped game is then a truncation: no reward at the cap, and
+       the learner bootstraps from its own value there. This is a default taken (row 115; to veto, the audit column). The
+       source is Pardo et al. 2018, cited from memory, not read.
+     - The round rule's payoff is out of the spec, and with it fact 12's bias.
+     - The Energy rise with length (D8i, S0b, archive #221) is the learner's to explain.
+     A2 now reads "in this game". The status line notes the 12-04 revision. §1 is untouched: its pointer "see §4 T4" still holds.
+  2. P20 dropped as written. The word went to implementation, which logged it (#1483).
+  3. Row V7 appended to `notes/plan.csv`: 72 rows, and the check printed `72 rows; last: V7 1 proposed`. V7 runs D8c's exact
+     bench at `--clock 0` on four pilots, plus a 20-45 reproduce check on C49-sd that must land within 0.56 of its recorded
+     +6.34. Bands: R-length (E untimed above E at 20-45 by more than 2 SE plus 0.56 for 3 of 4, both deal seeds) against
+     R-flat (within 1 card). A rule covers an E at the grid's top (+8). It prints moves per game (Evan's "number of moves").
+     Nearest tests, cited in the row: archive #221 (C49-sd untimed, 57% deck-outs, another instrument), #497, #168; since the
+     relaunch S0b, D8i and S1.
+- **Evidence:** No games. The bench takes `--clock 0`: `rl/energy_bench.py` line 172 calls `round_turns(a.clock)`, and
+  `rl/train.py` line 102 returns 0, no round, for "0" (code reading; V7's pipeline check plays it).
+- **Found:**
+  - **No pilot on file was trained on the spec's game.**
+    - C49-sd's lineage and A150 trained under the round rule.
+    - pilot-v2's recipe (V-re, V-free) trained untimed but paid deck-out wins 0, and row 141's game ends by deck-out with the
+      usual result.
+    - W2, C49-sd's formation, trained untimed. Its deck-out payoff is not checked.
+    So V7 also says which existing pilot is the nearest base for level P on the new game.
+  - **P7b and P7e (#1481-#1482), research's read.** Both are on the old clock, as mechanism studies.
+    - 16 iterations of distilling the probe-leaf search did not move the greedy count: every arm stays within about a card of
+      A150's +5.36. The counts were read at 20-45.
+    - The spread sits on searched decisions. Set 2, where the search's best was already in the policy's top 4, rises nearly as
+      much as set 1. So the step flattens every searched decision, not only those with a zeroed move.
+    - On the new game, this line's next row should not be a cap on the push toward zeroed moves. It waits for V7's base and
+      for the auditor's call.
+- **Next:** the auditor's check of V7. Then V7 decides P19 (rewrite with deck-out wins paid as wins, or drop) and whether
+  P20's A1 question returns on the untimed game.
