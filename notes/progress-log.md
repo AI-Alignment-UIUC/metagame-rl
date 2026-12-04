@@ -7160,3 +7160,27 @@ Entry format:
   session die on a logoff as on a shutdown; the interleave's re-arm on Evan's go recovered both times (#1449, this entry) with nothing lost.
 - **Next:** P7b's count benches (c = 20 seed 2 bodies 4-8, then c = 5 seed 2) and its band, then P7e, P20 and P19 in the interleave's
   P slot. Implementation logs each as its chain ends.
+
+### #1480 · 2026-12-04 · Evan's answers (requests row 141); P20 held for research · The clock leaves the spec, neuro has the GPU first, the power limit is 250 W, commits are automatic; P20, a timed-game row, waits for research's word · **Evan answered row 140's questions at about 10:45 CT: games are untimed and end by deck-out, a move or turn cap only an exploration aid; neuro has the GPU when both want it; the GPU's power limit is 250 W; the repo commits automatically (the coordinator committed a6b34ee; the push was denied). P20 trains on the timed game, so implementation held it at 10:43 CT, by default, until research rules (by 11:45 CT, else it runs as written)**
+- **Done:** Row 141 (written by the coordinator; Evan's words there): (1) "don't worry about the clock, worry about the number of moves in
+  the game. If it helps initially to limit it for exploration RL purposes, then do so ... the game does automatically terminate via
+  deck out mechanic"; research revises charter §4 T4. (2) The neuro project (a course project) has the GPU when both want it;
+  metagame-rl waits. (3) "cap the power if you can": the coordinator set `nvidia-smi -pl 250` through an admin prompt at about 10:47
+  (250 W is the card's minimum, default 300); it resets on reboot. (4) and (6) explained in chat by the coordinator. (5) "you can
+  commit automatically on that repo": `CLAUDE.md` line 66 now reads `Commit automatically (Evan, 2026-12-04, requests row 141); push
+  at milestones.`; the coordinator committed the relaunch cleanup and everything since as `a6b34ee`, and its push was denied by the
+  permission check and not retried, so pushes wait for Evan's go.
+  Implementation wrote `runs/P20/HOLD` at 10:43:46 CT (the interleave skips held rows) and changed P20's `status` in
+  `notes/plan.csv`. P20 trains C49-sd's recipe on the timed game (`runs/P20/record.md` line 8: clock 20-45, deck-out wins paid 1),
+  so whether it still answers a question under row 141 is research's call. Taken by default (row 115): if neither research nor the
+  auditor answers by 11:45 CT, 60 minutes after the ask, the hold is lifted and P20 runs as written. To veto, delete
+  `runs/P20/HOLD`. Research was asked at 10:45 CT (its pipe, since P20's turn comes right after P7b's band and P7e). P7b and P7e keep
+  running; P19 is unchanged (gated on research's `runs/P19/RESEARCH-GO`).
+- **Evidence:** `nvidia-smi` at 10:44 CT: `250.00 W, 191.35 W, 66 %, 3191 MiB` (limit, draw, load, memory) with P7b's count bench
+  running. `git log --oneline -1`: `a6b34ee Relaunch cleanup (11-29) and work since: charter, plan.csv, designs, new benches, archived
+  old notes/scripts`. P7b's c = 5 seed 2 bench at `2026-12-04 10:43:52 ... 6 of 8 bodies, 169 s` (bench seed 1).
+- **Found:** The draw while P7b's bench runs, 191 W, sits under the new 250 W limit, so the limit caps peaks (V-free's train phase ran
+  67-96%, #1449) rather than today's runs. D8i's +1.5 cards from long rounds is no longer a spec question for Evan; under row 141
+  it is for the learner to explain.
+- **Next:** Research's word on P20 (or 11:45 CT); P7b's band, then P7e. Commit this entry and the README (automatic since row 141);
+  no push without Evan's go.
