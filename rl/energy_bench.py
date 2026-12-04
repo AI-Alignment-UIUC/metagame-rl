@@ -244,7 +244,10 @@ def run(a) -> None:
                 fname, o, d, k = where[(r["i"], r["seed"])]
                 w = r["winner"]
                 cell["results"].append({"b": bi, "f": fname, "o": o, "d": d, "k": k, "s": 1.0 if w == r["iSeat"] else 0.0 if w in (1, 2) else 0.5,
-                                        "ending": r.get("ending"), "error": bool(r.get("error"))})
+                                        "ending": r.get("ending"), "error": bool(r.get("error")),
+                                        # plan row V7: the winner (-1 a game cut at the engine's step limit), the body's seat,
+                                        # game turns and steps, so cut games can be left out and game length read
+                                        "w": w, "seat": r["iSeat"], "t": r.get("turns"), "st": r.get("steps")})
                 n += 1
                 err += bool(r.get("error"))
             assert n == len(jobs)

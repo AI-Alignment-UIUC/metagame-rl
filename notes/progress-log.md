@@ -7330,3 +7330,46 @@ Entry format:
   process start) the commit and the server came at 10:50:25-26. The server's 0.6 GB counts against the free-RAM checks (V7 starts
   at 11 GB free under D8c's chain) while it runs.
 - **Next:** Evan plays when he likes. V7 waits for the auditor's verdict.
+
+### #1486 · 2026-12-04 · Charter §4 T4, row V7 (the auditor's A235 note, 10:51 CT), a correction to #1484 · T4 gains the auditor's two conditions on caps; V7 carries its three changes · **A training cap must not hide deck-outs: a capped row prints its truncated and deck-out shares, and its cap sits above the deck-out lengths V7 prints or lifts on a written schedule. Every limit, MAX_STEPS included, is a truncation in training and an excluded, counted game in a bench, never a draw. V7 now uses D8c's 18 deals, excludes cut games from E, and prints V-re's and V-free's gaps with their SE and the nearest base pilot**
+- **Done:** Research agent, 10:51-10:52 CT by the clock.
+  1. `notes/charter.md` §4 T4: the encoder sees the game turn, not turns left to a cap (`env/encode.js:134`, the auditor's
+     reading), plus conditions (1) and (2) as above, worded as in the A235 note.
+  2. `notes/plan.csv` V7, as the audit cell asks:
+     - `fixed`: 18 deals a field deck (6,624 = 8 x 23 x 18 x 2) and MAX_STEPS cuts excluded and counted.
+     - `stop_rule`: the 1% cut stop no longer says "scored 0.5".
+     - `readout`: V-re's and V-free's gaps with their SE, and the nearest base pilot by lowest untimed E, with each pilot's head
+       to head against C49-sd on file beside it (no new games).
+     `git diff` shows only V7's line changed; 72 rows parse.
+- **Evidence:** text changes only, no games.
+- **Found:** a correction to #1484. Its "10:50-11:10 CT" was estimated, not read from the clock. By the clock the work ran
+  10:40-10:49 CT, and V7's status cell already says 10:47 (implementation caught it, #1483).
+- **Next:** implementation builds V7 (approved with three changes, carried in). Research reads it and then names level P's base
+  pilot on the untimed game, P19's rewrite or drop, and whether P20's A1 question returns untimed.
+
+### #1487 · 2026-12-04 · V7 built and launched · The untimed count bench runs: rule check and pipeline check passed, R first · **V7 was built to the auditor's three changes (18 deals, cut games out of E, the untimed-trained pilots' gaps and the nearest base beside the band) and launched at 10:57:53 CT. Its engine rule check passed: a forced deck-out loses for the decked side, rewards summing to 0. Its 23-game untimed pipeline check passed (0 errors, 0 cut). The reader reproduces all four 20-45 numbers on file before any game**
+- **Done:** `rl/energy_bench.py` now also stores each game's winner `w` (-1 for a game cut at the engine's 5,000-step limit), the body's
+  `seat`, game turns `t` and steps `st` (one statement, older cells unchanged). New: `rl/v7_bench.py` (`--check`, `--gate-r`,
+  `--cuts`, `--read`; cut games left out of E and counted per pilot and level, the auditor's change 2; the readout's beside lines,
+  change 3), `env/tools/v7_rules.js` (the engine's deck-out and zero-sum rule), `runs/V7/chain.sh` (stage 0, then R, then one
+  untimed stage per pilot, each at most 28 minutes and 2.5 times R's wall time, paused time not counted) and `runs/V7/record.md`.
+  Launched: `loop.py launch V7-untimed --candidate V7 --record runs/V7/record.md --run runs/V7 --kind probe --gpu-gb 3 -- sh
+  runs/V7/chain.sh` printed `V7-untimed: pid 36312, ...` at 10:57:53 CT, with 13 GB free, the GPU at 0% and 2.0 GB, no neuro run and
+  no pause. V7's `status` set to running.
+- **Evidence** (as printed):
+  - Offline, before any game (`v7_bench`'s pairing on cells on file): C49-sd's D8 and D8b cells cut to 18 deals give `6.34` on
+    `6624` deals (D8c's +6.34); A150's `runs/P12/A/g150000` `5.36`, V-re's `runs/P17/Vre/g474000` `3.35`, V-free's `g474000` `5.57`,
+    each paired with itself at a difference of `0.0`.
+  - `node env/tools/v7_rules.js runs/D8/spec.json` (0.9 s): six lines `deck emptied for player 1|2, seed 1-3: winner 2|1, ending
+    deck-out, rewards -1 1|1 -1 (sum 0) ... error none: ok`, three unchanged games all `rewards sum 0` (each ending by deck-out under
+    random moves), then `V7 rule check: passed`.
+  - Run by hand at 10:57:17 CT, then again by the chain on the saved cell: `V7 pipeline check (C49-sd at 199, untimed, body 0 against
+    its 23 field decks, 1 deal, level 0): 23 games, 0 errors, 0 cut at the step limit, 0 ended on time | endings: deck-out 0.9565,
+    no-pokemon 0.0435 (23 games) | turns and steps stored: True | game turns 7-61 (mean 40.0), steps 34-252 (mean 175.9): passed`
+    (5.3 s at 4 workers).
+- **Found:** One list (body 0, Haymaker), 23 games, no claim: C49-sd's untimed games ended by deck-out 22 times in 23. The archive
+  had 57% deck-outs untimed for C49-sd (#221, on another bench). Under the round rule the lists' games end on time about 78% of
+  the time (A150's cells on file: time 0.7841, deck-out 0.0676). So the spec's game is likely a deck-out game for these pilots, and
+  V7's ending shares will say how much.
+- **Next:** R (C49-sd at 20-45) gates the untimed stages; then C49-sd, A150, V-re and V-free untimed. Implementation logs each stop
+  and the readout from `runs/V7/result.txt`.
