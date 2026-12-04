@@ -7373,3 +7373,60 @@ Entry format:
   V7's ending shares will say how much.
 - **Next:** R (C49-sd at 20-45) gates the untimed stages; then C49-sd, A150, V-re and V-free untimed. Implementation logs each stop
   and the readout from `runs/V7/result.txt`.
+
+### #1488 · 2026-12-04 · V7 read: the lists' Energy price in the untimed game · Between, no claim by the band; every pilot prices more Energy untimed, and V-re is the nearest base · **V7 ends between, no claim: R-length holds at 1 pilot of 4 (A150), R-flat at 1 (V-free), and the band needs 3. All eight per-seed differences are positive (+0.11 to +2.10; pooled +0.61 to +1.36): the untimed game raises every pilot's Energy price by about a card, short of the band at three pilots. The spec's game is mostly a deck-out game for the three pilots other than V-re (59-75% of the lists' games), where adding Energy cuts the lists' own deck-out losses. V-re, the one pilot whose games mostly end by Prizes (59%, deck-out 24%), is the nearest base at +4.58, its interval apart from the next**
+- **Done:** V7-untimed (chain pid 36312, launched 10:57:53 CT, #1487) ran stage 0, R (404 s) and the four untimed stages (C49-sd 533 s,
+  A150 588 s, V-re 447 s, V-free 425 s), each with 0 games cut at the step limit, and printed `V7 end 2026-12-04 11:39:50`. Filled V7's
+  `status` and `result` in `notes/plan.csv`; `loop.py ack V7-untimed "#1488"`.
+- **Evidence** (`runs/V7/result.txt`, 33 lines; these as printed, the per-seed, by-level and length lines in the file):
+  - `V7 R (C49-sd at 199, clock 20-45, rerun now; 6624 deals): E +6.34 (95% +4.77 to +6.70; 5 of 8 lists at the +8 edge) against D8c's
+    recorded +6.34: reproduces within 0.56 (+0.00)`
+  - `C49-sd (trained timed (20-45)) untimed: endings of the lists' own games (level 0) deck-out 0.7450, no-pokemon 0.0705, prizes 0.1845
+    (6624 games) | games cut at the step limit 0 of 46368 (0.0000)`
+  - `A150 (trained timed (20-45)) untimed: endings of the lists' own games (level 0) deck-out 0.6205, draw 0.0005, no-pokemon 0.0856,
+    prizes 0.2935 (6624 games) | games cut at the step limit 0 of 46368 (0.0000)`
+  - `V-re (trained untimed, deck-out wins 0) untimed: endings of the lists' own games (level 0) deck-out 0.2364, draw 0.0020, no-pokemon
+    0.1686, prizes 0.5930 (6624 games) | games cut at the step limit 0 of 46368 (0.0000)`
+  - `V-free (trained untimed, deck-out wins 0) untimed: endings of the lists' own games (level 0) deck-out 0.5944, draw 0.0002,
+    no-pokemon 0.1255, prizes 0.2800 (6624 games) | games cut at the step limit 0 of 46368 (0.0000)`
+  - `C49-sd game length untimed: game turns mean 41.2, 95th percentile 60, max 90; steps (decisions) mean 180.8, 95th percentile 256,
+    max 352; past 64 game turns 0.0188; 87.9 games a second | at 20-45: game turns mean 30.5, 95th percentile 44, max 46; steps
+    (decisions) mean 139.7, 95th percentile 202, max 274; past 64 game turns 0.0000; 115.9 games a second`
+  - `C49-sd pooled (6624 deals): E untimed +6.95 (95% +6.70 to +7.29) | at 20-45 +6.34 (95% +4.77 to +6.70) | untimed minus 20-45 +0.61
+    (SE 0.44; R-length above +1.44 with both seeds' differences positive: False; R-flat within 1 card, intervals overlapping: False)`
+  - `A150 pooled (6624 deals): E untimed +6.72 (95% +6.25 to +7.23) | at 20-45 +5.36 (95% +4.86 to +6.04) | untimed minus 20-45 +1.36 (SE
+    0.30; R-length above +1.17 with both seeds' differences positive: True; R-flat within 1 card, intervals overlapping: False)`
+  - `V-re pooled (6624 deals): E untimed +4.58 (95% +3.91 to +5.15) | at 20-45 +3.35 (95% +2.63 to +4.07) | untimed minus 20-45 +1.23 (SE
+    0.35; R-length above +1.27 with both seeds' differences positive: False; R-flat within 1 card, intervals overlapping: False)`
+  - `V-free pooled (6624 deals): E untimed +6.31 (95% +5.61 to +6.97) | at 20-45 +5.57 (95% +3.91 to +6.36) | untimed minus 20-45 +0.75
+    (SE 0.62; R-length above +1.81 with both seeds' differences positive: False; R-flat within 1 card, intervals overlapping: True)`
+  - `V7 band: between, no claim (R-length at 1 of 4 pilots, R-flat at 1 of 4; 3 needed)`
+  - `beside, the untimed-trained pilots' gaps: V-re +1.23 (SE 0.35); V-free +0.75 (SE 0.62) | the timed-trained pilots' gaps: C49-sd
+    +0.61 (SE 0.44); A150 +1.36 (SE 0.30)`
+  - `beside (no band): the untimed-trained pilots rise less than the timed-trained ones by more than 1 card each: False`
+  - `beside: the nearest base for the untimed game on this evidence (E untimed nearest the lists' own count): V-re +4.58 (95% +3.91 to
+    +5.15), next V-free +6.31 (95% +5.61 to +6.97); intervals apart | all: V-re +4.58, V-free +6.31, A150 +6.72, C49-sd +6.95`
+  - `checksum 16f15bbc8d36 (32 lines)`
+- **Found** (the band is the verdict; the rest are leads):
+  - **One direction, under the band.** Every per-seed difference is positive: C49-sd +1.17 and +0.95, A150 +1.04 and +1.51, V-re +1.45
+    and +0.86, V-free +0.11 and +2.10. V-re's pooled +1.23 misses R-length's +1.27 by 0.04. No pilot prices the lists lower untimed.
+    The untimed-trained pilots do not rise less (False above).
+  - **The +8 edge censors E.** Untimed, 6 and 7 of C49-sd's 8 lists sit at the +8 edge (its per-seed lines), 5 of 8 at 20-45. A
+    list at the edge counts as +8 whatever its real vertex. So C49-sd's untimed E and its difference are lower bounds. The edge
+    also makes E non-additive across seeds: C49-sd's pooled 20-45 E (+6.34) is above both seeds' (+5.63, +6.30). The grid stops at
+    +8, so the timed pilots' untimed prices are partly unmeasured.
+  - **Deck-outs carry the Energy price.** Under C49-sd the lists lose by deck-out in 0.3927 of their level-0 games, and the share
+    falls at every step of added Energy, from 0.4692 at -4 to 0.1886 at +8; they deck the opponent more as Energy rises (0.3258 to
+    0.4195). A150 and V-free show the same slope (decked 0.4251 to 0.1389, 0.3566 to 0.1594). Under V-re the slope is flat and low
+    (0.1369 to 0.0845, decking the opponent 0.1369 to 0.0980), and V-re prices the lists 1.7-2.4 cards nearer their count than the
+    other three. The greedy players run their decks out, and Energy, which draws nothing, slows that. This is charter fact 9's
+    deck-out fault, now in the spec's game. It is a diagnosis of the play, never something to code in.
+  - **Evan's "number of moves".** Untimed games ran 39.8-43.9 game turns on average (95th percentile 60-67, max 146) and 181-196
+    decisions (95th percentile 256-285, max 435), 0 of 185,472 cut at the 5,000-step limit; 1.9-6.8% pass 64 game turns. Against
+    C49-sd's 20-45 games (30.5 turns, 139.7 decisions) that is about 1.3 times the decisions, and the bench ran at 80-110 games a
+    second untimed against 114-148 at 20-45. So the untimed game is affordable without a cap.
+  - **Nearest base:** V-re at 474,000 games (pilot-v2's recipe on the lists' card names, untimed, deck-out wins paid 0), +4.58,
+    its interval apart from V-free's +6.31. Its recipe pays deck-out wins 0, which row 141's game does not (research, #1483).
+- **Next:** For research and the auditor: what V7 leaves is the deck-out play. The level-P row on the spec's game builds on V-re,
+  and the open question is whether deck-out wins paid 1 in training keep V-re's low deck-out share. P19 waits on research's
+  rewrite. Nothing runs meanwhile; the GPU is free.
