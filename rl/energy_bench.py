@@ -238,6 +238,7 @@ def run(a) -> None:
                 msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
                          "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": CLOCK,
                          **({"deckTrace": True} if getattr(a, "trace", False) else {}),          # plan row D8o: P23's trace, opt-in
+                         **({"koTrace": True} if getattr(a, "ko", False) else {}),               # plan row P29: the knockout trace, opt-in
                          **({"judgeSearch": {**cfg, "seed": (gs * 7919 + len(replies)) * 64 + w}} if cfg else {})} for w, s in enumerate(shards)]
                 replies += rp.collect(msgs, models, "cuda")
             n = err = 0
@@ -249,7 +250,8 @@ def run(a) -> None:
                                         # plan row V7: the winner (-1 a game cut at the engine's step limit), the body's seat,
                                         # game turns and steps, so cut games can be left out and game length read
                                         "w": w, "seat": r["iSeat"], "t": r.get("turns"), "st": r.get("steps"),
-                                        **({"deckTrace": r.get("deckTrace")} if getattr(a, "trace", False) else {})})
+                                        **({"deckTrace": r.get("deckTrace")} if getattr(a, "trace", False) else {}),
+                                        **({"koTrace": r.get("koTrace")} if getattr(a, "ko", False) else {})})
                 n += 1
                 err += bool(r.get("error"))
             assert n == len(jobs)
@@ -1039,6 +1041,7 @@ def main(argv=None) -> None:
     ap.add_argument("--search", default="", choices=("", "full"), help="plan row D8d: the judge plays full-width search, both seats")
     ap.add_argument("--deadline", type=float, default=0, help="epoch seconds: stop at the first body boundary after it (D8d)")
     ap.add_argument("--trace", action="store_true", help="plan row D8o: P23's deck-thinning trace on every game (opt-in; off: unchanged)")
+    ap.add_argument("--ko", action="store_true", help="plan row P29: the knockout trace on every game (opt-in; off: unchanged)")
     ap.add_argument("--read-d", nargs="+", type=int, help="plan row D8d over these deal seeds (21 22)")
     ap.add_argument("--opponent", default="field", choices=("field", "self"), help="plan row D8g: each copy against its own unshifted list")
     ap.add_argument("--read-g", nargs="+", type=int, help="plan row D8g over these deal seeds (11 12)")
