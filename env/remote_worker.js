@@ -37,6 +37,8 @@ const { Runner, packRollout } = require('./runner.js');
 const { archivedDecks } = require('./decks.js');
 const { SimpleBotAgent, PolicySearchAgent } = require('./agents.js');
 const { trainerCheck } = require('./trainer_check.js');
+const { stateDump } = require('./state_dump.js');
+const { trainerSearch } = require('./trainer_search.js');
 const { Rng } = require('./rng.js');
 const F = require('./framing.js');
 
@@ -825,8 +827,13 @@ async function games(cmd) {
   const onDecH0 = !hold ? onDecT : (s, answer, k) => { if (onDecT) onDecT(s, answer, k); hold.onDecision(s, answer); };
   const tc = cmd.trainerCheck ? trainerCheck(cmd, tokens) : null;      // P25 (env/trainer_check.js): chained like the hooks above
   const onDecH = !tc ? onDecH0 : (s, answer, k) => { if (onDecH0) onDecH0(s, answer, k); tc.onDecision(s, answer, k); };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH });
+  const sd = cmd.stateDump ? stateDump(cmd) : null;      // P26 (env/state_dump.js): chained like the hooks above
+  const onDecS = !sd ? onDecH : (s, answer, k) => { if (onDecH) onDecH(s, answer, k); sd.onDecision(s, answer); };
+  const tsr = cmd.trainerSearch ? trainerSearch(cmd, enc, bySeed) : null;      // P27 (env/trainer_search.js): chained like the hooks above
+  const onDecR = !tsr ? onDecS : (s, answer, k) => { if (onDecS) onDecS(s, answer, k); tsr.onDecision(s, answer); };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecR }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecR });
+  const trainerSearchOut = tsr ? await tsr.search(RemotePilot, PolicySearchAgent) : null;
   const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
@@ -859,7 +866,8 @@ async function games(cmd) {
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
-           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}) };
+           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}),
+           ...(trainerSearchOut ? { trainerSearch: trainerSearchOut } : {}) };
 }
 
 // Ground-truth action values for the credit diagnostic (notes/scripts/credit_diag.py, log #75); evaluation only.
