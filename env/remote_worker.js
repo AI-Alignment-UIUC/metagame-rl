@@ -620,17 +620,72 @@ async function games(cmd) {
     }
     if (onDecW) onDecW(s, answer, k);
   };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP });
+  const bySeed = new Map(cmd.jobs.map(j => [j.seed, j]));
+  // deckTrace (plan row P23, rl/p23_bench.py; opt-in, off: nothing runs; evaluation only, deck counts only): for each plain game's
+  // job seat (iSeat), (1) reach7: an asked decision with its deck at 7 cards or fewer; (2) thinPlays: main-phase moves after which
+  // its own deck was smaller (at the seat's next main-phase decision this turn, or the opponent's next decision; a later turn's
+  // draw discards it), bucketed by the deck before [<=7, 8-15, >=16], and thin7; (3) at main-phase decisions with deck <= 7, each
+  // option played out on a clone (its prompts answered 0): restraint [decisions with a thinning and a non-thinning option,
+  // those where the chosen option thins], turns7 [turns with a thinning option, those where no chosen move thinned]; (4) probes, probeErrors.
+  const dt = cmd.deckTrace ? new Map() : null;
+  const deckOf = (g, seat) => g.state.players.find(p => p.id === seat).deck.cards.length;
+  const onDecT = !dt ? onDecP : (s, answer, k) => {
+    const seat = bySeed.get(s.job.seed).iSeat, g = s.env.game, dec = g.decision(), turn = g.state.turn;
+    const T = dt.get(s.job.seed) || dt.set(s.job.seed, { reach7: 0, thinPlays: [0, 0, 0], thin7: 0, restraint: [0, 0], probes: 0,
+      probeErrors: 0, turns: new Map(), pend: null }).get(s.job.seed);
+    const mine = s.t.playerId === seat, main = !dec.prompt, deck = deckOf(g, seat);
+    if (T.pend && (main || !mine)) {                   // the pending move's result: counted unless a later turn's own draw came first
+      if (!mine || T.pend.turn === turn) {
+        if (deckOf(g, seat) < T.pend.deck) {
+          T.thinPlays[T.pend.deck <= 7 ? 0 : T.pend.deck <= 15 ? 1 : 2]++;
+          if (T.pend.deck <= 7) T.thin7 = 1;
+        }
+      }
+      T.pend = null;
+    }
+    if (mine && deck <= 7) T.reach7 = 1;
+    if (mine && main) {
+      T.pend = { deck, turn };
+      if (deck <= 7 && s.t.legal.length >= 2) {
+        const chosen = s.env.current.options[answer.action].key, thin = new Set(), keep = new Set();
+        for (const o of dec.options) {
+          T.probes++;
+          try {
+            const g2 = g.clone(), i2 = g2.decision().options.findIndex(x => x.key === o.key);
+            g2.step(i2);
+            for (let n = 0; n < 50 && !g2.done; n++) {
+              const d2 = g2.decision();
+              if (!d2 || !d2.prompt || d2.playerId !== seat || g2.state.turn !== turn) break;
+              g2.step(0);
+            }
+            (deckOf(g2, seat) < deck ? thin : keep).add(o.key);
+          } catch (e) { T.probeErrors++; }
+        }
+        const tt = T.turns.get(turn) || T.turns.set(turn, [0, 0]).get(turn);
+        if (thin.size) tt[0] = 1;
+        if (thin.has(chosen)) tt[1] = 1;
+        if (thin.size && keep.size) { T.restraint[0]++; T.restraint[1] += thin.has(chosen) ? 1 : 0; }
+      }
+    }
+    if (onDecP) onDecP(s, answer, k);
+  };
+  const dtrace = seed => {
+    const T = dt.get(seed) || { reach7: 0, thinPlays: [0, 0, 0], thin7: 0, restraint: [0, 0], probes: 0, probeErrors: 0, turns: new Map() };
+    const ts = [...T.turns.values()].filter(v => v[0]);
+    return { reach7: T.reach7, thinPlays: T.thinPlays, thin7: T.thin7, restraint: T.restraint, turns7: [ts.length, ts.filter(v => !v[1]).length],
+             probes: T.probes, probeErrors: T.probeErrors };
+  };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT });
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
-  const bySeed = new Map(cmd.jobs.map(j => [j.seed, j]));
   const row = (r, extra) => {
     const job = bySeed.get(r.seed);
     return { i: job.i, j: job.j, iSeat: job.iSeat, seed: job.seed, winner: r.winner, ending: r.ending, turns: r.turns,
              prizesLeft: r.prizesLeft, steps: r.steps, error: r.error, ...(r.roundT !== undefined ? { roundT: r.roundT } : {}),
              ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}),
-             ...(wt && !extra.search ? { watched: wt.by.get(r.seed) || null } : {}), ...extra };
+             ...(wt && !extra.search ? { watched: wt.by.get(r.seed) || null } : {}),
+             ...(dt && !extra.search ? { deckTrace: dtrace(r.seed) } : {}), ...extra };
   };
   const results = out.results.map(r => row(r, {}));
   if (sOut) results.push(...sOut.results.map(r => row(r, { search: true })));

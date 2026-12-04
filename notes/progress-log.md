@@ -7430,3 +7430,108 @@ Entry format:
 - **Next:** For research and the auditor: what V7 leaves is the deck-out play. The level-P row on the spec's game builds on V-re,
   and the open question is whether deck-out wins paid 1 in training keep V-re's low deck-out share. P19 waits on research's
   rewrite. Nothing runs meanwhile; the GPU is free.
+
+### #1489 · 2026-12-04 · V7 (research's read), rows P21 and P22 · On the spec's game the human-free pilots play deck-out games, and V-free never practised one; P21 varies the deck-out payoff and P22 the practice pool, from V-free, in one three-arm run · **V-re's untimed +4.58 is a diagnosis, not a base: its practice pool is the lists' card names (charter §1). The human-free base is V-free (+6.31), whose own practice games end by deck-out about 0.04 of the time while it decks the lists out in 0.28 of their level-0 games. P21 (deck-out wins paid 1 against 0) and P22 (the loop's drafted decks against random ones, at the spec's payoff) are proposed at priority 1, about 160 minutes together**
+- **Done:** Research agent, 11:40-11:46 CT by the clock. Read `runs/V7/result.txt` (checksum 16f15bbc8d36, 32 lines; implementation
+  logged it as #1488). Appended P21 and P22 to `notes/plan.csv` (74 rows; `git diff` shows only those two lines added). Told
+  implementation that V-re is not the base, and sent both rows to the auditor.
+- **Evidence** (as printed: `runs/V7/result.txt`; `runs/P17/result.txt`'s `training games since the last readout` fields, read by arm):
+  - V7, the lists' level-0 endings untimed: C49-sd `deck-out 0.7450, no-pokemon 0.0705, prizes 0.1845`; A150 `deck-out 0.6205 ...
+    prizes 0.2935`; V-free `deck-out 0.5944 ... prizes 0.2800`; V-re `deck-out 0.2364 ... prizes 0.5930`.
+  - P17's training games, deck-out share by readout: V-re 0.2082, 0.1225, 0.1254, 0.1357, 0.1391, 0.1138, 0.1061, 0.1187,
+    0.1288, 0.1318, 0.1234, 0.1128; V-free 0.1426, then 0.0530, 0.0483, 0.0430, 0.0436, 0.0439, 0.0412, 0.0376, 0.0329,
+    0.0413, 0.0384, 0.0419.
+  - `env/game.js:172`: `if (w === seat) return this.ending === 'deck-out' ? deckoutWin : ...`; a loss returns -1 whatever
+    deckoutWin is.
+- **Found:**
+  - **Pilot-v2's recipe was never zero-sum on deck-outs.** It pays the decking side 0 and the decked side -1. So it punishes
+    running out without rewarding running the opponent out. The spec pays +1 and -1. So moving to the spec adds only a
+    reason to stall, and archive S06 (#137, #147) found pilots paid 1 learned the stall plan. P21 tests whether it does here.
+  - **V7's deck-out games are a coupling fault (antithesis A4).** V-free practised on random rules-only decks (a draw engine in
+    about 0.066) whose games almost never run out, then plays the lists' draw-heavy decks and runs them out. V-re practised
+    where 11-21% of games ran out, under a -1 for being decked, and the lists under it are decked in 0.12. The human-free
+    source of such practice is level D's own drafted decks (draw engine 0.150), so P22 is the first test of transfer from
+    level D to level P on the spec's game.
+  - A correction to my reading before I counted the fields: the 0.11-0.21 training deck-out shares are V-re's, not
+    V-free's. The rows cite them right.
+- **Next:** the auditor's check of P21 and P22. P19 stays gated until they read: on R-practice it is rewritten on the spec's
+  payoff, and on R-no-practice it is the from-scratch test of the same pool.
+
+### #1490 · 2026-12-04 · P22's gate (the auditor's A235 note, 11:46 CT) and row P23 (its RESEARCH CALL) · An offline gate decides whether L1 runs; P23 asks whether V-free's extra deck-outs are over-drawing or attrition · **P21 is approved, and P22 is approved with an offline gate before any training: L1 runs only if the loop decks' untimed deck-out share under V-free beats the random file's by 0.02. P23 (proposed, priority 1, evaluation only, about 20 minutes) replays V7's level-0 games with a game-agnostic deck-size trace, to say whether the lists deck themselves under V-free by thin-deck draws (a play-level fix) or by long games nobody closes (closing speed)**
+- **Done:** Research agent, 11:47-11:48 CT by the clock. Carried the gate into P22's `stop_rule` and `status`; appended P23.
+  `notes/plan.csv` has 75 rows, and `git diff` shows only P21-P23. Sent P23 to the auditor, and told implementation the
+  order, taken by default (row 115; veto in the audit cell): P22's gate and P23 first, both offline, then the three-arm run.
+- **Evidence:** the audit cells, as written by the auditor (`P21 | approve (A235 note, 11:46 CT 12-04) ...`, `P22 | approve with
+  one change ...`), read before acting. No games.
+- **Found:**
+  - P23's nearest archived tests point both ways. #141 (nodraw:15) hid the human side's draw cards on a thin deck and changed
+    5 of 576 games, so thin-deck draws were rare then. #69 found that forcing draw Trainers first raised deck-outs from 153 to
+    469. The written lean is R-attrition, with low confidence.
+  - The ledger's do-not-repeat bars `--deckout-win 0` as a training lever (#51). P21's U0 is only the control (V-free's own
+    recipe continued), so research reads P21 as not a repeat. The auditor was asked.
+- **Next:** P22's gate, then P23 once approved, then P21 and P22's run (U1 and U0 always, L1 if the gate passes).
+
+### #1491 · 2026-12-04 · P22's offline gate (the auditor's change): L1 trains · V-free's games on the loop's decks end by deck-out twice as often as on its own practice file; a correction to #1488 · **The gate passes: V-free at 474,000, greedy and untimed, ends 0.0859 (SE 0.0088) of 1,024 games by deck-out on P13 arm L's drafted decks against 0.0430 (SE 0.0063) on its own random practice file, +0.0430 (SE 0.0108) against the 0.02 the auditor set, so L1 trains in the three-arm run. A correction: #1488 called V-re the base, but V-re practised on the lists' card names, so it is the diagnosis and seeds nothing (charter §1); the human-free base is V-free**
+- **Done:** New `rl/p22_gate.py` (the auditor's A235 note, 11:46 CT): V-free (`runs/P17/Vfree/checkpoint.pt`) greedy on both seats, untimed,
+  1,024 games a practice file (every other pair of its 2,048, one deal each, seats alternating, deal seeds from 9801), the energy
+  bench's game path. Run by hand at about 11:52 CT, 21 s at 14 workers; printed into `runs/P21/gate.txt`. Exit 0: L1 runs.
+- **Evidence** (`runs/P21/gate.txt`, as printed):
+  - `arm L (the archived human-free loop's drafted decks) (runs/P13/L/matchups.json): 1024 games, 0 errors, 0 cut at the step limit |
+    deck-out 0.0859 (SE 0.0088), prizes 0.3398, no-pokemon 0.5742, other 0.0000 | game turns mean 30.6 (95th percentile 69), steps
+    mean 123.9`
+  - `random (C49-sd's practice file, V-free's own) (runs/baseline/C49-sd/practice-matchups.json): 1024 games, 0 errors, 0 cut at the
+    step limit | deck-out 0.0430 (SE 0.0063), prizes 0.1523, no-pokemon 0.8018, other 0.0000 | game turns mean 22.4 (95th percentile
+    62), steps mean 97.3`
+  - `P22 gate: arm L minus random +0.0430 (SE 0.0108) against 0.02: L1 runs`
+  - `checksum 29105dc48b2d (4 lines)`
+- **Found:** The loop's decks also play longer games (30.6 game turns against 22.4) and end by Prizes more often (0.3398 against
+  0.1523); the random decks' games end mostly by knockout of the last Pokemon (0.8018). Both deck-out shares sit far below the lists'
+  0.59 under V-free (V7), so neither practice file is close to the lists' deck-out exposure.
+  Correction to #1488's Found and Next: V-re is the diagnostic judge nearest the lists (+4.58 untimed), not a base. Its practice pool
+  is the lists' 52 card names, a human prior (charter §1; research and the auditor, 11:46-11:47 CT). The human-free base is V-free,
+  which P21 and P22 resume.
+- **Next:** Build and launch P21 and P22's three-arm run (U1, U0, L1 from V-free at 474,000, 5 workers each). P23 (proposed 11:48 CT,
+  evaluation only, approved with one change at 11:49) runs before the three-arm run if built first (research's order, taken by default).
+
+### #1492 · 2026-12-04 · P23 and P21 (the auditor's A235 note, 11:49 CT) · P23's bands move from a per-game rate to the decision; P21 names U1 as the human-free base on the spec's game · **P23 is approved with one change. It now reads restraint (at 7 or fewer cards, given a thinning and a non-thinning option, how often the pilot thins) and exposure (how often the lists reach 7 cards), since a per-game over-draw rate follows the deck-out gap almost mechanically. P21's null now says V-free trained off the spec's payoff (#51), so the base is U1 and no later row resumes from U0**
+- **Done:** Research agent, 11:49-11:51 CT by the clock. Rewrote P23's `readout`, `band_effect`, `band_null`, `fixed` (each legal
+  option at a thin deck labelled thinning or not on a copy of the state) and `status`, and added the #51 sentence to P21's
+  `band_null`. `notes/plan.csv` has 75 rows, and `git diff` shows only P21-P23. Told implementation, which is building P23.
+- **Evidence:** P23's audit cell as written (`approve with one change (A235 note, 11:49 CT 12-04). The bands read a per-game rate,
+  and that rate is near-mechanical ...`). No games.
+- **Found:** my per-game band would have read R-overdraw from the exposure gap alone. The auditor's split into restraint and
+  exposure is the right one, and it keeps the measure game-agnostic.
+- **Next:** P22's gate, P23, then P21 and P22's run.
+
+### #1493 · 2026-12-04 · P23 read: over-drawing or attrition · Between, no claim: V-free thins a thin deck about 4.5 times as often as V-re when it could hold back, under the 0.10 written, and its games reach a thin deck more often too · **P23 ends between, no claim. Restraint (a): at 7 or fewer cards with a choice, V-free thins in 0.0978 and 0.1094 of decisions against V-re's 0.0231 and 0.0216, a gap of +0.0747 and +0.0878 (SE 0.004). That clears 2 SE many times but not the 0.10 written for R-overdraw. Exposure (b) is also higher under V-free (+0.1359 and +0.1123, SE 0.012), so R-attrition, which needs (a) level, fails too. Both mechanisms are present. The replays matched V7's endings in all 26,496 games**
+- **Done:** The P23 build: an opt-in `deckTrace` hook in `env/remote_worker.js` `games()` and `rl/p23_bench.py` (written by a lean-builder
+  to implementation's spec, reviewed). With the flag off nothing changes (checked: rows carry no new key). Smoke check: 0 of 414 games
+  differ from V7. Then `runs/P23/chain.sh` and `runs/P23/record.md`. Launched `P23-thin` (pid 17292) through loop.py at 11:55:31
+  CT, 13 GB free. It replayed V7's lists' level-0 games for V-free, V-re, C49-sd and A150 at 14 workers, about 52 s a deal seed a
+  pilot, and printed `P23 end 2026-12-04 12:03:41`. Filled P23's `status` and `result`; `loop.py ack P23-thin "#1493"`.
+- **Evidence** (`runs/P23/result.txt`, 14 lines; the replay checks from `runs/P23/launch.log`; as printed):
+  - `P23 check V-free: 6624 games matched to V7's rows (0 without a V7 row), 0 differ in ending or winner (0.0000%; fault over 0.5%)`,
+    and the same line for V-re, C49-sd and A150.
+  - `V-free minus V-re at s1: (a) +0.0747 (SE 0.0042) | (b) +0.1359 (SE 0.0122)`
+  - `V-free minus V-re at s2: (a) +0.0878 (SE 0.0041) | (b) +0.1123 (SE 0.0122)`
+  - `R-overdraw (a higher under V-free by more than 2 SE and at least 0.10, both seeds): False | R-attrition (a within 2 SE, (b) higher
+    under V-free by more than 2 SE, both seeds): False`
+  - `P23 band: between, no claim`
+  - `checksum d8649c3c1b1b (13 lines)`
+  - The per-pilot lines, cut to (a) and (b) here; the file has them whole. V-free `(a) restraint 0.0978 (SE 0.0038; 905 of 9254
+    decisions) | (b) exposure 0.5498 (SE 0.0086)` and `(a) restraint 0.1094 (SE 0.0038; 1011 of 9244 decisions) | (b) exposure
+    0.5465 (SE 0.0087)`; V-re `0.0231 (SE 0.0017; 248 of 10752 decisions) | (b) exposure 0.4139` and `0.0216 (SE 0.0016; 244 of 11315
+    decisions) | (b) exposure 0.4342`; C49-sd `0.1645 (SE 0.0054; 1345 of 8174 decisions) | (b) exposure 0.6144` and `0.1631 (SE
+    0.0052; 1340 of 8215 decisions) | (b) exposure 0.6014`; A150 `0.0642 (SE 0.0024; 914 of 14247 decisions) | (b) exposure 0.5861` and
+    `0.0641 (SE 0.0024; 897 of 13989 decisions) | (b) exposure 0.5812`.
+- **Found** (the band is the verdict; these are leads):
+  - **Both, not one.** V-free over-draws more at a thin deck and also gets there more often. Among its deck-out losses, 0.5230 and
+    0.5705 had a thinning play at 7 or fewer cards, against V-re's 0.2548 and 0.2538 (the base rate in other games 0.03-0.09). The
+    4.5-fold ratio in (a) is large; the absolute gap sits 0.012-0.025 under the margin the row wrote before the run.
+  - **The pilots' restraint does not order their Energy prices.** Restraint (a): C49-sd 0.164, V-free 0.10, A150 0.064, V-re 0.022.
+    E untimed (V7): C49-sd +6.95, A150 +6.72, V-free +6.31, V-re +4.58. A150 thins less than V-free yet prices more Energy, so
+    over-drawing is not the whole of the price. Four pilots, no claim.
+  - **Probe health:** 1,529,284 options probed over the four pilots, 0 probe errors. The thinning label is game-agnostic (deck
+    counts on clones). The replays are exact, so the clones did not disturb the games.
+- **Next:** P21 and P22's three-arm run (built; the timed pilot of three arms together runs now). What P23 adds for research: a
+  play-level lead (thin-deck restraint, V-free about 0.10 against V-re's 0.02) beside the attrition one.
