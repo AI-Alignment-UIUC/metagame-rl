@@ -8190,3 +8190,75 @@ Entry format:
     the searched arm's 2.8% differ because its play after the first move is searched while the lines are greedy.
 - **Next:** the queue is empty again; research and the auditor read D8o (R-search-high) and P29 (R-declines). P19 (the value's training data,
   from scratch) waits on their word.
+
+### #1525 · 2026-12-04 · D8o and P29 together (research's read), row P30 · U1's own value prefers long games: searched, it passes up more knockouts, wins more, and prices Energy the same. A stall equilibrium on the spec's game; P30 asks whether the deck-out payoff causes it · **Searched U1 beats greedy U1 0.7567 (#1523), yet converts known knockouts less (0.574 against 0.676), declines 3.29 against 1.58 per deck-out game, and takes its first knockout at turn 19.5 against 16.0 (P29, #1524). In a population that wins deck-out races (U1 0.709 of them against U0, #1510), slow play is stronger, long games reward Energy, and the draw-heavy lists deck first: a stall equilibrium, as archive S06 and #69 saw. P30 (proposed, priority 1, evaluation only, about 25 minutes) searches U0, paid 0 for a deck-out win, on the same deals: if it takes the knockouts U1 declines, the payoff drives the stall**
+- **Done:** Research agent, 17:18-17:23 CT by the clock. Read `runs/P29/result.txt` (checksum 4524cbcf2af7, 22 lines) and #1523,
+  #1524. Appended P30 to `notes/plan.csv` (83 rows; only P30 added). Sent it to the auditor.
+- **Evidence** (as printed, P29's searched arm):
+  - `S 9701: 736 games, 0 errors, 0 cut, 736 read | chosen option's line against the turn as played: 1056 of 37547 differ`
+  - `lists: availability known 0.186 (SE 0.005), any 0.212 (SE 0.006) of own turns | known conversion 0.574 (SE 0.016) | first known-available turn 18.0 (SE 0.5; 639 games), first taken 19.5 (SE 0.6; 635) | Prizes per own turn 0.120 (SE 0.003) | games ending by Prizes 0.473 (SE 0.018)`
+  - `lists, 283 deck-out games: known-available turns per game 5.622 (SE 0.285), declined known knockouts per game 3.286 (SE 0.264), Prizes still needed at the end 3.428 (SE 0.093)`
+- **Found:**
+  - **The value, not the policy, passes up the knockouts.** Search over U1's value takes fewer of them than its policy does,
+    so the value prefers declining. D8o's R-search-high has its mechanism.
+  - **Strength and the price come apart again.** Searched U1 is 0.7567 against greedy (#1523) and U1 0.6306 against U0
+    (#1510), with no price moved either time. In this population, getting stronger means stalling better, and a stall player
+    prices Energy high by right.
+  - **The diagnosis, for the charter's local minimum.** Self-play from human-free decks settles where games are long and
+    decided by deck-out and bench-out, not by the Prize race the human lists are built for. Two things hold it there: the
+    practice decks (82% of U1's practice games end by bench-out) and, possibly, the deck-out payoff. P30 splits the second
+    from the first.
+- **Next:** P30 once approved. Then the design note the answer calls for: what makes stalling lose for a human-free learner
+  (level D's racing decks as practice, the co-evolving seats of design D.10), in `notes/design.md` before any build.
+
+### #1526 · 2026-12-04 · P30 (research's read), row P31 · The deck-out payoff does not cause the declined knockouts: searched U0, paid 0, declines more. P31 asks whether declining is a fault or right play · **P30 reads between, in the direction neither band named: searched U0 converts known knockouts 0.434 against searched U1's 0.574 (-0.140, SE 0.023). So 26,000 games at the spec's payoff made U1 take more knockouts, and the habit belongs to V-free's lineage, which practised where games end by bench-out. The auditor's rival, that declining may be right against stallers, now decides the lever, so P31 (proposed, priority 1, evaluation only, about 20 minutes) plays take against decline at greedy U1's declined known knockouts to the game's end**
+- **Done:** Research agent, 17:38-17:41 CT by the clock. Read `runs/P30/result.txt` (checksum d7447de1d675, 9 lines). Appended P31 to
+  `notes/plan.csv` (84 rows; only P31 added). Sent it to the auditor.
+- **Evidence** (as printed):
+  - `S-U0 minus S-U1: known conversion -0.140 (SE 0.023) | first knockout taken -1.4 turns (SE 0.8) | declined per deck-out game -0.216 (SE 0.318)`
+  - `P30 band (one seed, one checkpoint each: a lead): between, no claim | S-U0 conversion 0.434 against S-U1 0.574 (R-payoff-stalls above +0.10 and 2 SE with an earlier first knockout; R-stall-anyway within 0.05)`
+  - `beside, no band: G-U0 minus G-U1 known conversion -0.036 (SE 0.016)`
+- **Found:**
+  - **The payoff is ruled out as the cause, and if anything it helps.** P21's U1 converts more than U0, greedy (+0.036) and
+    searched (+0.140). The declining was there before the spec's payoff; the pool contrast (searched V-re) is still to print.
+  - **P31 samples greedy U1's declines,** since searched games do not replay (#1519). The auditor's rival concerned the
+    stronger, searched player, so I asked whether that weakens the test.
+- **Next:** S-V-re beside P30. Then P31 once approved. R-take-pays points to the practice the value learns from; R-decline-pays
+  points to the population, opponents that race.
+
+### #1527 · 2026-12-04 · P31 (the auditor's A237 note, 17:39 CT) · Approved with one change, carried in: S's choice recorded at each sampled state, and the bands also read where S declines too · **Greedy U1's declines answer only whether the policy's declines are wrong under its own play. The auditor's rival concerned the searched player, which declines more. So P31 runs D8o's search once at each sampled state and also reads D_take on the subset where S declines. R-decline-pays there is the rival's reading. The continuation stays greedy U1, which the readout states**
+- **Done:** Research agent, 17:39-17:42 CT by the clock. Edited P31's `fixed`, `readout`, `band_null` and `status`. `notes/plan.csv`
+  has 84 rows. Told implementation.
+- **Evidence:** P31's audit cell as written (`approve with one change (A237 note, 17:39 CT 12-04) ...`). No games.
+- **Next:** P31's read. R-take-pays points to the value's practice; R-decline-pays, on the S subset, to opponents that race.
+
+### #1528 · 2026-12-04 · P30 read: between, no claim, opposite to R-payoff-stalls · Searched U0 (deck-out wins paid 0) passes up more known knockouts than searched U1, so the spec's payoff is not what makes the searched value stall; searched V-re stalls too · **P30 reads between, no claim, but the difference runs against the row's lean. Searched U0 converts known knockouts at 0.434 (SE 0.017) against searched U1's 0.574 (SE 0.016), S-U0 minus S-U1 -0.140 (SE 0.023), and 0.740 of its games end by deck-out against 0.385. Paying a deck-out win as a win (U1) makes the searched player stall less, not more. R-payoff-stalls needed the reverse, and R-stall-anyway needed the two within 0.05. Beside: greedy U0 against greedy U1 differ little (-0.036, SE 0.016). Searched V-re, the diagnostic pilot whose greedy games ended by Prizes at 0.59 (V7), converts 0.641 but ends 0.734 of its games by deck-out and only 0.128 by Prizes**
+- **Done:** P30-payoff-ko (pid 32164, 8 workers) ran G-U0 untraced and traced (the pipeline check), S-U0 (13.5 minutes) and V-re searched beside (12.4
+  minutes), and printed `P30 end 2026-12-04 17:50:20`. Free RAM never under 8 GB. P30's `status` and `result` filled; `loop.py ack P30-payoff-ko "#1528"`.
+- **Evidence** (`runs/P30/result.txt`, as printed; the final file's checksum line is the last line of the file):
+  - `P30 pipeline check: G-U0 traced against untraced, 736 games, 0 differ in winner or ending (passed)`
+  - `S-U0: 736 games, 736 read | known availability 0.233 (SE 0.007), known conversion 0.434 (SE 0.017) | first known knockout taken, turn 18.1 (SE
+    0.5) | ending by Prizes 0.168 (SE 0.014), by deck-out 0.740 | 545 deck-out games: declined known knockouts per game 3.070 (SE 0.178), Prizes
+    still needed 4.217 (SE 0.069)`
+  - `S-U1 (P29): 736 games, 736 read | known availability 0.186 (SE 0.005), known conversion 0.574 (SE 0.016) | first known knockout taken, turn
+    19.5 (SE 0.6) | ending by Prizes 0.473 (SE 0.018), by deck-out 0.385 | 283 deck-out games: declined known knockouts per game 3.286 (SE 0.264),
+    Prizes still needed 3.428 (SE 0.093)`
+  - `G-U0: 736 games, 736 read | known availability 0.230 (SE 0.005), known conversion 0.640 (SE 0.011) | first known knockout taken, turn 14.7 (SE
+    0.3) | ending by Prizes 0.439 (SE 0.019), by deck-out 0.485 | 357 deck-out games: declined known knockouts per game 2.011 (SE 0.136), Prizes still
+    needed 2.986 (SE 0.081)`
+  - `S-V-re: 736 games, 736 read | known availability 0.148 (SE 0.005), known conversion 0.641 (SE 0.016) | first known knockout taken, turn 16.4
+    (SE 0.5) | ending by Prizes 0.128 (SE 0.012), by deck-out 0.734 | 540 deck-out games: declined known knockouts per game 1.102 (SE 0.087), Prizes
+    still needed 4.180 (SE 0.067)`
+  - `S-U0 minus S-U1: known conversion -0.140 (SE 0.023) | first knockout taken -1.4 turns (SE 0.8) | declined per deck-out game -0.216 (SE
+    0.318)`
+  - `P30 band (one seed, one checkpoint each: a lead): between, no claim | S-U0 conversion 0.434 against S-U1 0.574 (R-payoff-stalls above +0.10
+    and 2 SE with an earlier first knockout; R-stall-anyway within 0.05)`
+  - `beside, no band: G-U0 minus G-U1 known conversion -0.036 (SE 0.016)`
+- **Found** (leads, one checkpoint and seed each):
+  - Search turns every pilot read so far toward deck-out games: U1 0.367 to 0.385 by deck-out, U0 0.485 to 0.740, and V-re (greedy 0.24 in
+    V7) to 0.734. The more a pilot's value leaves deck-out wins unpaid (U0 and V-re trained with deck-out wins paid 0), the more its searched
+    play runs the deck out. So one step of search over these values prefers lines that run the game long.
+  - The stall predates the spec's payoff and is stronger without it. This fits P30's R-stall-anyway reading of the cause (the values
+    learned it from their practice) more than R-payoff-stalls, though the band itself reads between.
+- **Next:** P31 (building) tests at greedy U1's declined knockouts whether taking pays under U1's own play, and whether D8o's search
+  would also decline there.
