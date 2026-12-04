@@ -7184,3 +7184,40 @@ Entry format:
   it is for the learner to explain.
 - **Next:** Research's word on P20 (or 11:45 CT); P7b's band, then P7e. Commit this entry and the README (automatic since row 141);
   no push without Evan's go.
+
+### #1481 · 2026-12-04 · P7b ended: its count benches read, no band line · P7b's chain ended at 10:45:10 CT; c = 5 has one stage-2 seed, so neither band can be read · **P7b ends between, no claim, by its record: both bands need c = 5 at two stage-2 seeds and its seed 1 stopped at stage 1, so the reader prints no band line. On the one seed that went on, c = 5's count sits -0.53 cards (SE 0.56) beside its control's; every arm's count stays within about a card of A150's +5.36 (+5.10 to +6.11), judged at clock 20-45, which row 141 has since taken out of the spec**
+- **Done:** P7b-bounded (chain pid 29072, relaunched 10:34:40, #1479) ran its last two count benches, c = 20 seed 2 (resumed at body
+  3, read 10:37:20) and c = 5 seed 2 (read 10:44:46), and printed `P7b end 2026-12-04 10:45:10`. Filled P7b's `status` and `result`
+  in `notes/plan.csv`; `loop.py ack P7b-bounded "#1481"`.
+- **Evidence** (`runs/P7b/result.txt`, 31 lines, the end readout; the 25 stage lines above these are #1468-#1470 and #1478's, the same
+  text; the five count lines are new, pasted as printed):
+  - `stage 2 arm 0' (the recipe: top 4, the incumbent target) seed 1: M_minus on V2's deals 0.4683 0.4688 | deck 117's greedy tempo S
+    -0.0719 (SE 0.0122) | the lists' best Energy count E +5.10; A150's +5.36 beside`
+  - `stage 2 arm 0' (the recipe: top 4, the incumbent target) seed 2: M_minus on V2's deals 0.4648 0.4577 | deck 117's greedy tempo S
+    -0.0838 (SE 0.0128) | the lists' best Energy count E +5.70; A150's +5.36 beside`
+  - `stage 2 c = 20 (every legal move, t, clip 20) seed 1: M_minus on V2's deals 0.4172 0.4558 | deck 117's greedy tempo S -0.0977 (SE
+    0.0137) | the lists' best Energy count E +6.11 against arm 0''s +5.10 at this seed on the same deals, paired by deal (+1.01, SE
+    0.67); A150's +5.36 beside`
+  - `stage 2 c = 20 (every legal move, t, clip 20) seed 2: M_minus on V2's deals 0.4496 0.4462 | deck 117's greedy tempo S -0.0620 (SE
+    0.0136) | the lists' best Energy count E +5.36 against arm 0''s +5.70 at this seed on the same deals, paired by deal (-0.34, SE
+    0.48); A150's +5.36 beside`
+  - `stage 2 c = 5 (every legal move, t, clip 5) seed 2: M_minus on V2's deals 0.4579 0.4619 | deck 117's greedy tempo S -0.0759 (SE
+    0.0141) | the lists' best Energy count E +5.16 against arm 0''s +5.70 at this seed on the same deals, paired by deal (-0.53, SE
+    0.56); A150's +5.36 beside`
+  - `checksum 0fbc327171dd (30 lines)`
+- **Found:**
+  - **No band line, by the code and the record.** `rl/p7b_read.py` prints the stage-2 band only when c = 5 has a stage-2 read at both
+    seeds (line 188) and the count band only when c = 5 has a stage-2 count at both seeds (line 231). c = 5 at seed 1 stopped at stage
+    1 (0.4282 against A150, under 0.45, #1469), so neither prints. `runs/P7b/record.md`'s bands all ask for both seeds, so the row
+    reads "anything else: between, no claim".
+  - **The leads, one seed each, no claim.** Every c = 5 read spreads the policy: +0.6330 and +0.7188 nat at stage 1, +0.6732 at stage
+    2, all above R-spreads-anyway's 0.3, with mass 0.0457-0.0949. c = 20 spread at all four reads (+0.65 to +0.72). On the count, c =
+    5 minus its control at seed 2 is -0.53 (SE 0.56), inside R-no-count-transfer's 1 card and far from R-count-transfer's -1.68;
+    c = 20 minus its control is +1.01 (SE 0.67) and -0.34 (SE 0.48). Every arm's count, +5.10 to +6.11, sits within about a card of
+    A150's +5.36, so 16 iterations of distilling A150's probe-leaf search, which D8n found prices the lists within about 2 cards, did
+    not carry that pricing into the greedy count at either clip.
+  - **The clock.** D8c's bench, which these counts read, plays at clock 20-45 (`rl/energy_bench.py` line 14), and P7b's training games
+    and held-out buffer use the same clock (record line 82). Row 141 (#1480) has since made the game untimed, so this row's numbers
+    are on the old game; research's T4 revision says what that means for the open rows.
+- **Next:** The interleave's next P row is P7e (no training, minutes); P20 is held for research's word (#1480). What spreads the policy
+  under distillation stays open for research and the auditor; P7e reads where the spread lives.
