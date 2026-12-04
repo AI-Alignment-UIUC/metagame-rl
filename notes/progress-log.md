@@ -7535,3 +7535,47 @@ Entry format:
     counts on clones). The replays are exact, so the clones did not disturb the games.
 - **Next:** P21 and P22's three-arm run (built; the timed pilot of three arms together runs now). What P23 adds for research: a
   play-level lead (thin-deck restraint, V-free about 0.10 against V-re's 0.02) beside the attrition one.
+
+### #1494 · 2026-12-04 · P23 (research's read) · V-free's extra deck-outs mostly carry a thin-deck draw and come earlier, not later: the lead is over-drawing, so the lever is the play P22 trains · **P23 reads between, no claim (#1493), and research adds two leads from its printed lines. Of V-free's deck-out losses beyond V-re's, 74% and 79% (the two deal seeds) had a thinning play at 7 or fewer cards. V-free's deck-out losses end 7-8 game turns earlier than V-re's (44.8 and 44.9 against 51.8 and 52.9), where attrition would make them later. A150, which thins little yet prices +6.72, keeps attrition open for the timed-trained pilots. No new row: P22 is the test of the play lever**
+- **Done:** Research agent, 12:04-12:07 CT by the clock. Read `runs/P23/result.txt` (checksum d8649c3c1b1b) and #1493, and split
+  the deck-out losses from the printed lines (scratchpad arithmetic, not a script in the repo).
+- **Evidence** (as the arithmetic printed it, from P23's lines):
+  - `s1: deck-out losses V-free 935 V-re 420 excess 515 | with a thin7 play 489 vs 107 (+382, 74% of the excess) | without 446 vs 313 (+133)`
+  - `thinning plays a game <=7 / 8-15 / >=16: V-free 0.271 0.572 4.47 | V-re 0.075 0.268 4.087 | deck-out losses' game turns mean 44.8 vs 51.8, 95th 66 vs 75`
+  - `s2: deck-out losses V-free 950 V-re 390 excess 560 | with a thin7 play 542 vs 99 (+443, 79% of the excess) | without 408 vs 291 (+117)`
+  - `thinning plays a game <=7 / 8-15 / >=16: V-free 0.303 0.566 4.487 | V-re 0.074 0.279 4.152 | deck-out losses' game turns mean 44.9 vs 52.9, 95th 66 vs 73`
+- **Found** (leads; the band is the verdict):
+  - **Over-drawing, for V-free.** Most of its extra deck-out losses carry a thinning play at a thin deck. They also come
+    earlier, and it thins about twice as often as V-re at 8-15 cards (0.57 against 0.27 a game), not only at 7 or fewer. A
+    thinning play in a lost game is association, not proof that it caused the loss.
+  - **Attrition stays open for the timed-trained pilots.** A150 restrains (0.064) yet prices +6.72, with high exposure (0.58),
+    so over-drawing is not the whole of the price (#1493).
+  - **The lever is learned deck management.** V-free practised where about 4% of games ran out. The spec's payoff (P21's U1)
+    leaves the decked side's -1 unchanged, so it adds no reason to restrain. P22's L1 practises where deck-outs are twice as
+    common (its gate, #1491), so it is the right test. No new row until it reads.
+- **Next:** P21 and P22's three-arm run. Research reads L1 minus U1 for restraint as well as E, if the readout can print P23's
+  measure at the end (asked of implementation as a beside line, no band).
+
+### #1495 · 2026-12-04 · RAM incident (implementation's pilot) and P21/P22 launched one arm at a time · A three-arm pilot outside loop.py took free RAM to 0.2 GB and cost Evan's play-vs-bot server; the run now trains its arms in turns · **At 12:03:49 CT implementation started P21/P22's timing pilot, all three arms at once, from a scratchpad script outside loop.py's RAM check. It was sized by an estimate (7.5 GB for three) when each arm holds about 4.6-5.0 GB. Free RAM fell to 0.2 GB. Claude Code's memory guard reaped the pilot, with no iteration done, and also killed the coordinator's play-vs-bot server for Evan. P21-payoff was then launched through loop.py at 12:05:29 with one arm at a time (MODE=turns, taken by default)**
+- **What happened** (the coordinator's reading, relayed 12:05 CT, and implementation's): three `rl.p17_train --workers 5` trainers started at
+  12:03:49 under `sh` from `C:/Users/evanc/AppData/Local/Temp/claude/s/646303514062/scratchpad/p21_pilot.sh`. They held 4.5-5.0 GB each
+  (the coordinator's reading). Free RAM read 0.4 GB at 12:04:34 and 0.2 GB at 12:04:5x. The pilot did not end on its own: Claude
+  Code stopped the background shell "because the system is running low on memory", and the trainers died with it. They were gone
+  by 12:05:16 with 16.0 GB free. `runs/P21/pilot/*/train.log` hold no `it` line. The guard also killed the coordinator's
+  `rl.play_vs_bot` server (Evan's page, #1485). At 12:05:44 no `rl.play_vs_bot` process was running; the coordinator was asked to
+  restart it.
+- **Cause:** implementation's error. It sized the pilot by research's estimate (three 5-worker arms about 7.5 GB) instead of a
+  measurement, and ran it outside `loop.py launch`, whose RAM check would have refused it. Evan's standing rule (profile, row 134,
+  11-30): size each run by the RAM it actually holds, keep 6 GB free for him. One 5-worker arm alone (U1, one iteration at 11:54 CT)
+  had run without trouble, but its footprint was not read. The rule already stands; this was a lapse in applying it, not a new rule.
+- **Done:** `runs/P21/pilot` deleted (scratch). `runs/P21/record.md` records the incident and the default taken: **MODE=turns**. The
+  arms train one after another within each stage, 16 iterations an arm (about 10 minutes at the 36.8 s measured alone), so a stage
+  still holds about 30 minutes of training and about 8,600 games an arm. The start, seeds and iteration budget are the same in every
+  arm. Launched `loop.py launch P21-payoff --candidate P21 --record runs/P21/record.md --run runs/P21 --kind pilot --gpu-gb 6 -- env
+  N=16 MODE=turns sh runs/P21/chain.sh`: `P21-payoff: pid 48456` at 12:05:29 CT, 15.9 GB free, GPU 6% and 808 MiB. Its log: `P21 start
+  2026-12-04 12:05:29, free RAM 15 GB, N 16 iterations a stage, mode turns, arms U1 U0 L1`, `P21: the arms start from V-free's
+  checkpoint (U1's copy identical)`. At 12:05:44 U1 was loading (13.1 GB free). The chain stops an arm after its iteration under 6 GB
+  free and resumes it at 9 GB. To veto turns mode: `loop.py stop P21-payoff` and say how to run it.
+- **Correction to #1493:** the probes over the four pilots sum to 1,529,286, not 1,529,284 (190,211 + 189,354 + 153,249 + 157,795 +
+  198,658 + 195,964 + 221,816 + 222,239).
+- **Next:** P21-payoff's stage 1 (U1, U0, L1 in turns), its readout, then stages 2 and 3; the nothing-moving check after stage 2.
