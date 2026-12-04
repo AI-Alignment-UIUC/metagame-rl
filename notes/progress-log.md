@@ -7993,3 +7993,24 @@ Entry format:
     #982, now buildable on P28's line code). At the plausible effect size (about 0.03, C194's depth lift at deck level), it
     needs about four times P28's lines, 1-2 hours. Left for the auditor to weigh against P24 and P19.
 - **Next:** P24 (V-free's thin-deck restraint against outcomes); the auditor's read of row 144's four rows.
+
+### #1515 · 2026-12-04 · P23's trace on P21/P22's arms (research's ask; beside, no band) · The spec's payoff makes the pilot thin more at a thin deck yet reach one less often; every arm thins less than V-free did · **Research's ask, run by P24's chain before P24: P23's thin-deck trace on U1, U0 and L1 at their last checkpoints (iteration 345). Restraint (a), the share of thin-deck choices where the pilot thinned: U1 0.0627 and 0.0646, U0 0.0405 and 0.0371, L1 0.0716 and 0.0662. V-free (P23) was 0.0978 and 0.1094. Exposure (b), the share of the lists' games reaching 7 or fewer cards: U1 0.4112 and 0.3946, U0 0.4928 and 0.5048, L1 0.4728 and 0.4707. So paying deck-out wins (U1 against U0) raised thinning at a thin deck by about 0.025 (SE about 0.004) but lowered exposure by about 0.10 (SE 0.012), and the lists' deck-outs fell (P21). Fewer games reach a thin deck, and the deck-out cut comes from there, not from restraint**
+- **Done:** P24's chain ran `rl/p23_bench.py --run --pilot {U1,U0,L1} --seed {1,2} --workers 14 --out-dir runs/P21/trace` and `--read` from
+  15:32:49 CT, printing `P21 arms' thin-deck trace 2026-12-04 15:38:13`. No replay check applies: these arms have no V7 rows, so the trace
+  rests on P23's own check (exact replays of V7 for four pilots, #1493).
+- **Evidence** (`runs/P21/trace/result.txt`, 8 lines, checksum `ceb1bc29d5fd (8 lines)`; (a) and (b) as printed, the rest of each line in
+  the file):
+  - `U1 s1 (3312 games, 0 errors): (a) restraint 0.0627 (SE 0.0034; 523 of 8340 decisions) | (b) exposure 0.4112 (SE 0.0086)`; `U1 s2 ... (a)
+    restraint 0.0646 (SE 0.0034; 509 of 7879 decisions) | (b) exposure 0.3946 (SE 0.0085)`
+  - `U0 s1 ... (a) restraint 0.0405 (SE 0.0024; 426 of 10520 decisions) | (b) exposure 0.4928 (SE 0.0087)`; `U0 s2 ... (a) restraint 0.0371 (SE
+    0.0021; 415 of 11177 decisions) | (b) exposure 0.5048 (SE 0.0087)`
+  - `L1 s1 ... (a) restraint 0.0716 (SE 0.0032; 645 of 9004 decisions) | (b) exposure 0.4728 (SE 0.0087)`; `L1 s2 ... (a) restraint 0.0662 (SE
+    0.0032; 600 of 9064 decisions) | (b) exposure 0.4707 (SE 0.0087)`
+  - `P23 band: V-free and V-re not both read at both deal seeds, no claim` (the band is P23's own, not read here)
+- **Found** (beside, no band; one checkpoint an arm):
+  - Since V-free (474,000 games), all three arms thin less at a thin deck (0.04-0.07 against 0.10-0.11) after about 22,000-27,000
+    more games. U0, V-free's own recipe continued, dropped most (to 0.04), so the drop is mostly further training, not the payoff.
+  - The lists' deck-out losses under U1 run longer (mean 54.5 game turns) than under U0 (46.4). Under the spec's payoff the lists that
+    do deck out do so later, and fewer reach the thin deck at all.
+  - L1 thins most of the three (0.066-0.072). Its practice on draw-heavy decks has not taught restraint at this budget.
+- **Next:** P24's pipeline check and lines (V-free, then V-re), running now.
