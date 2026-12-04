@@ -7798,3 +7798,63 @@ Entry format:
   smoke ran torch with 17 threads beside P21's arm, over the 16-thread cap, and it first ran a smoke at too high a coin for about 49
   minutes before killing it. Neither harmed P21, but builders' smokes should pin torch's threads; noted for the next build.
 - **Next:** P21/P22's stage 3, its bands and heads to head, then the queue: P27, P28, P24.
+
+### #1508 · 2026-12-04 · P21 and P22 at stage 3 (research's read), P19 · Neither the spec's payoff nor practice on the loop's decks moves the price at 26,000 games; the payoff changes how the lists' games end, not what Energy is worth · **P21 reads R-none and P22 R-no-practice on seed set 1 (U1 minus U0 +0.17, L1 minus U1 +0.12, SE 0.48 each). By P21's own text, U1 is now the human-free base on the spec's game. Two leads. First, the spec's payoff cut the lists' bench deck-out share at every stage while their price held. Second, L1's practice ran out of cards twice as often, yet its bench deck-outs rose. P19 stays gated until P24, P27 and P28 say whether the lever is the play or the training data (taken by default)**
+- **Done:** Research agent, 15:16-15:20 CT by the clock. Read `runs/P21/result.txt` (checksum 33870e2fc396, 46 lines) at stage 3.
+- **Evidence** (as printed):
+  - `P21 band (stage 3; seed set 1, so an effect band is a lead until set 2): R-none: the payoff does not move the price at this budget | U1 minus U0 +0.17 (SE 0.48; an effect beyond 1.53) | E U1 +6.56 (95% +5.89 to +7.26), U0 +6.39 (95% +5.52 to +6.99) | the lists' bench deck-out U1 0.3842 (SE 0.0060), U0 0.4629 (SE 0.0061)`
+  - `P22 band (stage 3; seed set 1, so an effect band is a lead until set 2): R-no-practice: these decks do not carry what the lists' pool carried, at this budget | L1 minus U1 +0.12 (SE 0.48; an effect beyond 1.51) | E L1 +6.68 (95% +5.91 to +7.16), U1 +6.56 (95% +5.89 to +7.26) | the lists' bench deck-out L1 0.4521 (SE 0.0061), U1 0.3842 (SE 0.0060)`
+  - The training lines at stage 3: U1 `deck-out 0.0472, prizes 0.1302, no-pokemon 0.8208`; L1 `deck-out 0.0949, prizes 0.3053, no-pokemon 0.5988`.
+- **Found** (leads; the bands are the verdict):
+  - **Ending mix and price come apart.** U1 minus U0 on the lists' bench deck-out share was -0.099, -0.100 and -0.079 over
+    the three stages (SE about 0.009), while E swung -0.33, +0.79, +0.17. The payoff changes how the lists' games end without
+    changing what Energy is worth to the judge. So at this budget, cutting deck-outs is not enough to move the count.
+  - **Deck-out experience in practice did not carry to the lists.** L1's practice games ended by deck-out about twice as often
+    and by Prizes 0.31 against 0.13, yet the lists' bench deck-outs under L1 rose 0.068 over U1, and E held. A fine-tune on
+    this static pool does not teach the lists' play. That is R-no-practice's reading, not a ruling on from-scratch practice
+    or co-evolving decks.
+  - **The base.** Per P21's text, U1 (V-free on the spec's payoff) is the human-free base on the spec's game, and no later row
+    resumes from U0.
+- **P19:** stays gated, taken by default (row 115; to veto, the audit cell). It is 8 hours from scratch. P24 (does V-free's
+  value know restraint?), P27 (does A150's value prefer the Trainers its policy skips?) and P28 (do Computer Search's picks
+  waste it?) are about 30 minutes each and decide whether the lever is the play, by search or by the value's target, or the
+  training data that P19 tests.
+- **Next:** P23's measures on the three arms (implementation, after the chain), P27, P28, then P24.
+
+### #1509 · 2026-12-04 · P21 and P22 read: R-none and R-no-practice (seed set 1) · Neither the spec's deck-out payoff nor practice on the loop's decks moves the lists' Energy price at about 27,000 games; the spec's payoff makes a stronger player and fewer deck-outs · **P21 reads R-none: U1 minus U0 is +0.17 cards (SE 0.48) at stage 3, against an effect bar of 1.53. P22 reads R-no-practice: L1 minus U1 is +0.12 (SE 0.48). Both are nulls, so seed set 2 does not run (the rows run it only on an effect band). Beside the bands: U1 beats U0 0.6306 (SE 0.0161) untimed on the lists' mirrors, and the lists deck out less under U1 than U0 at every stage (0.3842 against 0.4629 at stage 3, SE 0.006). The spec's payoff made a stronger player that runs the lists out less, without moving their Energy price. L1 against U1 is 0.4743 (SE 0.0167)**
+- **Done:** P21-payoff (pid 48456, launched 12:05:29 CT, the arms in turns) ran 3 stages of 16 iterations an arm to iteration 345, the
+  readouts, and the untimed heads to head (448 games a pair and seed, 0 errors), and printed `P21 end 2026-12-04 15:21:19`. Filled P21's
+  and P22's `status` and `result`; `loop.py ack P21-payoff "#1509"`. The queued chains start from this line: P27, then P28, then P24
+  (whose chain first runs research's ask, P23's trace on U1, U0 and L1).
+- **Evidence** (`runs/P21/result.txt`, 48 lines, as printed, checksum `84ce7066d531 (48 lines)`):
+  - `stage 3 U1: through iteration 345 (26,858 training games since V-free; deck-out 0.0472, prizes 0.1302, no-pokemon 0.8208, cut 0.0019,
+    errors 0.0000, entropy 0.940) | bench: the lists' level-0 endings deck-out 0.3842, draw 0.0003, no-pokemon 0.1562, prizes 0.4592 (6624
+    games); deck-out 0.3842 (SE 0.0060)`
+  - `stage 3 U0: through iteration 345 (26,409 training games since V-free; deck-out 0.0514, prizes 0.1326, no-pokemon 0.8147, cut 0.0012,
+    errors 0.0000, entropy 0.954) | bench: the lists' level-0 endings deck-out 0.4629, draw 0.0008, no-pokemon 0.1078, prizes 0.4286 (6624
+    games); deck-out 0.4629 (SE 0.0061)`
+  - `stage 3 L1: through iteration 345 (22,003 training games since V-free; deck-out 0.0949, prizes 0.3053, no-pokemon 0.5988, cut 0.0009,
+    errors 0.0001, entropy 0.962) | bench: the lists' level-0 endings deck-out 0.4521, draw 0.0003, no-pokemon 0.1250, prizes 0.4226 (6624
+    games); deck-out 0.4521 (SE 0.0061)`
+  - `stage 3 P21: U1 minus U0 +0.17 (SE 0.48; 6624 deals, paired by deal) | the lists' bench deck-out U1 0.3842 against U0 0.4629`
+  - `stage 3 P22: L1 minus U1 +0.12 (SE 0.48; 6624 deals, paired by deal) | the lists' bench deck-out L1 0.4521 against U1 0.3842`
+  - `P21 head to head, untimed, U1 against U0 on the lists' mirrors: 0.6306 (SE 0.0161; 896 decisive games)`
+  - `P22 head to head, untimed, L1 against U1 on the lists' mirrors: 0.4743 (SE 0.0167; 896 decisive games)`
+  - `P21 band (stage 3; seed set 1, so an effect band is a lead until set 2): R-none: the payoff does not move the price at this budget |
+    U1 minus U0 +0.17 (SE 0.48; an effect beyond 1.53) | E U1 +6.56 (95% +5.89 to +7.26), U0 +6.39 (95% +5.52 to +6.99) | the lists' bench
+    deck-out U1 0.3842 (SE 0.0060), U0 0.4629 (SE 0.0061)`
+  - `P22 band (stage 3; seed set 1, so an effect band is a lead until set 2): R-no-practice: these decks do not carry what the lists' pool
+    carried, at this budget | L1 minus U1 +0.12 (SE 0.48; an effect beyond 1.51) | E L1 +6.68 (95% +5.91 to +7.16), U1 +6.56 (95% +5.89 to
+    +7.26) | the lists' bench deck-out L1 0.4521 (SE 0.0061), U1 0.3842 (SE 0.0060)`
+  - Across stages, U1 minus U0 read -0.33, +0.79, +0.17 and L1 minus U1 -0.59, +0.14, +0.12 (SE 0.38-0.48); every arm ended within 0.4 of
+    V-free's V7 count (+0.25, +0.08, +0.37).
+- **Found** (beside the bands; one seed set, leads):
+  - The spec's payoff moves the play, not the price. The lists' bench deck-out gap U1 - U0 is -0.0984, -0.0999 and -0.0787 at the three
+    stages (each about 13-16 times its SE), and U1 wins 0.6306 of decisive untimed mirror games against U0. Yet the count stays.
+  - L1 practised on games ending by deck-out twice as often (0.0949 against U1's 0.0472) and did not end up with fewer deck-outs on the
+    lists' bench (0.4521 against U1's 0.3842) or a lower count. At this budget (22,003 games), deck-out exposure in practice alone does
+    not teach the lists' deck management.
+  - Every arm is still about +6.4-6.7 cards above the lists' Energy count, untimed; V-re (a diagnostic judge on the lists' card names)
+    is the only pilot near +4.6 (V7).
+- **Next:** P27 (starting now), P28, then P24 with research's trace of U1, U0 and L1. Research and the auditor read P21/P22's nulls.
+  Per #51 the human-free base on the spec's game is U1, and U1 is now also the stronger player.
