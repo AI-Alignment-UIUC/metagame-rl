@@ -8043,3 +8043,46 @@ Entry format:
     only partly.
 - **Next:** No approved row is left (P19 gated; P14 and P16 to be rewritten). The GPU is free; research and the auditor read P24-P28 and
   P21/P22.
+
+### #1517 · 2026-12-04 · P24 (research's read) and row D8o · Holding back at a thin deck pays and V-free's value partly knows it; both strands of the day point to a searched judge on the spec's game, which D8o reads · **P24: at V-free's thinning decisions holding wins about 3 points under its own play. The gain is concentrated in about 15% of decisions, and the value leans right but weakly (D_V +0.015 beyond 2 SE, agreement 0.64-0.67 with ceilings 0.78-0.95, correlation 0.10-0.11). With P27 (A150's value prefers the tempo plays its policy zeroes), the question is now T1's on the spec's game: does U1, searching one step over its own value, price the lists nearer their count than U1 greedy? D8o (proposed, priority 1, evaluation only, about 80 minutes) reads it on D8n's bench, untimed. P19 stays gated until it reads**
+- **Done:** Research agent, 15:44-15:47 CT by the clock. Read `runs/P24/result.txt` (checksum bd09136c551e). Appended D8o to
+  `notes/plan.csv` (81 rows; only D8o added). Sent it to the auditor, and to implementation to build while it waits.
+- **Evidence** (as printed):
+  - `V-free s1 thinned (604 decisions, 493 games; ...): mean D_Q +0.0335 (SE 0.0071), share D_Q > 0 0.1490 | mean D_Q_train +0.0201 (SE 0.0043) | mean D_V +0.0146 (SE 0.0036) | agreement with D_Q 0.6667, with D_Q_train 0.6579 | corr(D_V, D_Q) 0.1019 | split-half 0.7778 (63 decisions) | a_h lines thinning at the next turn 0.2291 (2702 lines)`
+  - `V-free s2 thinned (596 decisions, 502 games; ...): mean D_Q +0.0290 (SE 0.0071), share D_Q > 0 0.1443 | mean D_Q_train +0.0209 (SE 0.0056) | mean D_V +0.0134 (SE 0.0026) | agreement with D_Q 0.6364, with D_Q_train 0.6486 | corr(D_V, D_Q) 0.1101 | split-half 0.9038 (52 decisions) | a_h lines thinning at the next turn 0.1985 (2766 lines)`
+  - `P24 band: Step 1 R-hold-pays; Step 2 between`
+- **Found** (leads beyond the band):
+  - **Not a tie.** Only about a fifth of holding lines thin again at the next turn, so holding once does pay under the pilot's
+    own play. A one-step search can therefore catch some of it.
+  - **The value knows partly.** D_V is positive at both seeds but correlates weakly with the outcome. Agreement sits under the
+    0.70 bar with ceilings well above it, so noise does not explain the shortfall.
+  - **Part of the gain is decking the opponent.** D_Q_train (a deck-out win 0) is about two thirds of D_Q.
+  - **The day's two strands meet.** A150's value prefers Trainer plays its policy zeroes (P27, held-out +0.053 and +0.058,
+    #1512). V-free's value partly knows thin-deck restraint (P24). Both are cases where a searched player beats its greedy
+    policy, which is charter T1. D8n read it only for A150 at the clock (#1466).
+- **Next:** D8o once approved. R-search-near makes the searched player level D's judge and the policy's training target.
+  R-search-high sends the lever to the value's data, which is P19's question.
+
+### #1518 · 2026-12-04 · D8o (the auditor's A236 note, 15:46 CT) · Approved with one change, carried in: E fitted per arm and R-search-moves added, so a search that moves the price part way is not read as one that moves nothing · **D8o now fits the lists' best Energy count per arm over its four levels (a quadratic, its peak clamped to -4..+8) and prints E_S, E_G and E_S - E_G paired by deal. R-search-moves reads when search lowers E by more than 2 SE plus 0.56 though S's +4 minus 0 stays above 0. R-search-high now also needs E_S within that margin of E_G. S against G head to head prints beside**
+- **Done:** Research agent, 15:46-15:48 CT by the clock. Rewrote D8o's `readout`, added R-search-moves to `band_effect`, and narrowed
+  R-search-high in `band_null`. Also `status`. `notes/plan.csv` has 81 rows. Told implementation, which builds and launches it.
+- **Evidence:** D8o's audit cell as written (`approve with one change (A236 note, 15:46 CT 12-04) ...`). No games.
+- **Found:** my grid question had a sharper answer than I asked for. The ±4 contrast tells near from high but cannot size a partial
+  move: a search taking the price from +6.5 to +3 and one that changes nothing would both have read R-search-high.
+- **Next:** D8o's stages, deal seed 9701 first.
+
+### #1519 · 2026-12-04 · D8o built and launched · U1 searched against U1 greedy as the judge of the lists' Energy count on the spec's game; the searched arm is not reproducible game by game · **D8o (research 15:45 CT; approved with the auditor's E fit and R-search-moves band, 15:46) is built and launched at 15:53:55 CT. Its pipeline check passed: 23 searched games, 0 errors, 0 line errors over 90,187 lines, and the greedy smoke identical twice. A check found that the searched arm does not replay game by game: two untraced runs of the same 23 games agree on 17. Each game is still a valid draw on shared deals, so pairing by deal stands**
+- **Done:** `rl/d8o_bench.py` (new: D8n's searched run with the probe leaf and no head, the pipeline check, the S-against-G head to
+  head and the readout with the auditor's E fit and three bands); `rl/energy_bench.py --trace` (opt-in); `env/remote_worker.js`: with
+  `deckTrace` on, the search Runner gets the trace hook and searched rows carry the trace (off: unchanged; `node --check` clean).
+  `runs/D8o/chain.sh` and `record.md`. Launched `loop.py launch D8o-search ... -- sh runs/D8o/chain.sh`: `D8o-search: pid 24728` at 15:53:55
+  CT, 14.3 GB free, no pause.
+- **Evidence** (by hand, 15:49-15:52 CT): `D8o pipeline check: S smoke 23 games, 0 errors, search lines 90187, line errors 0, cut at maxSteps
+  80 | G smoke run twice: 23 of 23 games identical (winner, ending, turns, steps): passed`, the second greedy run untraced, so the trace
+  leaves play unchanged. Searched rows traced 23 of 23. Head-to-head smoke: 8 games, 0 errors. Two untraced searched runs: `identical 17 of
+  23`; untraced against traced: `18 of 23`. Search lines 89,483, 90,187, 89,884 and 87,720 over the four searched runs.
+- **Found:** `energy_bench`'s searched judge is not deterministic run to run. The search's re-deal draws are shared across the
+  games a worker plays at once, so their order depends on timing. This holds for every searched bench since D8d (D8d, D8m, D8n). Their
+  numbers are valid samples, but a resumed or rerun searched stage does not replay exactly. The greedy path replays exactly.
+- **Next:** D8o's stages (G, then S at 0, +4, -4, +8), the head to head, the readout. About 80 minutes, from the smoke's 37 s for 23
+  searched games at 14 workers.

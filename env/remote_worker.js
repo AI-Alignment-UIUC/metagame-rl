@@ -869,7 +869,8 @@ async function games(cmd) {
     };
     const sRunner = new Runner(enc, { concurrency: js.concurrency || cmd.concurrency || 64,
                                       deckoutWin: cmd.deckoutWin ?? 1, maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0 });
-    const o = await sRunner.run(nextSearch, searchers, { record: new Set() });
+    // deckTrace (plan row D8o, opt-in): the searched games traced too; onDecT is defined below and set before searchRun is called
+    const o = await sRunner.run(nextSearch, searchers, { record: new Set(), ...(cmd.deckTrace ? { onDecision: onDecT } : {}) });
     sSeconds = (Date.now() - s0) / 1000;
     return o;
   };
@@ -1031,7 +1032,7 @@ async function games(cmd) {
              prizesLeft: r.prizesLeft, steps: r.steps, error: r.error, ...(r.roundT !== undefined ? { roundT: r.roundT } : {}),
              ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}),
              ...(wt && !extra.search ? { watched: wt.by.get(r.seed) || null } : {}),
-             ...(dt && !extra.search ? { deckTrace: dtrace(r.seed) } : {}), ...extra };
+             ...(dt ? { deckTrace: dtrace(r.seed) } : {}), ...extra };          // searched games traced too (D8o)
   };
   const results = out.results.map(r => row(r, {}));
   if (sOut) results.push(...sOut.results.map(r => row(r, { search: true })));
