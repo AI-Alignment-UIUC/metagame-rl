@@ -7634,3 +7634,29 @@ Entry format:
   Launch: `loop.py launch P24-hold ...` printed `P24-hold: pid 11120` at 12:55:41 CT, 10.8 GB free, the GPU at 62% and 2,876 MiB
   (P21's L1 readout running).
 - **Next:** P21/P22's stage-1 readout, then stages 2 and 3. P24 starts by itself at P21's end.
+
+### #1500 · 2026-12-04 · P21/P22 stage 1 (interim, no band) · After about 9,000 games an arm, U1 minus U0 -0.33 and L1 minus U1 -0.59 cards, both inside 2 SE; the lists' bench deck-out share falls under both treatments · **Stage 1 read at 12:59:37 CT, an interim readout (the bands read after stage 3, seed set 1). U1 minus U0 is -0.33 (SE 0.38) and L1 minus U1 -0.59 (SE 0.38). The lists' level-0 bench deck-out share is 0.5765 under U0, 0.4781 under U1 and 0.4124 under L1 (SE 0.006 each). U0, V-free's recipe continued, sits -0.02 (SE 0.41) from V-free's own V7 count, so the resume at 5 workers moved nothing by itself**
+- **Done:** P21-payoff trained U1, U0 and L1 in turns to iteration 313 (16 iterations each, `P21 stage 1 trained to iteration 313
+  2026-12-04 12:35:41`, 30 minutes from launch) and read each on V7's untimed bench.
+- **Evidence** (`runs/P21/result.txt` at stage 1, as printed, checksum `8d79ec8366f9 (18 lines)`):
+  - `stage 1 U1: through iteration 313 (8,934 training games since V-free; deck-out 0.0465, prizes 0.1279, no-pokemon 0.8235, cut 0.0021,
+    errors 0.0000, entropy 0.991) | bench: the lists' level-0 endings deck-out 0.4781, draw 0.0002, no-pokemon 0.1590, prizes 0.3628 (6624
+    games); deck-out 0.4781 (SE 0.0061)`
+  - `stage 1 U0: through iteration 313 (9,118 training games since V-free; deck-out 0.0456, prizes 0.1255, no-pokemon 0.8274, cut 0.0015,
+    errors 0.0000, entropy 0.972) | bench: the lists' level-0 endings deck-out 0.5765, draw 0.0002, no-pokemon 0.1193, prizes 0.3040 (6624
+    games); deck-out 0.5765 (SE 0.0061)`
+  - `stage 1 L1: through iteration 313 (7,499 training games since V-free; deck-out 0.0893, prizes 0.3018, no-pokemon 0.6077, cut 0.0009,
+    errors 0.0003, entropy 0.975) | bench: the lists' level-0 endings deck-out 0.4124, draw 0.0003, no-pokemon 0.1159, prizes 0.4713 (6624
+    games); deck-out 0.4124 (SE 0.0060)`
+  - `stage 1 U1: E untimed +5.97 (95% +5.27 to +6.40; 3 of 8 lists at the +8 edge)`, `stage 1 U0: E untimed +6.29 (95% +5.68 to +6.73; 4 of
+    8 lists at the +8 edge)`, `stage 1 L1: E untimed +5.38 (95% +4.82 to +5.92; 3 of 8 lists at the +8 edge)`
+  - `stage 1 P21: U1 minus U0 -0.33 (SE 0.38; 6624 deals, paired by deal) | the lists' bench deck-out U1 0.4781 against U0 0.5765`
+  - `stage 1 P22: L1 minus U1 -0.59 (SE 0.38; 6624 deals, paired by deal) | the lists' bench deck-out L1 0.4124 against U1 0.4781`
+  - `stage 1 U1 minus V-free at 474,000 (V7's cells) -0.35 (SE 0.43)`, `stage 1 U0 ... -0.02 (SE 0.41)`, `stage 1 L1 ... -0.94 (SE 0.42)`
+- **Found** (interim, one seed set, no claim): the counts move toward the lists under both treatments but inside 2 SE. The bench
+  deck-out share moves far more: U1 is 0.099 below U0, against SE 0.006 each, after 8,934 training games of which only 0.0465 ended by
+  deck-out. Paying deck-out wins lowered the lists' deck-outs, the R-manage direction, which the row called unexpected by the mechanics.
+  L1's practice games end by deck-out twice as often as U1's (0.0893 against 0.0465), as the gate measured. U0's -0.02 against V-free
+  is the run's own check that the resume at 5 workers changes nothing by itself.
+- **Next:** stage 2 (training now), then the nothing-moving check (both differences within 0.3 and the training deck-out shares within
+  0.02 of each other). It does not stop here: L1 minus U1 is -0.59 and L1's training deck-out share is 0.043 above U1's.
