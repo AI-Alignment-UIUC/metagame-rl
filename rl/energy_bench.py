@@ -193,6 +193,8 @@ def run(a) -> None:
     rp = RemotePool(workers)
     rp.pace = 0.25
     fields = {f: spec[f] for f in ("lists", "d0") if not a.fields or f in a.fields.split(",")}
+    # plan row P31: the targets { "<job seed>": [[turn, kind], ...] } of rl/p31_bench.py; only their games are replayed (opt-in; off: unchanged)
+    kb = json.loads((ROOT / a.ko_branch).read_text(encoding="utf-8"))["targets"] if getattr(a, "ko_branch", None) else None
     try:
         for bi in keep:
             b = spec["bodies"][bi]
@@ -233,12 +235,16 @@ def run(a) -> None:
                             where[(i, seed)] = (fname, o, d, k)
                             jobs.append({"i": i, "j": 0 if a.opponent == "self" else opp[(fname, o)], "iSeat": seat, "seed": seed,   # D8g: its own list
                                          **({"search": True} if cfg else {})})
+            if kb is not None:
+                jobs = [j for j in jobs if str(j["seed"]) in kb]
             replies = []
             for shards in shards_for(jobs, workers, keyed=True):
                 msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
                          "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": CLOCK,
                          **({"deckTrace": True} if getattr(a, "trace", False) else {}),          # plan row D8o: P23's trace, opt-in
                          **({"koTrace": True} if getattr(a, "ko", False) else {}),               # plan row P29: the knockout trace, opt-in
+                         **({"koBranch": {"targets": {str(j["seed"]): kb[str(j["seed"])] for j in s}, "dets": 8, "seed": gs, "check": -(-20 // len(shards)),
+                                          "search": {"k": 64, "dets": 4, "maxSteps": 40, "leaf": "minus"}}} if kb is not None else {}),   # plan row P31
                          **({"judgeSearch": {**cfg, "seed": (gs * 7919 + len(replies)) * 64 + w}} if cfg else {})} for w, s in enumerate(shards)]
                 replies += rp.collect(msgs, models, "cuda")
             n = err = 0
@@ -255,6 +261,12 @@ def run(a) -> None:
                 n += 1
                 err += bool(r.get("error"))
             assert n == len(jobs)
+            for rep_ in replies:                                  # plan row P31: the caught decisions' rows, the workers' counts and checks
+                if rep_.get("koBranch"):
+                    cell.setdefault("koBranch", []).extend(rep_["koBranch"]["rows"])
+                    cell.setdefault("koStats", []).append(rep_["koBranch"]["stats"])
+                    if rep_["koBranch"].get("check"):
+                        cell.setdefault("koCheck", []).append(rep_["koBranch"]["check"])
             if cfg:                                               # the search's summed stats (lines, capped at maxSteps, ...)
                 ss = cell.setdefault("search_stats", {})
                 for rep in replies:
@@ -1042,6 +1054,7 @@ def main(argv=None) -> None:
     ap.add_argument("--deadline", type=float, default=0, help="epoch seconds: stop at the first body boundary after it (D8d)")
     ap.add_argument("--trace", action="store_true", help="plan row D8o: P23's deck-thinning trace on every game (opt-in; off: unchanged)")
     ap.add_argument("--ko", action="store_true", help="plan row P29: the knockout trace on every game (opt-in; off: unchanged)")
+    ap.add_argument("--ko-branch", help="plan row P31: a targets file of rl/p31_bench.py; the worker's koBranch runs at those turns (opt-in; off: unchanged)")
     ap.add_argument("--read-d", nargs="+", type=int, help="plan row D8d over these deal seeds (21 22)")
     ap.add_argument("--opponent", default="field", choices=("field", "self"), help="plan row D8g: each copy against its own unshifted list")
     ap.add_argument("--read-g", nargs="+", type=int, help="plan row D8g over these deal seeds (11 12)")

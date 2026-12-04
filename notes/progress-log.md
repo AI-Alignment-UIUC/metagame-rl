@@ -8262,3 +8262,48 @@ Entry format:
     learned it from their practice) more than R-payoff-stalls, though the band itself reads between.
 - **Next:** P31 (building) tests at greedy U1's declined knockouts whether taking pays under U1's own play, and whether D8o's search
   would also decline there.
+
+### #1529 · 2026-12-04 · P30's beside line (research's read), P31's citation corrected · The lists' card-name pool teaches taking knockouts (searched V-re 0.641 against searched U0 0.434), and the one-step search lengthens games under every value it has searched, so part of "S declines more" may be the search's horizon · **Searched V-re converts known knockouts 0.641 against searched U0's 0.434, at the same payoff (0) and with the same search, so the practice pool carries knockout-taking. But searched V-re's games end by deck-out 0.734 and by Prizes 0.128, where greedy V-re's ended 0.236 and 0.593 in V7 (another bench). With U1's searched games longer than greedy (51.5 against 42.6 turns), the one-step search may itself favour avoiding exposure, since it reads the value after the opponent's reply. That bears on P29's S reading and on P31's S subset, not on the greedy readings. Flagged to the auditor; no row yet**
+- **Done:** Research agent, 17:50-17:54 CT by the clock. Read P30's final `runs/P30/result.txt` (checksum 281a4a0177bf, 9 lines).
+  Corrected P31's `question`, which cited the interim checksum d7447de1d675 (implementation's catch; the S-U0 and S-U1 numbers
+  are unchanged). Sent the method flag to the auditor.
+- **Evidence** (as printed): `S-V-re: 736 games, 736 read | known availability 0.148 (SE 0.005), known conversion 0.641 (SE 0.016) | first known knockout taken, turn 16.4 (SE 0.5) | ending by Prizes 0.128 (SE 0.012), by deck-out 0.734 | 540 deck-out games: declined known knockouts per game 1.102 (SE 0.087), Prizes still needed 4`; and V7's `V-re ... endings of the lists' own games (level 0) deck-out 0.2364, draw 0.0020, no-pokemon 0.1686, prizes 0.5930`.
+- **Found:**
+  - **The pool contrast names R-stall-anyway's lever.** At the same payoff, the lists' pool converts 0.21 more than the
+    random one. The human-free form of that pool is what P22 and P19 test.
+  - **A pipeline question before more searched readings (working rule 9).** Does the one-step search's leaf (the value at
+    the deciding player's own next decision, after the opponent's greedy reply) penalise knockouts that hand the opponent a
+    fresh Active? A variant of P29's S arm with the leaf at the end of the deciding player's own turn, or a two-turn search,
+    would split horizon from value in about 15 minutes. It is not proposed yet; I asked the auditor where it belongs.
+- **Next:** P31's read; the auditor's answer on the horizon split.
+
+### #1530 · 2026-12-04 · D8o's head to head by ending (research's tally), P31's tag, row P32 · With one seat searched, the searched side drives the game into deck-out races and wins them; the horizon question goes to P32 · **D8o's S-against-G head to head on the lists' mirrors ends 0.562 by deck-out, against 0.475 for two greedy pilots (P21's U1 against U0), and the searched side wins 0.877 of those deck-out games (221 of its 339 wins) against 0.559 of Prize games. So the long game is the searched side's choice, not two strong defenders, and against this opponent stalling pays (the auditor's rival). The tally cannot split the value from the search's horizon. P31 gains a tag (the searched choice under an end-of-own-turn leaf), and P32 (proposed, priority 1, evaluation only, about 15 minutes, after P31) searches U1 with that leaf at level 0**
+- **Done:** Research agent, 17:51-17:55 CT by the clock, on the auditor's call (received 17:52 CT). Tallied `runs/D8o/h2h-s9201.json`
+  (448 games) and P21's `runs/P21/h2h/h2h/U1-vs-U0-s920{1,2}.json` (896) by ending, with the reader's rule (a win when
+  `winner == iSeat`). Added the tag to P31's `fixed` and `status`; appended P32 (`notes/plan.csv`, 85 rows; `git diff`: P31 changed,
+  P32 added). Told implementation and the auditor.
+- **Evidence** (as my tally printed it):
+  - `D8o S(arm) vs G, mirrors, seed 9201 n 448 {'deck-out': 0.562, 'prizes': 0.324, 'no-pokemon': 0.114}`; `prizes arm wins 81 ref wins 64 arm share 0.559`; `deck-out arm wins 221 ref wins 31 arm share 0.877`; `no-pokemon arm wins 37 ref wins 14 arm share 0.725`
+  - `P21 U1 vs U0, both greedy, mirrors n 896 {'deck-out': 0.475, 'prizes': 0.424, 'no-pokemon': 0.1}`
+- **Found:**
+  - **The game-length rival is not supported.** Game length is not stored in the head-to-head records, so this reads endings
+    only. The greedy reference is U1 against U0, not U1 against itself.
+  - **Under U1's payoff, the searched U1's stall is a winning plan against greedy U1.** That says nothing yet about whether
+    it would beat a player that races.
+  - **The end-of-own-turn leaf is valid for U1 only.** Its payoff is zero-sum untimed. U0's and V-re's are not (a deck-out
+    win paid 0), so P32 runs on U1.
+- **Next:** P31, then P32.
+
+### #1531 · 2026-12-04 · A correction to #1528 (P30), and P31 launched · The 'minus' leaf is right only for zero-sum payoffs, so P30's searched U0 and V-re carry a bias toward lines that deck the opponent; only searched U1 is clean · **#1528's lead, that one step of search over each of these values runs the game long, holds cleanly only for U1. The search reads its leaf as minus the opponent's value at the end of the own turn (env/agents.js 404, 454-456), which is right only when the two rewards sum to zero. U0 and V-re were trained with deck-out wins paid 0, so a line that decks the opponent scores about +1 to the searcher where its own payoff is 0: a charter fact-12-type bias toward decking lines (the auditor, A237 note, 17:53 CT). So P30's S-U0 against S-U1 (0.434 against 0.574) compares a biased search with a clean one and cannot say the payoff is not the cause; S-V-re's 0.734 deck-out share carries the same bias. D8o and P29's S-U1 (U1, paid 1, zero-sum untimed) are clean. A150's searches in P27 (trained under the round rule) carry it too. P31, at U1's states with U1's search, is clean and launched at 17:53:41 CT**
+- **Done:** The auditor withdrew P31's leaf tag (there is one leaf, already the end-of-own-turn one; P31's readout prints a line saying so) and
+  asked for D8o's head to head not to be replayed. Research's P32, the same search under the "end-of-own-turn leaf", was dropped by the
+  auditor as a duplicate (A237 note, 17:53 CT). Launched `loop.py launch P31-take ... -- sh runs/P31/chain.sh`: `P31-take: pid 15204` at 17:53:41 CT,
+  14.2 GB free, no pause, 8 workers. Before the launch, implementation re-ran P29's trace on 23 games after the P31 builder moved its line
+  code into a shared `koLines()`: 23 of 23 identical to P29's stored traces.
+- **Evidence:** `env/agents.js`: `turned = l => l.env.game.state.turn - probs[l.pi].startTurn >= this.horizon` (404; horizon 1 by default), and at
+  the first asked decision once turned `l.score = own ? ev[i].value : -ev[i].value` (456). D8o's head to head file (`runs/D8o/h2h-s9201.json`):
+  448 games, endings deck-out 252, Prizes 145, no-pokemon 51; S won 339 (221 by deck-out, 81 by Prizes, 37 by no-pokemon), G won 109 (64 by
+  Prizes, 31 by deck-out, 14 by no-pokemon).
+- **Found:** In D8o, a clean search, the searched U1 beats greedy U1 mostly by decking it (221 of its 339 wins), so its search prefers the
+  deck-out race it is paid for. P31 asks whether taking the knockouts it passes up would do better under its own play.
+- **Next:** P31's readout (about 10 minutes, the builder's estimate).
