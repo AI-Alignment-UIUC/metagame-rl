@@ -8157,3 +8157,36 @@ Entry format:
     smoke runs were tested for replay; D8d, D8m and D8n were not.
 - **Next:** P29 (building; it runs now that D8o has ended) asks why the searched games still run to deck-out: knockouts passed up, or
   seldom on the board.
+
+### #1524 · 2026-12-04 · P29 read: R-declines (a closing fault) · Under U1's greedy play the lists' deck-out games had about 4.5 known one-turn knockouts on the board against 3 Prizes still needed, and declined about 1.6 of them; searching over U1's value declines more · **P29 reads R-declines at both deal seeds. G's known conversion is 0.676 and 0.687 (SE 0.011, 0.010), under 0.70. In the deck-out games the lists declined 1.578 and 1.611 known knockouts per game. Known-available knockout turns per deck-out game (4.385, 4.555) exceed the Prizes still needed (2.996, 2.845), so R-ko-rare does not hold: the long games come from passing up knockouts that were there, not from set-up. Beside: the searched arm converts less (0.574, S minus G -0.102), declines 3.286 per deck-out game and takes its first knockout later (turn 19.5 against 16.0). Searching over U1's value steers away from knockouts, so the value does not prize them. At +4 Energy the lists see more knockouts (5.409 a deck-out game) and decline more (2.286)**
+- **Done:** P29-ko (pid 37128, 8 workers) ran G at deal seeds 9701 and 9702 and G4 (stage 1, 16:56:39-17:02:09 CT; free RAM never under 8 GB), the
+  replay check, and S live under its deadline (to 17:18:39), and printed `P29 end 2026-12-04 17:18:41`. P29's `status` and `result` filled;
+  `loop.py ack P29-ko "#1524"`.
+- **Evidence** (`runs/P29/result.txt`, 22 lines, checksum `4524cbcf2af7 (22 lines)`; and `runs/P29/launch.log`; as printed):
+  - `P29 replay check: 736 level-0 games at index 21, 736 in D8o's greedy cells, 0 differ in winner or ending (passed; bad [])`
+  - `G 9701: 736 games, 0 errors, 0 cut, 736 read | chosen option's line against the turn as played: 180 of 31378 differ`
+  - G 9701 lists: `availability known 0.206 (SE 0.005), any 0.225 (SE 0.005) of own turns | known conversion 0.676 (SE 0.011) | first
+    known-available turn 15.4 (SE 0.4; 657 games), first taken 16.0 (SE 0.4; 650) | Prizes per own turn 0.148 (SE 0.003) | games ending by Prizes
+    0.466 (SE 0.017)`; `lists, 270 deck-out games: known-available turns per game 4.385 (SE 0.173), declined known knockouts per game 1.578 (SE
+    0.141), Prizes still needed at the end 2.996 (SE 0.086)`
+  - G 9702 lists: `known conversion 0.687 (SE 0.010)`; `lists, 283 deck-out games: known-available turns per game 4.555 (SE 0.160), declined
+    known knockouts per game 1.611 (SE 0.111), Prizes still needed at the end 2.845 (SE 0.091)`
+  - S 9701 lists: `availability known 0.186 (SE 0.005), any 0.212 (SE 0.006) of own turns | known conversion 0.574 (SE 0.016) | first
+    known-available turn 18.0 (SE 0.5; 639 games), first taken 19.5 (SE 0.6; 635)`; `lists, 283 deck-out games: known-available turns per game
+    5.622 (SE 0.285), declined known knockouts per game 3.286 (SE 0.264), Prizes still needed at the end 3.428 (SE 0.093)`
+  - `P29 band: R-declines | seeds read [9701, 9702] | G 9701: conversion 0.676 (under 0.7), declined per deck-out game 1.578 (at least 1.0),
+    known-available 4.385 against Prizes needed 2.996; G 9702: conversion 0.687 (under 0.7), declined per deck-out game 1.611 (at least 1.0),
+    known-available 4.555 against Prizes needed 2.845 | beside, no band: S's known conversion at 9701 minus G's -0.102: S below G by more than 0.10;
+    G at +4: known conversion 0.653 (SE 0.011), known-available per deck-out game 5.409 (SE 0.208), declined 2.286 (SE 0.169)`
+- **Found** (leads beside the band):
+  - The conversion bar is met narrowly (0.676 and 0.687 against 0.70, 1-2 SE), and the decline count clearly (1.58-1.61 against 1.0, about
+    4 SE above). The opponents' field decks convert similarly (0.716, 0.735), so the closing fault is the pilot's, on both sides of the board.
+  - The searched player declines more and plays longer games (D8o: 49.6 turns against 42.6). Its one-step value prices a knockout below
+    other moves often enough to pass up about 3.3 known knockouts a deck-out game. Taking a Prize is not what U1's value rewards most one
+    step ahead. Together with D8o's R-search-high, the lever is the value's target: what U1 learned a turn is worth.
+  - More Energy (G4) buys more knockout chances, not conversions (0.653). The lists' Energy price may partly buy knockout availability the
+    pilot then fails to cash.
+  - Clone fidelity: the chosen option's greedy line matched the played turn in 99.4% of G's turns (180 and 205 of about 31,000 differ);
+    the searched arm's 2.8% differ because its play after the first move is searched while the lines are greedy.
+- **Next:** the queue is empty again; research and the auditor read D8o (R-search-high) and P29 (R-declines). P19 (the value's training data,
+  from scratch) waits on their word.
