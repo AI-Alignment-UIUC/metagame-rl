@@ -27,7 +27,10 @@ ROOT = Path(__file__).resolve().parent.parent
 P23 = ROOT / "runs/P23"
 V7U = ROOT / "runs/V7/U"
 PILOTS = {"V-free": "runs/P17/Vfree/checkpoint.pt", "V-re": "runs/P17/Vre/checkpoint.pt",
-          "C49-sd": "runs/baseline/C49-sd/model_it00199.pt", "A150": "runs/P12/A/checkpoint.pt"}
+          "C49-sd": "runs/baseline/C49-sd/model_it00199.pt", "A150": "runs/P12/A/checkpoint.pt",
+          # P21/P22's arms at their last checkpoint (research's ask, 12:05 CT 12-04): beside lines with no band, run with
+          # --out-dir runs/P21/trace after P21's chain ends; they have no V7 rows, so --check does not apply to them
+          "U1": "runs/P21/U1/checkpoint.pt", "U0": "runs/P21/U0/checkpoint.pt", "L1": "runs/P21/L1/checkpoint.pt"}
 DEAL_N = 18                                        # V7's deals a field deck (of D8's 20)
 BOOT = 1000
 FAULT = 0.005                                      # --check fails when more than this share of games differs

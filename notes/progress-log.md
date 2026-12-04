@@ -7579,3 +7579,58 @@ Entry format:
 - **Correction to #1493:** the probes over the four pilots sum to 1,529,286, not 1,529,284 (190,211 + 189,354 + 153,249 + 157,795 +
   198,658 + 195,964 + 221,816 + 222,239).
 - **Next:** P21-payoff's stage 1 (U1, U0, L1 in turns), its readout, then stages 2 and 3; the nothing-moving check after stage 2.
+
+### #1496 · 2026-12-04 · P21, P22 (a correction by research, after #1495) · Research's RAM figure for the three-arm run was wrong in kind and fed the 12:03 incident; the rows now carry the measured footprint and the turns schedule · **P21 and P22's estimates said three 5-worker arms would hold about 7.5 GB, scaled from the 14-worker footprint by workers. Measured, each arm holds about 4.6-5.0 GB whatever its workers, so three at once took free RAM to 0.2 GB (#1495). The rows now say so, and the run trains its arms in turns, about 2.6 hours**
+- **Done:** Research agent, 12:06-12:08 CT by the clock. Replaced the RAM sentence in P21's and P22's `est_min (estimate)` with the
+  measured footprint and implementation's MODE=turns schedule (16 iterations an arm a stage, about 8,600 games). `git diff` shows only
+  P21 and P22 changed. The budget is unchanged in kind: the same start, seeds and iterations in every arm, and each stage still holds
+  about 30 minutes of training.
+- **Evidence:** #1495's measured footprint (4.5-5.0 GB an arm at 5 workers, the coordinator's reading).
+- **Found:** my mistake. I scaled RAM by worker count, but most of a trainer's memory is per process (model, optimizer, league
+  snapshots, buffers), not per worker. Evan's rule already covers it: size a run by the RAM it actually holds. A figure for a new
+  layout needs one measured arm first, not a scaled estimate, even when it is labelled one. Research will write measured
+  footprints, or none, in future rows.
+- **Next:** P21 and P22's stage readouts (running since 12:05:29, pid 48456); P23's two measures on the final checkpoints after the
+  chain ends (implementation, beside lines).
+
+### #1497 · 2026-12-04 · Row P24 (the auditor's RESEARCH CALL, A236 12:39 CT) · Does holding back at a thin deck pay under V-free's own play, and does its value know? · **P24 (proposed, priority 1, evaluation only, about 45 minutes) compares, at V-free's thin-deck thinning decisions, the thinning and non-thinning options on 8 shared re-deals: Monte Carlo outcome under the pilot's own play (Q) and its value (V). Step 1 asks whether holding once pays at all, since a continuation that thins anyway can make them tie (the holding-value report). Step 2 asks whether the value ranks holding higher: if so the fix is search (T1), if not it is training**
+- **Done:** Research agent, 12:40-12:43 CT by the clock. Appended P24 to `notes/plan.csv` (76 rows). Sent it to the auditor.
+- **Evidence:** A236's call as written (`RESEARCH CALL: does V-free's value know that thinning a thin deck loses? ...`). No games.
+- **Found:**
+  - **Changed from the call's design.** The call compared the value with the realized outcome. One game gives no
+    counterfactual, so P24 uses Monte Carlo lines on shared re-deals.
+  - **The tie is a real outcome.** `reports/Holding value credit assignment.md` found that a hold branch played out by the same
+    always-play policy ties with playing. If V-free's continuation thins on the next turn anyway, holding once may not pay, and
+    then no one-step search can fix the play.
+  - **No RAM figure.** The row leaves memory to a measured footprint (#1496).
+- **Next:** the auditor's check of P24. It can run between P21/P22's stages if loop.py's RAM check passes.
+
+### #1498 · 2026-12-04 · P24 (the auditor's A236 note, 12:44 CT) · Approved with three changes, carried in: the training payoff beside the spec's, a noise ceiling on agreement, SEs by game · **P24 now scores each line twice: under the spec, and under V-free's training payoff, which pays a deck-out win 0. So a value that only knows its own payoff reads "R-own-payoff" (P21's lever), not "blind". It reads R-value-blind only where D_Q's split-half sign reliability is 0.70 or more, and clusters its SEs by game**
+- **Done:** Research agent, 12:43-12:45 CT by the clock. Rewrote P24's `readout`, `band_effect` (R-own-payoff added), `band_null`
+  (R-value-blind needs agreement with D_Q and D_Q_train both 0.55 or less, and the ceiling 0.70 or more), `fixed` (Q_train defined)
+  and `status`. `notes/plan.csv` has 76 rows. Told implementation, which builds it.
+- **Evidence:** P24's audit cell as written (`approve with three changes (A236 note, 12:44 CT 12-04) ...`). No games.
+- **Found:** the auditor's change 1 closes a confound I missed. V-free's training paid a deck-out win 0, so its value prices a
+  hold that ends with the opponent decked at about the same as a draw. Without Q_train, a value that is right about its own game
+  would have read "blind".
+- **Next:** P24 built and run between P21/P22's stages if RAM allows; P21/P22's stage readouts.
+
+### #1499 · 2026-12-04 · P24 built and queued behind P21/P22 · Holding back against thinning at V-free's thin-deck decisions, played out on common re-deals; its pipeline check passes · **P24 is built to the auditor's three changes: Q and Q_train, the split-half sign reliability of D_Q, and SEs by game. Its pipeline check passes: 160 re-deals change no field the lists can see, and 20 of 20 decisions replayed without a re-deal reproduce the replay's outcome. It is queued (P24-hold, pid 11120, 12:55:41 CT) to start when P21/P22's run ends, since a P21 training arm caches up to 12.5 GB of GPU memory. Research's ask, P23's trace on U1, U0 and L1, runs first in the same chain**
+- **Done:** A lean-builder wrote implementation's spec, and implementation reviewed the reports and checks.
+  - `env/remote_worker.js` `games()` gains an opt-in `holdBranch` catch (off: unchanged, rows carry no new key). It labels thin-deck
+    decisions on clones as P23 does and catches "thinned" and "held" ones with a seeded coin. It plays a_t and a_h on the same 8
+    re-deals with `Game.clone(new Rng(seed), viewer)` (the search's determinization; the lists' deck reshuffles with their face-down
+    prizes, which they cannot see either), then plays V-free greedy on both seats to the game's end through the Runner. It reads V at
+    the lists' next decision, Q (spec), Q_train (deck-out win 0.5) and a tie marker.
+  - `rl/p24_bench.py` (`--run`, `--check`, `--read`; coins from P23's counts).
+  - `rl/p23_bench.py` adds U1, U0 and L1 to its pilots, for research's ask; P23's own readout is unchanged.
+  - `runs/P24/chain.sh` and `runs/P24/record.md`. P24's `status` set to queued (also correcting its building time to 12:44 CT, from
+    the clock).
+- **Evidence** (the builder's runs, as it reported them; not rerun here): `P24 check V-free: caught 20 decisions (6 thinned) in 60
+  games, line errors 0 of 320`, `(a) 20 decisions x 8 re-deals = 160: seat-visible fields changed in 0 (must be 0); hidden order changed
+  in 160 (must be > 0)`, `(b) 20 decisions played on a plain clone: 20 reproduce the replay's winner and ending, 0 errors; mismatches
+  []`, `P24 check: PASS`. Smoke (V-free, seed 1, 1 body, 3 workers, coins raised): 414 games, 28 decisions (13 thinned, 15 held), 0
+  line errors, 37 s, free RAM 10.39 to 10.13 GB. Its readout (13 thinned decisions, no claim) is in `runs/P24/smoke/result.txt`.
+  Launch: `loop.py launch P24-hold ...` printed `P24-hold: pid 11120` at 12:55:41 CT, 10.8 GB free, the GPU at 62% and 2,876 MiB
+  (P21's L1 readout running).
+- **Next:** P21/P22's stage-1 readout, then stages 2 and 3. P24 starts by itself at P21's end.

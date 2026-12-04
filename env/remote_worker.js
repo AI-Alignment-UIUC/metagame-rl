@@ -421,6 +421,149 @@ async function collect(cmd) {
            ...(probes ? { probes } : {}), ...(pc.leafStats() ? { probeLeaf: pc.leafStats() } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}) };
 }
 
+// P24 (plan row P24, rl/p24_bench.py; cmd.holdBranch = { pThin, pHold, dets, seed, [max], [check] }, off: nothing runs; evaluation
+// only, deck counts only): at the job seat's main-phase decisions with a deck of 7 cards or fewer and both a thinning option
+// (one after which its own deck is smaller, labelled as P23 does) and a non-thinning one legal, a copy of the game is caught
+// (a coin seeded by the game and step keeps pThin of the thinned decisions, where the pilot's choice thins, and pHold of the held
+// ones). play() then plays a_t (the pilot's best thinning option) and a_h (its best other option) on `dets` common re-deals each
+// (the clone with the seat as viewer, one seed per decision and re-deal), greedy on both seats to the end of the game, and reads
+// per line Q (win 1, loss 0, draw or cut 0.5), Q_train (a deck-out win 0.5), the pilot's value at the seat's next asked
+// decision ((v + 1) / 2, the final Q_train if the game ends first) and, on the a_h line, tie: whether the seat's first
+// qualifying main-phase decision of its next turn thins. check = n: the first n caught decisions are also tested (see play()).
+const deckCount = (g, seat) => g.state.players.find(p => p.id === seat).deck.cards.length;
+
+// Each legal option of g's decision played on a clone (the seat's prompts answered 0 within the turn): { thin, keep, errors },
+// the option keys after which the seat's deck is smaller, and the others.
+function thinLabels(g, seat, deck, turn) {
+  const thin = new Set(), keep = new Set();
+  let errors = 0;
+  for (const o of g.decision().options) {
+    try {
+      const g2 = g.clone(), i2 = g2.decision().options.findIndex(x => x.key === o.key);
+      g2.step(i2);
+      for (let n = 0; n < 50 && !g2.done; n++) {
+        const d2 = g2.decision();
+        if (!d2 || !d2.prompt || d2.playerId !== seat || g2.state.turn !== turn) break;
+        g2.step(0);
+      }
+      (deckCount(g2, seat) < deck ? thin : keep).add(o.key);
+    } catch (e) { errors++; }
+  }
+  return { thin, keep, errors };
+}
+
+// What the seat can see of g (zone sizes, its own hand, boards, discards, prize counts) and, apart, the hidden order (its own
+// deck and prizes, the other seat's hand, deck and prizes), both as strings, for the re-deal check.
+function seenAndHidden(g, seat) {
+  const nm = z => z.cards.map(c => c.fullName);
+  const seen = [], hidden = [];
+  for (const p of g.state.players) {
+    seen.push([p.id, p.deck.cards.length, p.hand.cards.length, p.prizes.map(z => z.cards.length), nm(p.discard),
+      [p.active, ...p.bench].map(s => [nm(s.pokemons), nm(s.energies), nm(s.trainers)]), p.id === seat ? nm(p.hand) : null]);
+    hidden.push(nm(p.deck), p.prizes.flatMap(nm), p.id === seat ? [] : nm(p.hand));
+  }
+  return { seen: JSON.stringify(seen), hidden: JSON.stringify(hidden) };
+}
+
+function holdCatch(cmd, bySeed) {
+  const hb = cmd.holdBranch, caught = [], eligible = { thinned: 0, held: 0 };
+  const redeal = (c, r) => (hb.seed ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b) ^ Math.imul(r + 1, 0xc2b2ae35)) >>> 0;
+  const onDecision = (s, answer) => {
+    const g = s.env.game, seat = bySeed.get(s.job.seed).iSeat;
+    if (s.t.playerId !== seat || g.decision().prompt || s.t.legal.length < 2 || !answer.top) return;
+    const deck = deckCount(g, seat), turn = g.state.turn;
+    if (deck > 7) return;
+    const { thin, keep } = thinLabels(g, seat, deck, turn);
+    if (!thin.size || !keep.size) return;
+    const opts = s.env.current.options, chosen = opts[answer.action].key, kind = thin.has(chosen) ? 'thinned' : 'held';
+    eligible[kind]++;
+    const coin = new Rng((hb.seed ^ 0x2545f491 ^ Math.imul(s.job.seed, 0x9e3779b1) ^ Math.imul(g.steps + 1, 0x85ebca6b)) >>> 0).float();
+    if (coin >= (kind === 'thinned' ? hb.pThin : hb.pHold) || (hb.max && caught.length >= hb.max)) return;
+    const rank = answer.top.filter(a => a >= 0).map(a => opts[a].key);
+    const aT = rank.find(k => thin.has(k)), aH = rank.find(k => keep.has(k));
+    if (aT === undefined || aH === undefined) return;
+    caught.push({ seed: s.job.seed, seat, turn, step: g.steps, kind, deck, chosen, aT, aH, game: g.clone(), decklists: s.env.decklists });
+  };
+  // Plays lines [{ c (a caught decision), key, seed (the re-deal's, null: none), tie }] in one batched Runner run; one row per line.
+  const run = async (lines, agents, name, enc) => {
+    const rows = lines.map(() => ({}));
+    let q = 0;
+    const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: 1 });
+    const onDec = (s, answer) => {
+      const L = lines[s.job.tag], g = s.env.game, row = rows[s.job.tag];
+      if (s.t.playerId !== L.c.seat) return;
+      if (row.v === undefined) row.v = (answer.value + 1) / 2;                 // the seat's first asked decision after the option
+      if (L.tie && row.tie === undefined && !g.decision().prompt && g.state.turn > L.c.turn) {
+        if (row.tieTurn === undefined) row.tieTurn = g.state.turn;             // the seat's next turn with a main-phase decision
+        if (g.state.turn === row.tieTurn && s.t.legal.length >= 2 && deckCount(g, L.c.seat) <= 7) {
+          const { thin, keep } = thinLabels(g, L.c.seat, deckCount(g, L.c.seat), g.state.turn);
+          if (thin.size && keep.size) row.tie = thin.has(s.env.current.options[answer.action].key) ? 1 : 0;
+        }
+      }
+    };
+    const out = await runner.run(() => {
+      if (q >= lines.length) return null;
+      const i = q++, L = lines[i];
+      return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, first: L.key,
+               fromGame: () => L.seed === null ? L.c.game.clone() : L.c.game.clone(new Rng(L.seed), L.c.seat) };
+    }, agents, { onDecision: onDec });
+    for (const r of out.results) {
+      const L = lines[r.tag], row = rows[r.tag], w = r.winner, me = L.c.seat;
+      row.w = w; row.ending = r.ending; row.error = r.error || null;
+      row.q = w === me ? 1 : w === 1 || w === 2 ? 0 : 0.5;
+      row.qt = w === me ? (r.ending === 'deck-out' ? 0.5 : 1) : w === 1 || w === 2 ? 0 : 0.5;
+      if (row.v === undefined) row.v = row.qt;                                 // the game ended before the seat was asked
+    }
+    return rows;
+  };
+  // Returns { eligible, caught, rows: [{ seed, seat, turn, kind, deck, aT, aH, q: {t, h}, qt, v (8 values each, null where a line
+  // errored or the option was not on offer in a re-deal), tie (the a_h lines'), errors }], seconds, [check] }. With hb.check the
+  // first hb.check caught decisions also give: (a) per re-deal, whether the seat's seen fields differ from the true state's
+  // (they must not) and whether the hidden order does (it should); (b) the chosen option played on a plain clone through the
+  // Runner against the actual game's winner and ending (finals: seed -> { winner, ending }).
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now();
+    const lines = [];
+    caught.forEach((c, ci) => { for (const o of ['t', 'h']) for (let r = 0; r < hb.dets; r++) lines.push({ c, ci, o, r, key: o === 't' ? c.aT : c.aH, seed: redeal(c, r), tie: o === 'h' }); });
+    const res = lines.length ? await run(lines, agents, name, enc) : [];
+    const rows = caught.map((c, ci) => {
+      const m = { seed: c.seed, seat: c.seat, turn: c.turn, kind: c.kind, deck: c.deck, aT: c.aT, aH: c.aH, q: { t: [], h: [] }, qt: { t: [], h: [] },
+                  v: { t: [], h: [] }, tie: [], errors: 0 };
+      lines.forEach((L, li) => {
+        if (L.ci !== ci) return;
+        const x = res[li], bad = !!x.error;
+        m.errors += bad;
+        m.q[L.o][L.r] = bad ? null : x.q; m.qt[L.o][L.r] = bad ? null : x.qt; m.v[L.o][L.r] = bad ? null : +x.v.toFixed(5);
+        if (L.o === 'h') m.tie[L.r] = bad || x.tie === undefined ? null : x.tie;
+      });
+      return m;
+    });
+    let check;
+    if (hb.check) {
+      const cs = caught.slice(0, hb.check), a = { n: cs.length, redeals: 0, seenDiff: 0, hiddenChanged: 0 };
+      for (const c of cs) {
+        const base = seenAndHidden(c.game, c.seat);
+        for (let r = 0; r < hb.dets; r++) {
+          const d = seenAndHidden(c.game.clone(new Rng(redeal(c, r)), c.seat), c.seat);
+          a.redeals++; a.seenDiff += d.seen !== base.seen; a.hiddenChanged += d.hidden !== base.hidden;
+        }
+      }
+      const ls = cs.map(c => ({ c, key: c.chosen, seed: null, tie: false }));
+      const rs = ls.length ? await run(ls, agents, name, enc) : [];
+      const b = { n: cs.length, match: 0, errors: 0, bad: [] };
+      rs.forEach((x, i) => {
+        const f = finals.get(cs[i].seed);
+        b.errors += !!x.error;
+        if (!x.error && f && x.w === f.winner && x.ending === f.ending) b.match++;
+        else b.bad.push({ seed: cs[i].seed, step: cs[i].step, line: [x.w, x.ending, x.error], actual: f ? [f.winner, f.ending] : null });
+      });
+      check = { a, b };
+    }
+    return { eligible, caught: caught.length, rows, seconds: (Date.now() - t0) / 1000, ...(check ? { check } : {}) };
+  };
+  return { onDecision, play };
+}
+
 // Plays the listed games and reports each one's result (rl/gpu_matrix.py, rl/metagame.py). Deck i is
 // piloted by model slot cmd.slots[i], or by slot 0 in both seats. With cmd.out, both seats' decisions
 // are recorded and written there.
@@ -435,7 +578,7 @@ async function games(cmd) {
   const pilot = (i, rec) => {
     const slot = cmd.slots ? cmd.slots[i] : 0;
     const name = (rec ? 'r' : 'o') + slot;
-    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog ? 64 : null);   // policyLog: below
+    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog || cmd.holdBranch ? 64 : null);   // policyLog, holdBranch: below
     return name;
   };
   // C138: cmd.loopSearch = { k, dets, maxSteps, seed }; a job with lsearch: true has both seats played by LoopSearchAgent, as
@@ -675,8 +818,11 @@ async function games(cmd) {
     return { reach7: T.reach7, thinPlays: T.thinPlays, thin7: T.thin7, restraint: T.restraint, turns7: [ts.length, ts.filter(v => !v[1]).length],
              probes: T.probes, probeErrors: T.probeErrors };
   };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT });
+  const hold = cmd.holdBranch ? holdCatch(cmd, bySeed) : null;      // P24: chained like the hooks above
+  const onDecH = !hold ? onDecT : (s, answer, k) => { if (onDecT) onDecT(s, answer, k); hold.onDecision(s, answer); };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH });
+  const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
   const row = (r, extra) => {
@@ -708,7 +854,7 @@ async function games(cmd) {
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
-           ...(probes ? { probes } : {}) };
+           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}) };
 }
 
 // Ground-truth action values for the credit diagnostic (notes/scripts/credit_diag.py, log #75); evaluation only.
