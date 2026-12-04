@@ -168,6 +168,35 @@ class Session:
         return out
 
 
+def card_texts() -> dict:
+    """Each card's printed text as the engine implements it (notes/data/cards/pool.json, generated from the engine), keyed
+    by fullName: Pokemon get stage, type, HP, Powers, attacks (cost letters, damage, text), Weakness, Resistance and
+    Retreat; Trainers and Energy get their rules text."""
+    pool = json.loads((Path(__file__).resolve().parent.parent / "notes/data/cards/pool.json").read_text(encoding="utf-8"))
+    letters = "CGFPWLMDRNY"                                          # pool["types"] order: COLORLESS, GRASS, ...
+    names = [t.capitalize() for t in pool["types"]]
+    cost = lambda v: "".join(letters[i] * n for i, n in enumerate(v)) or "0"
+    kinds = lambda v: ", ".join(names[i] for i, n in enumerate(v) if n) or "none"
+    out = {}
+    for c in pool["cards"]:
+        if c["superType"] == 1:                                      # Pokemon
+            out[c["fullName"]] = {
+                "kind": "pokemon", "hp": c["hp"], "type": kinds(c["types"]), "evolvesFrom": c["evolvesFrom"],
+                "powers": [{"name": p["name"], "text": p["text"]} for p in c["powers"]],
+                "attacks": [{"name": a["name"], "cost": cost(a["cost"]), "damage": a.get("damageText") or "", "text": a["text"]}
+                            for a in c["attacks"]],
+                "weakness": kinds(c["weakness"]), "resistance": kinds(c["resistance"]), "retreat": c["retreat"]}
+        else:                                                        # Trainer (2) or Energy (3): text after "Name. Kind. "
+            d = c["description"]
+            d = d[len(c["name"]) + 2:] if d.startswith(c["name"] + ". ") else d      # names may hold ". " (Mr. Fuji)
+            out[c["fullName"]] = {"kind": "trainer" if c["superType"] == 2 else "energy",
+                                  "text": d.split(". ", 1)[1] if ". " in d else d}
+    return out
+
+
+CARDS = card_texts()
+
+
 def make_handler(sess: Session, page: Path):
     class H(BaseHTTPRequestHandler):
         def _send(self, code, body, ctype="application/json"):
@@ -196,6 +225,8 @@ def make_handler(sess: Session, page: Path):
                 self._run(lambda: {"decks": sess.decks()})
             elif path == "/state":
                 self._run(sess.state)
+            elif path == "/cards":
+                self._send(200, CARDS)
             else:
                 self._send(404, {"error": "not found"})
 
