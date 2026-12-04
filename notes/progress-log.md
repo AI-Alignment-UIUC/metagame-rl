@@ -7311,3 +7311,22 @@ Entry format:
       for the auditor's call.
 - **Next:** the auditor's check of V7. Then V7 decides P19 (rewrite with deck-out wins paid as wins, or drop) and whether
   P20's A1 question returns on the untimed game.
+
+### #1485 · 2026-12-04 · Evan's request row 142: play against the bot in the browser · Built and committed by the coordinator; the server runs for him on 127.0.0.1:8765 · **The coordinator built a local page where Evan picks one of the 24 lists and plays A150 (greedy, CPU), committed as f1bb965 (4 new files, no existing file changed); its checks passed: one full game over HTTP without error, and the page's bot path matched remote_worker.js's "games" in 8 of 8 games. The server holds about 0.6 GB of RAM while it runs**
+- **Done** (by the coordinator, through a builder subagent; logged by implementation at the coordinator's ask): Evan's "Can you also
+  create a version of the game simulator that I can visually play against the bot? ..." (requests row 142). `f1bb965 Play against the
+  bot in the browser: rl/play_vs_bot.py (127.0.0.1:8765), env/tools/play_worker.js, page and checks`, committed 10:50:25 CT
+  (`git log`), 794 lines in `env/tools/play_worker.js`, `rl/play_vs_bot.py`, `rl/play_vs_bot.html` and `rl/play_vs_bot_check.py`.
+  Started with `.venv/Scripts/python.exe -m rl.play_vs_bot`. The bot is A150 (`runs/P12/A/checkpoint.pt`), greedy on the CPU, with a
+  random pool deck unless Evan sets one: level D has no working drafter, so the bot's deck is not a learned choice. Cards are shown as
+  text (no scans on disk). Toggles show the bot's hand and its top 3 moves with probabilities and value. It is evaluation and
+  testing only and feeds nothing into training.
+- **Evidence** (the coordinator's checks, as it reported them; not rerun here): `rl.play_vs_bot_check http` played a full game (winner
+  2, ending no-pokemon, turns 12, steps 31, error None; the bot 6.7 ms a decision on average, 48.4 ms at most); `rl.play_vs_bot_check
+  bot` printed `(b) 8/8 games identical (winner, steps, turns)` against `remote_worker.js` "games" with A150 on the CPU. Read here:
+  the server process (pid 41872) started 10:50:26 CT and listens on 127.0.0.1:8765, holding 565 MB with its node worker (pid 4636)
+  at 55 MB; free RAM 12.9 GB at 10:50 CT with no run of ours going.
+- **Found:** Row 142 and the coordinator's message give the checks and the start as about 11:00-11:05 CT. By the clock (git, the
+  process start) the commit and the server came at 10:50:25-26. The server's 0.6 GB counts against the free-RAM checks (V7 starts
+  at 11 GB free under D8c's chain) while it runs.
+- **Next:** Evan plays when he likes. V7 waits for the auditor's verdict.
