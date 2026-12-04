@@ -7735,3 +7735,20 @@ Entry format:
   A150 played Computer Search at 621 of 19,945 decisions where it was legal, PlusPower 743 of 20,297, Item Finder 24 of 20,615 and
   Scoop Up 0 of 16,608. This is behaviour, not plumbing, and is P26-P28's question.
 - **Next:** build P26 (the identity swap, forward passes) now, then P27 and P28. They run when P21/P22's run ends (GPU), then P24.
+
+### #1505 · 2026-12-04 · P21/P22 stage 2 (interim, no band) · The count differences flip sign from stage 1 inside 2 SE; the lists' bench deck-out gap between U1 and U0 holds at -0.10 · **Stage 2 read at 14:01:07 CT, interim (the bands read after stage 3). U1 minus U0 is +0.79 (SE 0.48), against -0.33 at stage 1. L1 minus U1 is +0.14 (SE 0.43), against -0.59. The control U0 itself moved -1.01 (SE 0.51) from V-free's V7 count in 17,755 games, so single readouts swing by about a card here, as V-re's and V-free's did. The one stable difference: the lists' level-0 bench deck-out share is lower under U1 than U0 at both stages, 0.4781 against 0.5765 and 0.4377 against 0.5376 (SE 0.006 each)**
+- **Evidence** (`runs/P21/result.txt` at stage 2, as printed, checksum `d109f2b9d96a (32 lines)`):
+  - `stage 2 U1: E untimed +6.09 (95% +5.59 to +6.69; 3 of 8 lists at the +8 edge)`, `stage 2 U0: E untimed +5.31 (95% +4.96 to +6.79; 5 of 8
+    lists at the +8 edge)`, `stage 2 L1: E untimed +6.23 (95% +5.45 to +6.77; 2 of 8 lists at the +8 edge)`
+  - `stage 2 P21: U1 minus U0 +0.79 (SE 0.48; 6624 deals, paired by deal) | the lists' bench deck-out U1 0.4377 against U0 0.5376`
+  - `stage 2 P22: L1 minus U1 +0.14 (SE 0.43; 6624 deals, paired by deal) | the lists' bench deck-out L1 0.4642 against U1 0.4377`
+  - `stage 2 U1: through iteration 329 (17,954 training games since V-free; deck-out 0.0449, prizes 0.1275, no-pokemon 0.8257, cut 0.0019, errors
+    0.0000, entropy 0.957) | ...`; `stage 2 U0: through iteration 329 (17,755 training games since V-free; deck-out 0.0492, ...)`; `stage 2 L1:
+    through iteration 329 (14,796 training games since V-free; deck-out 0.0929, ...)`
+  - `stage 2 U1 minus V-free at 474,000 (V7's cells) -0.22 (SE 0.42)`, `stage 2 U0 ... -1.01 (SE 0.51)`, `stage 2 L1 ... -0.08 (SE 0.48)`
+- **Found** (no claim): E's paired differences reverse between stages at about 1-1.5 SE each way, so any stage-3 band will need its
+  second seed set before it counts. The bench deck-out gap U1 - U0 is -0.0984 and -0.0999 at the two stages, each about 16 times its
+  SE, though the training games' own deck-out shares stay alike (0.0449 against 0.0492). U0 has 5 of 8 lists at the +8 edge, so its
+  E is a lower bound and its interval wide.
+- **Next:** the after-stage-2 check: |U1 - U0| 0.79 is over 0.3, so stage 3 runs. Then the bands, the heads to head and the
+  thin-deck trace.
