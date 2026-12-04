@@ -36,6 +36,7 @@ const { TokenEncoder, PRIZE_GLOB } = require('./tokens.js');
 const { Runner, packRollout } = require('./runner.js');
 const { archivedDecks } = require('./decks.js');
 const { SimpleBotAgent, PolicySearchAgent } = require('./agents.js');
+const { trainerCheck } = require('./trainer_check.js');
 const { Rng } = require('./rng.js');
 const F = require('./framing.js');
 
@@ -410,7 +411,9 @@ async function collect(cmd) {
   const onDecision2 = !tr ? onDecision1 : (s, answer, k) => { if (onDecision1) onDecision1(s, answer, k); tr.onDecision(s, answer, k); };
   const ko = cmd.koMath ? koCatch(cmd) : null;      // C110
   const onDecision = !ko ? onDecision2 : (s, answer, k) => { if (onDecision2) onDecision2(s, answer, k); ko.onDecision(s, answer, k); };
-  const out = await runner.run(nextJob, agents, { record: new Set(['learner']), onDecision });
+  const tc = cmd.trainerCheck ? trainerCheck(cmd, tokens) : null;      // P25 (env/trainer_check.js)
+  const onDecisionT = !tc ? onDecision : (s, answer, k) => { if (onDecision) onDecision(s, answer, k); tc.onDecision(s, answer, k); };
+  const out = await runner.run(nextJob, agents, { record: new Set(['learner']), onDecision: onDecisionT });
   const probes = await pc.search();
   const ppBranch = pp ? await pp.search() : null;
   const trBranch = tr ? await tr.search() : null;
@@ -418,7 +421,7 @@ async function collect(cmd) {
   const results = out.results.map(r => ({ id: r.id, winner: r.winner, ending: r.ending, seats: r.seats, decks: r.decks, steps: r.steps, error: r.error,
                                           ...(cmd.roundTurns ? { turns: r.turns, roundT: r.roundT } : {}) }));
   return { ok: true, out: cmd.out, transitions: out.rec.action.length, games: out.stats.games, seconds: (Date.now() - t0) / 1000, results,
-           ...(probes ? { probes } : {}), ...(pc.leafStats() ? { probeLeaf: pc.leafStats() } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}) };
+           ...(probes ? { probes } : {}), ...(pc.leafStats() ? { probeLeaf: pc.leafStats() } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}), ...(tc ? { trainerCheck: tc.result() } : {}) };
 }
 
 // P24 (plan row P24, rl/p24_bench.py; cmd.holdBranch = { pThin, pHold, dets, seed, [max], [check] }, off: nothing runs; evaluation
@@ -819,7 +822,9 @@ async function games(cmd) {
              probes: T.probes, probeErrors: T.probeErrors };
   };
   const hold = cmd.holdBranch ? holdCatch(cmd, bySeed) : null;      // P24: chained like the hooks above
-  const onDecH = !hold ? onDecT : (s, answer, k) => { if (onDecT) onDecT(s, answer, k); hold.onDecision(s, answer); };
+  const onDecH0 = !hold ? onDecT : (s, answer, k) => { if (onDecT) onDecT(s, answer, k); hold.onDecision(s, answer); };
+  const tc = cmd.trainerCheck ? trainerCheck(cmd, tokens) : null;      // P25 (env/trainer_check.js): chained like the hooks above
+  const onDecH = !tc ? onDecH0 : (s, answer, k) => { if (onDecH0) onDecH0(s, answer, k); tc.onDecision(s, answer, k); };
   if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH }), searchRun()]);
   else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecH });
   const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
@@ -854,7 +859,7 @@ async function games(cmd) {
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
-           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}) };
+           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}) };
 }
 
 // Ground-truth action values for the credit diagnostic (notes/scripts/credit_diag.py, log #75); evaluation only.

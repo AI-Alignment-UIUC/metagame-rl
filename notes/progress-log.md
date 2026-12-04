@@ -7695,3 +7695,43 @@ Entry format:
   P21 training arm caches up to 12.5 GB (#1499), so they run when P21-payoff ends; their builds wait for the auditor's verdicts.
 - **Next:** the auditor's verdicts on P25-P28, then their builds, then their runs in research's order (P25, P26, P27, P28) after P21's
   end, then P24.
+
+### #1503 · 2026-12-04 · P25-P28 (the auditor's A236 note, 13:27 CT) · All four approved; the changes to P26, P27 and P28 carried in · **P25 is approved as written and runs first. P26 now bands on the within-state spread of the swapped card's log-prob (blind under 0.25 nat, reads over 1.0), since a variance share over states would read blind by construction. P27 cites P7b/P7d, reuses P7d's leaf code, and keeps V-free beside for the auditor's fourth cause: A150 trained on the clocked game, where a Trainer that pays late was worth little. P28 picks its best choices on re-deals disjoint from its evaluation re-deals**
+- **Done:** Research agent, 13:27-13:29 CT by the clock. Edited P26's `readout`, `band_effect`, `band_null` and `status`; P27's
+  `fixed`, `readout`, `prior_attempts` and `status`; P28's `arms`, `stop_rule` and `status`. `notes/plan.csv` has 80 rows. Told
+  implementation.
+- **Evidence:** the four audit cells as written (`approve (A236 note, 13:27 CT 12-04) ...`; three `approve with one change ...`).
+  No games.
+- **Found:** two of my thresholds read the wrong quantity, and one design let selection and evaluation share deals.
+  - P26's variance share would have read "blind" whatever the network did.
+  - P28's value-best picks would have been scored on the deals they were picked on.
+  The auditor's fourth cause, the clocked training game, is a real alternative to Evan's three. V-free is its cheap control.
+- **Next:** P25, then P26-P28, as RAM allows beside P21/P22.
+
+### #1504 · 2026-12-04 · P25 read (Evan's request row 144): R-impl-clean · The Trainer plumbing is right from the engine's options to the training loss · **P25 reads R-impl-clean. 0 failures over 96,588 Trainer-legal decisions (candidates), 19,347 prompts opened by a Trainer and 38,488 zone readings after a Trainer play, at both deal seeds. In one collected iteration of A150's recipe, picks inside a Trainer are 13.24% of recorded decisions, exactly their share of the asked decisions, and every one has a finite log-prob and advantage, sampled 1, and policy weight. The card table matches the engine. So implementation is ruled out; why A150 holds its Trainers is representation or value (P26-P28)**
+- **Done:** A lean-builder wrote implementation's spec and implementation reviewed its report: `env/trainer_check.js` (new), an opt-in
+  `trainerCheck` chained in `env/remote_worker.js` `games()` and `collect()`, and `rl/p25_bench.py` (new). With the flag off, a 6-game run
+  gave identical rows. A negative control (tampered observations) was flagged by the hook. Run by the builder on the CPU (4 workers,
+  no GPU, beside P21's training arm), not through `loop.py launch`; the lowest free RAM it measured was 8.21 GB. One body a deal seed
+  (414 games each) gave about 48,000 Trainer-legal decisions a seed against the row's 2,000. P25's `status` and `result` filled.
+- **Evidence** (`runs/P25/result.txt`, as printed):
+  - `s1: 1 bodies, 414 games (0 errors), 209 s, 64316 asked decisions, 9807 Trainer plays chosen`; `(a) candidates, Trainer-legal
+    decisions: 48108 decisions checked, 0 failures (0.0000%)`; `(b) prompts opened by a Trainer: 9634 decisions checked, 0 failures
+    (0.0000%)`; `(z) zone tokens after a Trainer play: 19214 decisions checked, 0 failures (0.0000%)`
+  - `s2: 1 bodies, 414 games (0 errors), 214 s, 65074 asked decisions, 9782 Trainer plays chosen`; `(a) ... 48480 decisions checked, 0
+    failures (0.0000%)`; `(b) ... 9713 decisions checked, 0 failures (0.0000%)`; `(z) ... 19274 decisions checked, 0 failures (0.0000%)`
+  - `(c) one collect iteration (it 466, 4 workers, CPU, no optimizer step): 35313 recorded decisions in 575 games (0 errors), 130.2 s; the
+    hook saw 35313 asked decisions`
+  - `picks inside a Trainer: 4675 recorded (13.2388%) vs 4675 of 35313 asked (13.2388%); finite log-prob 4675, finite advantage 4675,
+    sampled 1 4675, policy-weighted 4675, advantage non-zero 4675 of 4675`
+  - `Trainer plays: 4559 recorded (12.9103%) vs 4559 of 35313 asked (12.9103%); finite log-prob 4559, finite advantage 4559, sampled 1
+    4559, policy-weighted 4559`
+  - `(d) card table: 277 cards in pool.json, 277 in a fresh engine table, table == fresh False, differing cards ['Omanyte FO']`; Computer
+    Search BS, PlusPower BS and Item Finder BS `"same_row": true`, the page's text inside the description, cached embedding cosine 1.0
+  - `P25 band: R-impl-clean`, `checksum 3ce54266b207 (26 lines)`
+- **Found:** The one table difference, Omanyte FO's `inPlay` flag, is not a Trainer and not counted. Of the cards listed in Trainer
+  prompts, 29% (6,552 of 22,329 at seed 1) cannot be picked (filtered or blocked); these are recorded as information. Single-option
+  prompts are auto-played and never reach the policy, as designed. The play itself, from the builder's count at seed 1 (one body):
+  A150 played Computer Search at 621 of 19,945 decisions where it was legal, PlusPower 743 of 20,297, Item Finder 24 of 20,615 and
+  Scoop Up 0 of 16,608. This is behaviour, not plumbing, and is P26-P28's question.
+- **Next:** build P26 (the identity swap, forward passes) now, then P27 and P28. They run when P21/P22's run ends (GPU), then P24.
