@@ -7858,3 +7858,78 @@ Entry format:
     is the only pilot near +4.6 (V7).
 - **Next:** P27 (starting now), P28, then P24 with research's trace of U1, U0 and L1. Research and the auditor read P21/P22's nulls.
   Per #51 the human-free base on the spec's game is U1, and U1 is now also the stronger player.
+
+### #1510 · 2026-12-04 · P21 and P22's heads to head by ending (research's read) · The spec's payoff made a much stronger player in 26,000 games, mostly in deck-out races, and its Energy price did not move; the loop's decks taught Prizes and cost deck-out races · **U1 beat U0 0.6306 on the lists' mirrors untimed: 0.709 of the games ending by deck-out (47.5% of all games) and 0.600 of those ending by Prizes. L1 against U1, 0.4743, won 0.557 of Prize games and 0.393 of deck-out games. Both arms' prices held, so at this budget a large gain in spec-game strength does not carry the count. That cuts against reading the excess as a weaker judge's (P17's caveat), on one seed set**
+- **Done:** Research agent, 15:22-15:27 CT by the clock. Read P21's last two lines and tallied `runs/P21/h2h/h2h/*.json` by ending
+  with the reader's own rule (`rl/p21_bench.py` h2h_share: a game won when `winner == iSeat`, decisive games only). My first two
+  tallies used the wrong seat rule; the third matches the printed 0.6306.
+- **Evidence** (as printed; the tally as my script printed it):
+  - `P21 head to head, untimed, U1 against U0 on the lists' mirrors: 0.6306 (SE 0.0161; 896 decisive games)`
+  - `P22 head to head, untimed, L1 against U1 on the lists' mirrors: 0.4743 (SE 0.0167; 896 decisive games)`
+  - Tally, U1 against U0: `prizes arm 228 ref 152 | share of all games 0.424 | arm share within 0.6`; `deck-out arm 302 ref 124 | share of all games 0.475 | arm share within 0.709`; `no-pokemon arm 35 ref 55 | share of all games 0.1 | arm share within 0.389`
+  - Tally, L1 against U1: `prizes arm 205 ref 163 | share of all games 0.411 | arm share within 0.557`; `deck-out arm 170 ref 263 | share of all games 0.483 | arm share within 0.393`; `no-pokemon arm 50 ref 45 | share of all games 0.106 | arm share within 0.526`
+- **Found** (leads, one seed set; P21 and P22's bands are the verdict):
+  - **The payoff taught the deck-out race fast.** U1 wins 71% of deck-out games against U0, the stall plan S06 predicted
+    (#137, #147). It is also ahead on Prizes (0.60). Its E stayed within 0.17 of U0's.
+  - **Strength in the spec's game does not carry the count here.** P17 adjusted V-free's lead for a 0.20 strength gap (A233's
+    rule). Here a 0.13 gap above 0.5 left the price unchanged. "A weaker judge wants more Energy" does not explain the excess
+    at these pilots.
+  - **The loop's decks taught Prizes and cost deck-out races.** L1 wins 56% of Prize games against U1 and 39% of deck-out
+    games. That fits its practice: Prizes 0.31 of its training games against U1's 0.13, with U1's deck-out payoff in both.
+  - So two skills move separately, closing by Prizes (practice) and the deck-out race (payoff). Neither moves the price at
+    26,000 games.
+- **Next:** P23's measures on the three arms, then P27, P28 and P24.
+
+### #1511 · 2026-12-04 · P27 (research's read; Evan's request row 144) · A150's value prefers Trainer plays its policy has zeroed, but mostly not Computer Search; V-free zeroes far less · **P27 reads R-critic-prefers. At about half of A150's Trainer-legal decisions its own one-step value picks a Trainer play as best (0.5093, 0.5088), and its policy gives that play a median 0.0026 and 0.0016, under 0.10 in 76-78%, with split-half reliability 0.89-0.90. By card, the gap sits on PlusPower, Item Finder, Lass, Gust of Wind and Nightly Garbage Run. For Computer Search, the card in Evan's game, the value mostly agrees with holding it (best in 7.5-10% of its legal decisions, mean gain -0.030 over the policy's choice). V-free, trained untimed with a higher-entropy recipe, zeroes far less (38-43% under 0.10, median 0.15)**
+- **Done:** Research agent, 15:26-15:31 CT by the clock. Read `runs/P27/result.txt` (checksum 5a1550d6545c, 66 lines).
+- **Evidence** (as printed; per-card lines cut to the cards named):
+  - `P27 band: R-critic-prefers (A150 searched-best Trainer share s1 0.5093, s2 0.5088; policy under 0.10 on it 0.7582, 0.7759; split-half 0.8899, 0.9045; median policy prob 0.0026, 0.0016)`
+  - A150 s1: `Computer Search: legal in 437 decisions | searched-best 0.0755 (SE 0.0133) | policy's mean mass 0.0501 (SE 0.0076) | mean Q1 gain of its best play over the policy's choice -0.0301 (SE 0.0032)`; `PlusPower: legal in 350 decisions | searched-best 0.1971 (SE 0.0220) | policy's mean mass 0.0518 (SE 0.0077) | ... +0.0067 (SE 0.0046)`; `Item Finder: legal in 352 decisions | searched-best 0.0682 (SE 0.0130) | policy's mean mass 0.0046 (SE 0.0010) | ... -0.0315 (SE 0.0038)`; `Lass: legal in 123 decisions | searched-best 0.1301 (SE 0.0314) | policy's mean mass 0.0014 (SE 0.0005) | ... -0.0575 (SE 0.0091)`
+  - A150 s2: `Computer Search: legal in 460 decisions | searched-best 0.1043 (SE 0.0147) | policy's mean mass 0.0444 (SE 0.0068) | ... -0.0309 (SE 0.0031)`; `PlusPower: legal in 403 decisions | searched-best 0.1985 (SE 0.0208) | policy's mean mass 0.0480 (SE 0.0078) | ... +0.0083 (SE 0.0041)`
+  - V-free s1: `searched-best is a Trainer play in 0.3615 of Trainer-legal decisions (SE 0.0180); on those 287: the policy's probability on it median 0.1557 (SE 0.0152), share under 0.10 0.3833 (SE 0.0289)`; s2: `... 0.3451 ... median 0.1471 (SE 0.0162), share under 0.10 0.4276 (SE 0.0287)`
+- **Found** (the band is the verdict; these are leads):
+  - **Cause (iii) holds for A150, spread across cards.** The value's preferred Trainer play gets almost no policy mass at
+    three quarters of the decisions where it is best. This is charter fact 3's zeroing, now measured by card on the untimed
+    game.
+  - **Computer Search is not the clearest case.** It is the value's best in about 9% of its legal decisions, the policy
+    plays it at 0.05, and on average the value rates it 0.03 below the policy's choice. That agrees with C195 (#981, holds
+    right by the pilot's own follow-up). Evan's turn-5 state, where the value rose 0.15, is one of the minority. P28 asks
+    whether better picks inside the card would change that.
+  - **The fourth cause, or the recipe.** V-free (untimed, entropy about 1.0) leaves far fewer of its value's best Trainer plays
+    at zero than A150 (clocked, entropy about 0.5). P27 cannot split the clock from the recipe's lower entropy. Either way,
+    the zeroing is much smaller at the human-free base on the spec's game.
+  - **Caution.** Q1 is the value's preference, not the outcome. C195 found the pilot's own playouts backed several holds the
+    value here dislikes, and P24 and P28 measure outcomes.
+- **Next:** P28 (running after P27), then P24.
+
+### #1512 · 2026-12-04 · P27 read (Evan's request row 144): R-critic-prefers · A150's own one-step value prefers a Trainer play at half its Trainer-legal decisions where its policy has zeroed it, and the preference survives a held-out check; not for Computer Search · **P27 reads R-critic-prefers at both seeds. A150's one-step searched-best is a Trainer play at 0.5093 and 0.5088 of Trainer-legal decisions, and on those the policy puts under 0.10 on it at 0.7582 and 0.7759 (median 0.0026 and 0.0016). The printed split-half reliability (0.89, 0.90) is inflated, because the searched-best was chosen on the same re-deals. A held-out version picks on re-deals 1-2 and reads on 3-4. In it the picked Trainer play still beats the policy's choice by +0.0526 and +0.0578 (SE 0.0046, 0.0043), above 0 at 0.7288 and 0.7526, so the verdict stands. Per card, Computer Search is the exception: its searched-best share is 0.0755 and 0.1043, and its best play is 0.03 below the policy's choice one step ahead**
+- **Done:** P27-critic (pid 38536) started at P21's end (`P27 start 2026-12-04 15:21:58, free RAM 14 GB`) and ran A150 and V-free on the GPU at 14
+  workers, about 1.5 minutes a pilot. It printed `P27 end 2026-12-04 15:26:20`. Then implementation's held-out check (`rl/p27_cv.py`, new, on
+  the stored per-re-deal scores, into `runs/P27/cv.txt`). P27's `status` and `result` filled; `loop.py ack P27-critic "#1512"`.
+- **Evidence** (`runs/P27/result.txt`, 66 lines, checksum `5a1550d6545c (66 lines)`; as printed):
+  - `A150 s1 (3312 games, 0 errors; 1080 searched decisions, 1080 read; 902 games with one; lines 39013, errors 0 = 0.0000%, capped 0; mean 9.0
+    candidates; candidates = engine's legal options in 1080 of 1080; policy mass over candidates 1.0000):`
+  - `searched-best is a Trainer play in 0.5093 of Trainer-legal decisions (SE 0.0152); on those 550: the policy's probability on it median 0.0026
+    (SE 0.0010), share under 0.10 0.7582 (SE 0.0188)` (seed 1); `searched-best is a Trainer play in 0.5088 of Trainer-legal decisions (SE
+    0.0158); on those 580: the policy's probability on it median 0.0016 (SE 0.0005), share under 0.10 0.7759 (SE 0.0186)` (seed 2)
+  - `Computer Search: legal in 437 decisions | searched-best 0.0755 (SE 0.0133) | policy's mean mass 0.0501 (SE 0.0076) | mean Q1 gain of its
+    best play over the policy's choice -0.0301 (SE 0.0032)` (A150 seed 1; seed 2: `searched-best 0.1043`, `-0.0309 (SE 0.0031)`)
+  - V-free beside: `searched-best is a Trainer play in 0.3615 of Trainer-legal decisions (SE 0.0180); on those 287: the policy's probability on
+    it median 0.1557 (SE 0.0152), share under 0.10 0.3833 (SE 0.0289)` (seed 1; seed 2 `0.3451`, `median 0.1471`, `0.4276`)
+  - `P27 band: R-critic-prefers (A150 searched-best Trainer share s1 0.5093, s2 0.5088; policy under 0.10 on it 0.7582, 0.7759; split-half 0.8899,
+    0.9045; median policy prob 0.0026, 0.0016)`
+  - Held-out (`runs/P27/cv.txt`, implementation's): `A150 s1: 1080 decisions | picked on re-deals 1-2: a Trainer play in 0.5120, not the
+    policy's choice in 0.7019 | read on re-deals 3-4, gain of the pick over the policy's choice: all +0.0421 (SE 0.0029), above 0 in 0.6120 |
+    where the pick is a Trainer (553): +0.0526 (SE 0.0046), above 0 in 0.7288, policy prob on it median 0.0026`; `A150 s2: ... where the pick
+    is a Trainer (582): +0.0578 (SE 0.0043), above 0 in 0.7526, policy prob on it median 0.0012`
+- **Found** (leads):
+  - The Trainers A150's value most often prefers and its policy zeroes are Super Energy Removal (searched-best 0.38-0.40, policy mass
+    0.12-0.14), Nightly Garbage Run, Energy Retrieval, Gust of Wind, Rocket's Sneak Attack (mass 0.007-0.008) and PlusPower (searched-best
+    0.20, mass 0.05). Lass and Scoop Up are rightly near zero (gains -0.06 and -0.12 to -0.14).
+  - Computer Search, Evan's example, is not among them one step ahead: holding it looks right to A150's own value (gain -0.03, SE 0.003).
+    A one-step value cannot see a fetched card's later use, so P28 (now running) plays it to the game's end.
+  - V-free's policy follows its value far more (median 0.15 on a Trainer best, against A150's 0.002). This fits the auditor's fourth
+    cause, that A150 learned on the clocked game where late-paying Trainers were worth little; V-free trained untimed.
+  - Same direction as P7b/P7d on A150 (searched-best outside the policy's top moves), now untimed and per card. The lever the row names
+    is training the policy toward its own value (T1), the step P7b found spreads the policy.
+- **Next:** P28 (started `2026-12-04 15:26:59`), then P24.
