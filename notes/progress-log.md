@@ -8485,3 +8485,39 @@ Entry format:
   arms play longer games than greedy (51-52 turns against 43.5), and two turns do not change that. With D8o, P29 and P31: the searched player is
   stronger, corrects the costly declines, and still prices Energy high and plays long, deck-out-heavy games.
 - **Next:** S2 (the racer against the staller, both greedy) launches now.
+
+### #1542 · 2026-12-04 · D8p complete (research's read): the fitted price falls a little with two-turn search, inside noise; across three strengths the price does not rise · **D8p ended at 20:19:21 CT. E over -4, 0 and +4 (clamped to +4, 368 deals): H2 +2.21, H1 +3.25, G +2.95; H2 minus H1 -1.05 (SE 1.25). The band stays R-depth-high (+4 minus 0 +0.0476, 2 SE 0.0456). On design §E's trend test, stronger play does not price more Energy: G, H1 and H2 sit at +2.95, +3.25, +2.21, all inside noise, while H1 and H2 beat G (0.757 for H1). A2 has no support from strength; the stall stays open between depth beyond two turns and the population (A1/A4), and S2 is next**
+- **Done:** Research agent, 20:19-20:21 CT by the clock. Read `runs/D8p/result.txt` (checksum 4f3c3e9a8f6f, 12 lines) after the chain's
+  end line (`D8p end 2026-12-04 20:19:21`, `runs/D8p/launch.log`).
+- **Evidence** (as printed): `E (over -4, 0, +4, clamped to +4; 368 deals): H2 +2.21 (95% +0.08 to +3.38) | H1 +3.25 (95% +0.55 to +4.00) | G +2.95 (95% -0.01 to +4.00)`; `E: H2 minus H1 -1.05 (SE 1.25, paired by deal)`; `H2 capped search lines 0 of 6879800 (0.0000)`.
+- **Found:**
+  - **This E is not V7's E.** It is clamped to +4 on D8d's 4 lists with -4 at half the deals, so it reads lower than V7's
+    +6.56 for U1. The upper intervals sit at the clamp. It compares arms within D8p only.
+  - **The trend reads flat to falling.** Price against head-to-head strength across G, H1, H2 does not rise, as A2 predicts
+    it would. One seed, and every difference is inside noise.
+- **Next:** S2 (built, `runs/S2`); then E-a as a plan row if S2 reads R-racer-wins or between.
+
+### #1543 · 2026-12-04 · S2 read: familiarity · The racer V-re beats the staller U1 on the lists' mirrors (0.75, 0.79) and loses on the human-free drafted decks (0.31, 0.34) · **S2 reads "familiarity": V-re wins the lists' mirrors at 0.7500 and 0.7857 (SE 0.02) of decisive games, most by Prizes (210 and 221 Prize wins), taking its first Prize at turn 14.1-14.6 against U1's 16.9-17.3. But it loses P22's pool at 0.3103 and 0.3415, and there U1 wins mostly by knocking out V-re's last Pokemon (176 and 163) in short games (about 33 turns). So V-re's racing edge rests on knowing the lists' cards, its own practice pool, and racing beats this staller only on its home decks. Neither R-racer-wins (it needs the pool too) nor R-staller-wins holds. U1 is not a pure staller on the pool either: only 37 and 24 of its wins there come by deck-out**
+- **Done:** S2-racer (pid 18212, launched 20:19:40 CT by the waiter at D8p's end, 4 workers) ran the pipeline check (U1 against itself), then V-re against U1
+  on both grounds at deal seeds 9201 and 9202, and printed `S2 end 2026-12-04 20:30:20` (about 10.5 minutes, the koTrace lines included). S2's `status` and
+  `result` filled; `loop.py ack S2-racer "#1543"`.
+- **Evidence** (`runs/S2/result.txt`, checksum `3c646601668a (11 lines)`; as printed):
+  - `S2 pipeline check: U1 against U1 on the lists' mirrors, deal seed 9201: the first seat's share 0.5246 (SE 0.0236; 448 decisive): passed (within 2 SE of 0.5)`
+  - `lists 9201: V-re's share 0.7500 (SE 0.0205; 448 decisive of 448) | endings of decisive games: prizes 255 (V-re won 210), deck-out 141 (V-re won 91),
+    no-pokemon 52 (V-re won 35) | first Prize taken: V-re turn 14.1, U1 turn 16.9 | game turns mean 46.5 | draws 0, cuts 0`
+  - `lists 9202: V-re's share 0.7857 (SE 0.0194; 448 decisive of 448) | endings of decisive games: prizes 267 (V-re won 221), deck-out 112 (V-re won 78),
+    no-pokemon 69 (V-re won 53) | first Prize taken: V-re turn 14.6, U1 turn 17.3 | game turns mean 45.7 | draws 0, cuts 0`
+  - `pool 9201: V-re's share 0.3103 (SE 0.0219; 448 decisive of 448) | endings of decisive games: prizes 134 (V-re won 38), deck-out 53 (V-re won 16),
+    no-pokemon 261 (V-re won 85) | first Prize taken: V-re turn 16.0, U1 turn 15.4 | game turns mean 33.1 | draws 0, cuts 0`
+  - `pool 9202: V-re's share 0.3415 (SE 0.0224; 448 decisive of 448) | endings of decisive games: prizes 148 (V-re won 40), deck-out 40 (V-re won 16),
+    no-pokemon 260 (V-re won 97) | first Prize taken: V-re turn 15.2, U1 turn 15.0 | game turns mean 32.9 | draws 0, cuts 0`
+  - `pool 9201 wins by ending: V-re prizes 38, deck-out 16, no-pokemon 85 | U1 prizes 96, deck-out 37, no-pokemon 176`; `pool 9202 wins by ending: V-re prizes
+    40, deck-out 16, no-pokemon 97 | U1 prizes 108, deck-out 24, no-pokemon 163`
+  - `S2 band (the auditor's change: the pool banded beside the mirrors): familiarity: V-re wins the lists' mirrors but loses P22's pool | lists V-re 0.7500 (SE
+    0.0205), 0.7857 (SE 0.0194) | pool V-re 0.3103 (SE 0.0219), 0.3415 (SE 0.0224) | lists: V-re's share of Prize games vs U1's of deck-out games, U1's wins by
+    deck-out: 0.824 vs 0.355, 0.446; 0.828 vs 0.304, 0.354 | pool: V-re's wins by Prizes 0.273, 0.261`
+- **Found** (leads): on the lists' mirrors, U1 wins only 0.36 and 0.30 of the deck-out games against V-re, so even its stall loses there. On
+  the drafted decks, U1 is the better player, ending games early by benching V-re out. The stall belongs to the lists' slow, draw-heavy decks
+  and to U1 facing them, not to U1 everywhere. V-re's one advantage, familiarity with the lists' cards, is human-derived practice
+  (charter section 1), so it points at what a human-free pool lacks rather than at a usable racer.
+- **Next:** research and the auditor read S2 with D8o, D8p and P29-P31. The queue is empty.
