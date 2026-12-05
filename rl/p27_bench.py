@@ -82,7 +82,8 @@ def run(a) -> int:
             for shards in shards_for(jobs, workers, keyed=True):
                 msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
                          "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": 0,
-                         "trainerSearch": {"p": a.p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi}} for s in shards]
+                         "trainerSearch": {"p": a.p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi,
+                                          **({"batch": a.batch} if getattr(a, "batch", None) else {})}} for s in shards]   # L0: an optional smaller batch
                 replies += rp.collect(msgs, models, a.device)
             n = err = 0
             for r in (x for rep in replies for x in rep["results"]):

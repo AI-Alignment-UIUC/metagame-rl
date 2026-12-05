@@ -90,7 +90,7 @@ def run(a) -> int:
             for shards in shards_for(jobs, workers, keyed=True):
                 msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
                          "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": 0,
-                         "trainerSearch": {"p": p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi, "only": list(CARDS), "features": True}}
+                         "trainerSearch": {"p": p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi, "only": list(CARDS), "features": True, "batch": a.batch}}
                         for s in shards]
                 replies += rp.collect(msgs, models, a.device)
             res = [x for rep in replies for x in rep["results"]]
@@ -211,6 +211,7 @@ def main(argv=None) -> None:
     ap.add_argument("--out-dir", help="the cells' folder (default runs/M0)")
     ap.add_argument("--p", type=float, help="the hash coin's share of qualifying decisions kept")
     ap.add_argument("--deadline", type=float, help="epoch seconds: no new body starts after it")
+    ap.add_argument("--batch", type=int, default=8, help="decisions searched together (GPU memory; P27 used 32)")
     ap.add_argument("--read", action="store_true")
     a = ap.parse_args(argv)
     if a.run:

@@ -36,7 +36,7 @@ def run(a) -> int:
     the chain, and between bodies here through GPU-PAUSE as in P27."""
     PILOTS.update(CKPTS)                                 # the shared pilot table: P27's run loads PILOTS[a.pilot]
     ns = SimpleNamespace(pilot=a.ckpt, seed=1, workers=a.workers, limit_bodies=a.limit_bodies, out_dir=a.out_dir or "runs/L0", device=a.device,
-                         p=a.p)
+                         p=a.p, batch=a.batch)
     return p27_bench.run(ns)
 
 
@@ -118,6 +118,7 @@ def main(argv=None) -> None:
     ap.add_argument("--limit-bodies", type=int, default=0)
     ap.add_argument("--out-dir")
     ap.add_argument("--p", type=float, default=P_COIN)
+    ap.add_argument("--batch", type=int, default=8, help="decisions searched together (GPU memory; P27 used 32)")
     ap.add_argument("--read", action="store_true")
     a = ap.parse_args(argv)
     if a.run:

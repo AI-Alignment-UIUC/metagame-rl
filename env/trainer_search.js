@@ -46,8 +46,9 @@ function trainerSearch(cmd, enc, bySeed) {
     const S = new PolicySearchAgent(pilot, enc, { k, dets: ts.dets || 4, maxSteps: ts.maxSteps || 40, seed: ts.seed >>> 0,
       crn: true, keepLines: true });
     const rows = [];
-    for (let i = 0; i < caught.length; i += 32) {
-      const part = caught.slice(i, i + 32);
+    const nb = ts.batch || 32;                       // decisions searched together (M0/L0's opt-in smaller batch for GPU memory; default P27's 32)
+    for (let i = 0; i < caught.length; i += nb) {
+      const part = caught.slice(i, i + nb);
       const items = part.map(c => {
         const env = new Env(enc, { showOpponentDecklist: c.show });
         env.game = c.game;
