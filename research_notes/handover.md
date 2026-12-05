@@ -256,8 +256,24 @@ No deep-research round is in flight and no subagent is running.
   or when memory recovers; then P24 (built, queued behind P21/P22, #1499), then P21 and P22's stage readouts (L1 minus U1 on E, then restraint).
   The watcher covers P19, P21, P22 and P24-P28.
 
+## 12-05 10:34 CT (by the clock): new session, PC
+
+- R1-R3 done; no RESEARCH CALL open (A239's two calls are answered: D8q read, D10 read, E-b1 written). No proposed row lacks
+  a verdict, so no archive check is due. P8 and P9 (old-clock, P7-dependent) are stale candidates to drop.
+- Usage at 02:12 CT: week 51% against a line of 54.0% (98.6 of 168 h × 92%); the 5-hour reading is stale (reset 06:37 passed).
+- E-b1 stage D, pair 1 (run.log, as printed): seat 0 9/37/14 -> 10/34/16 (T -3, basic +1); seat 1 13/26/21 -> 15/24/21 (T -2).
+  Trainers keep draining as in D10. The readout's label "after level-D cycle 2 (pair 0)" at 10:30:59 is mid-cycle (cosmetic).
+- Timing (estimate): a D seat costs about 12.5 min (60k games), a cycle about 50 min; P21's recipe ran about 1.1 min an
+  iteration, so 96 iterations a pair about 105 min. Pair about 155 min, so the pair-2 futility readout about 15:45 CT, pair 4
+  about 21:00 CT, not the row's 5 hours. Confirm on the first U1-S half (about 11:25), then log the correction.
+
+- 10:45: P33 proposed (#1559), Evan's rows 147-148 via the coordinator 333-c7: forced Trainer plays under A150's own play,
+  sample A (before the attack; Bill first) and B (search-named situations; Scoop Up first), split by ending. Sent to the auditor
+  (with the E-b1 timing estimate) and answered the coordinator. Next: carry in the auditor's changes, if any.
+
 ## Watcher
 
-`watch3.sh` in this session's scratchpad (22:52 CT) wakes the session on a new line starting `RESEARCH CALL` in
+`watch.sh` in the 12-05 session's scratchpad (restarted 10:44 CT): a new `RESEARCH CALL` line, P33's audit cell written,
+an E-b1 STOP / end / lists'-E / band line in `runs/Eb1/launch.log`, or 90 minutes. Earlier: `watch3.sh` in its session's scratchpad (22:52 CT) wakes the session on a new line starting `RESEARCH CALL` in
 `notes/audits.md`, on a D10 band or STOP line that is read (not "not read"), on a change of `runs/P19/result.txt`,
 or after 90 minutes. It skips interim readout rewrites. It dies with the session: a new session re-arms it.

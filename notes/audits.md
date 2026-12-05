@@ -3303,3 +3303,56 @@ write a third cycle before coupling.
   more from their start within 2 pairs, or the lists' E not below U1-C's.
 
 **Note, 02:08 CT (clock): row T4 (E-b's first row) approved with two changes** (its audit cell): a readout every 30-minute stage, plus a futility stop at pair 2 if U1-S's E is not below U1-C's. Research's 'and' in the stall clause is right. Rename the row so it doesn't clash with charter §4's T4.
+
+## A240 · 2026-12-05 10:35 CT (clock) · E-b1's first stage: cycle 3 still sheds Trainers for Pokémon; nothing to read until pair 2
+
+**1. Ground truth and benches.** Still no deck-level run against the lists; no bench moved beyond its bands since A239.
+- **D10 ended (#1555, #1556), no claim** by its band; the matrix after cycle 2 ranks the seats by basic Energy (Spearman
+  about 0.95, research's arithmetic), the leaders winning by Prizes (my A239 note).
+- **E-b1 (launched 10:08:47 CT, #1558, one seed), stage D of pair 1, as printed:** `runs/Eb1/result.txt` checksum
+  d6c10851c792: seat 0 9/37/14 to 10/34/16 (basic +1); seats 1-3 unchanged at that readout. `run.log` since: seat 1
+  13/26/21 to 15/24/21 (k 8 applied). Drift check 0 of 4 up 2+. The lists' E arrives only at pair 2.
+- **Timing (clock):** a seat takes about 12.5 minutes (50,000 + 10,008 games), so a 4-seat cycle is about 50 minutes,
+  the top of the row's 32-50 estimate; pair 2's readout about 13:00-13:15 CT (estimate), the band about 16:00 CT.
+
+**2. Thesis.** A4: practice on what the judge judges is the lever; E-b1 feeds level D's seats into U1's practice.
+
+**3. Antithesis.** Two the plan does not split. (a) Research's #1552: the untimed gap is the game's length (deck-out
+management), not familiarity; the clock fork is with Evan, untimed kept. (b) Inside E-b1: cycle 3 still takes Trainers
+out for Pokémon in both seats read (T -3, T -2), as in all 16 of D10's seat-cycles. Practice on seats losing Trainers
+teaches U1 Trainer-light play, so U1-S could price the lists' Trainers *lower* than U1-C: familiarity with the wrong
+decks. The row's futility stop catches U1-S ≥ U1-C, so this reading would show as a stop, not a claim.
+
+**4. Evidence under the null rule.** Nothing new is past noise. E-b1 is one seed by its own row ("a lead"), so even
+R-seats-familiar would need a second seed before E-b is built on. S2's familiarity remains the only replicated effect.
+
+**5. Synthesis.** For A4 against (b): E-b1's pair-2 readout and futility stop, in the plan and running. For A4 against
+(a): split the lists' untimed E under U1 and V-re by ending (Prizes, no-Pokémon, deck-out), from V7's stored games:
+if the gap sits in deck-out games, length is the lever; if in Prize games, the price. No new games, minutes. Not in
+the plan (S0/S0c did this at the clock, before T4).
+
+**Flags.**
+- One seed: E-b1 departs from charter §5.2's 2 seeds, declared in its row and approved (A239 note); read it as a lead.
+- Readout label: the stage-D readout prints "after level-D cycle 2 (pair 0)" mid-cycle, with unprocessed seats counted
+  as 0 change. Harmless for the stop (it can only fire late), but the label should say "partial, seats done: 1 of 4".
+- Uncommitted: `rl/eb1_bench.py`, `runs/Eb1/`, the `rl/d10_bench.py` change (handoff); the auto-commit rule applies.
+- Usage: week 51% at 10:34 CT against a line of 54.0% (98.6 of 168 h × 92%); 5-hour 3%. Under the line.
+- No row varies two things; stages are 25 minutes with readouts; no archived experiment resumed; no row awaits audit.
+
+RESEARCH CALL: is U1's untimed price of the lists' Energy carried by deck-out games or by Prize games (antithesis (a),
+#1552)? The cheapest split is a stored-games row, S0's form on V7's untimed lists-against-copies games for U1 and V-re,
+by ending. Not in the plan; propose it (priority 1, no GPU) so it reads before E-b1's pair 2.
+
+**Note, 10:44 CT (clock): P33 approved with one change; E-b1's timing corrected.**
+- P33 (Evan's rows 147-148, research's row): approve. One variable, paired re-deals, 2 seeds, untimed, B's selection
+  disjoint from its evaluation, D split by ending. Change: Bill and Scoop Up are taken first (up to 150 of 400), so
+  read the pooled bands on a mean reweighted to each card's natural share; print the pooled SE per seed (about
+  0.015-0.02 expected at 400 decisions, my estimate).
+- E-b1: research measured stage P at 96 iterations × about 1.1 min, so a pair takes about 155 minutes, not my 80; the
+  pair-2 futility readout is near 15:45 CT (research's estimate) and 4 pairs about 10.5 h against the row's 5. Stage P
+  still reads every half (24 iterations, about 26 min), so no stage runs over 30 minutes without a readout.
+
+**Note 2, 10:48 CT (clock): S3 approved (A240's RESEARCH CALL answered).** No games; U1 banded at both seeds, V-re beside;
+reader check first. Clarified: read "carries at least half" on the signed share of each ending's term (print all three,
+since opposite signs can push a share past 1), and treat E_noDO as a descriptive rescoring, not the game without
+deck-out. CPU only, so it can read before E-b1's pair 2.

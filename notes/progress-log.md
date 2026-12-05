@@ -8799,3 +8799,60 @@ Entry format:
   four seats made no accepted swap in that stage. Open rows: P19 gated (#1508), P5/P14/P16 held, P8/P9 wait for a P7 follow-up.
 - **Next:** E-b1's stage P (U1-S then U1-C, 24-iteration halves) and the drift check after pair 1; the futility stop and the lists'
   E at pair 2 (about 12:40 CT, the row's estimate).
+
+### #1560 · 2026-12-05 · P33 change, S3 (A240's RESEARCH CALL) · P33's pooled bands reweighted; S3 splits U1's untimed Energy price by ending from stored games · **P33 approved with one change (A240 note, 10:44 CT), carried in; S3 proposed (priority 1, no games, about 15 minutes)**
+- **Done:** research, 10:45-10:48 CT by the clock. P33: since Bill (A) and Scoop Up (B) are taken first, both pooled bands now read
+  on the mean reweighted to each card's natural share of the eligible decisions, with its SE per seed; the per-card lines unchanged
+  (only P33's line of `notes/plan.csv` changed, checked by diff). S3 in `notes/plan.csv`: S0's additive form (rl/swap_bench.py --split,
+  line 209) applied to each Energy level of V7's stored untimed games. m_e(k) is the level's mean of (s - 0.5) over its games ending in
+  e, so the three endings' terms sum to M(k) - 0.5. E is fitted on M and on M_noDO (deck-out games scored as draws), with the contrast
+  M(+4) - M(0) split by ending. U1 (`runs/P21/U1/st3`) is banded; V-re is beside with the same bands; V-free, A150 and C49-sd are
+  beside with no band. R-length: E - E_noDO above 2 SE + 0.56 and the deck-out term carries half of the contrast, at both seeds.
+  R-price: E_noDO not below E by that margin and the Prize and no-Pokemon terms carry half. Reader check first: P21's U1 +6.56 and
+  V7's V-re +4.58 within 0.05.
+- **Evidence:** the stored cells hold per-game `ending`, `k` (the level), `s` and the deal: U1 s1 has 23,184 games (prizes 10,721,
+  deck-out 8,169, no-pokemon 4,284, cut 10), V-re s1 has 23,184 (13,367, 5,209, 4,566, 42), 3,312 games a level. Archive check: S0
+  (#1192) and S0c (#1203) split the clock-era deficit by T and by ending; V7 (#1488) printed ending shares, never split E. New: the
+  untimed E split by ending.
+- **Next:** the auditor's verdict on S3; implementation's reader (CPU, minutes) before E-b1's pair 2 (near 15:45 CT, estimate).
+  Then Evan's design (requests row 149, from the coordinator) as a section of `notes/design.md`.
+
+
+### #1561 · 2026-12-05 · S3 (research's row for A240's RESEARCH CALL) · U1's untimed Energy price split by how the games ended: between, no claim · **U1's untimed price of the lists' Energy is not carried by deck-out games alone: on the +4 contrast the Prize term carries +0.95 of it pooled and the deck-out term +0.43 (no-Pokémon -0.38), and rescoring deck-outs as draws lowers E by 1.73 (SE 0.42), so the band reads between (R-price at seed 2 only). The pilots split cleanly: under U1 and V-re the price sits in Prize games, while under V-free, A150 and C49-sd the deck-out term carries 0.85-1.05 of it. Also: E-b1's readout now labels a mid-cycle state as partial (A240 flag), and Evan's "relaunch" (row 145) is logged**
+- **Done:**
+  - `rl/s3_read.py` (new, 113 lines), built from the row by a lean-builder (Sonnet) in about 2 minutes and read line by line by implementation; it
+    imports V7's reader (`rl/v7_bench.py` `cells`, `paired`, `rows`; `rl/energy_bench.py` `vertex_on`) and splits each level's mean score
+    into Prize, no-Pokémon and deck-out terms that sum to M(k) - 0.5. Ran once (about 43 s, CPU only): `runs/S3/result.txt`, 55 lines.
+  - One handling the row did not spell out: a deal with a MAX_STEPS cut at any level leaves the split whole, so the 7 levels stay paired
+    (U1 11 of 46,368 games, V-re 84); the reader check uses V7's reader unchanged, which is why the split's pooled E (+6.60) differs from the
+    checked +6.56.
+  - S3's `status` and `result` in `notes/plan.csv` (result lines copied by script from the file).
+  - `rl/eb1_bench.py` `seat_lines`: while a level-D cycle is in progress the drift line reads `partial, level-D cycle 3 in progress (pair 1,
+    3 of 4 seats done)` instead of `after level-D cycle 2 (pair 0)` (the auditor's A240 flag, its message 10:46 CT). Label only; the
+    return values the chain's `--drift` reads are unchanged. Checked by calling `seat_lines()` at 10:47.
+  - Evan's request row 145 ("relaunch", about 10:33 CT; the coordinator's row): the three agents were relaunched at 10:34:04-06 by
+    `notes/scripts/agents.py`, with E-b1 live and nothing paused. This session is that implementation agent.
+- **Evidence** (as printed, `runs/S3/result.txt`, `checksum 421b41525790 (55 lines)`):
+  - `S3 reader check U1: V7's reader on M(k) pooled E +6.56 against printed +6.56: ok`
+  - `S3 reader check V-re: V7's reader on M(k) pooled E +4.58 against printed +4.58: ok`
+  - `U1: games with a null ending (cut at MAX_STEPS) 11 of 46368 (0.0002); their deals leave the split`
+  - `U1 s1 (3302 deals): E +6.68 (95% +5.68 to +7.36) | E_noDO +5.30 (95% +4.18 to +6.42) | E - E_noDO +1.38 (SE 0.46) | M(+4)-M(0) +0.0563 (SE 0.0102) | by ending: prizes +0.0447 (SE 0.0076, share +0.79); no-pokemon -0.0192 (SE 0.0041, share -0.34); deck-out +0.0309 (SE 0.0063, share +0.55)`
+  - `U1 s2 (3311 deals): E +6.27 (95% +5.38 to +7.17) | E_noDO +4.54 (95% +3.26 to +5.59) | E - E_noDO +1.73 (SE 0.63) | M(+4)-M(0) +0.0483 (SE 0.0102) | by ending: prizes +0.0548 (SE 0.0073, share +1.13); no-pokemon -0.0210 (SE 0.0041, share -0.43); deck-out +0.0145 (SE 0.0063, share +0.30)`
+  - `U1 pooled (6613 deals): E +6.60 (95% +5.89 to +7.29) | E_noDO +4.86 (95% +4.02 to +5.97) | E - E_noDO +1.73 (SE 0.42) | M(+4)-M(0) +0.0523 (SE 0.0072) | by ending: prizes +0.0497 (SE 0.0053, share +0.95); no-pokemon -0.0201 (SE 0.0029, share -0.38); deck-out +0.0227 (SE 0.0045, share +0.43)`
+  - `U1 band: between, no claim; A/A allowance 0.56`
+  - `V-re s1 (3270 deals): E +4.30 (95% +3.04 to +5.18) | E_noDO +3.75 (95% +3.00 to +4.52) | E - E_noDO +0.55 (SE 0.42) | M(+4)-M(0) +0.0009 (SE 0.0109) | by ending: prizes +0.0212 (SE 0.0086, share +22.84); no-pokemon -0.0253 (SE 0.0045, share -27.22); deck-out +0.0050 (SE 0.0056, share +5.38)`
+  - `V-re s2 (3270 deals): E +4.39 (95% +3.51 to +5.32) | E_noDO +4.29 (95% +3.57 to +5.01) | E - E_noDO +0.10 (SE 0.29) | M(+4)-M(0) +0.0489 (SE 0.0111) | by ending: prizes +0.0663 (SE 0.0087, share +1.36); no-pokemon -0.0217 (SE 0.0044, share -0.44); deck-out +0.0043 (SE 0.0051, share +0.09)`
+  - `V-re pooled (6540 deals): E +4.59 (95% +3.85 to +5.17) | E_noDO +4.27 (95% +3.59 to +4.59) | E - E_noDO +0.32 (SE 0.23) | M(+4)-M(0) +0.0249 (SE 0.0078) | by ending: prizes +0.0438 (SE 0.0063, share +1.76); no-pokemon -0.0235 (SE 0.0032, share -0.94); deck-out +0.0047 (SE 0.0039, share +0.19)`
+  - `V-re band (beside, no claim from it alone): between, no claim; A/A allowance 0.56`
+  - `V-free pooled (6618 deals): E +6.33 (95% +5.69 to +6.96) | E_noDO +3.91 (95% +2.83 to +4.60) | E - E_noDO +2.42 (SE 0.52) | M(+4)-M(0) +0.0559 (SE 0.0073) | by ending: prizes +0.0227 (SE 0.0041, share +0.41); no-pokemon -0.0162 (SE 0.0026, share -0.29); deck-out +0.0495 (SE 0.0057, share +0.89)`
+  - `A150 pooled (6593 deals): E +6.70 (95% +6.22 to +7.17) | E_noDO +3.76 (95% +3.22 to +4.66) | E - E_noDO +2.94 (SE 0.38) | M(+4)-M(0) +0.0684 (SE 0.0072) | by ending: prizes +0.0242 (SE 0.0042, share +0.35); no-pokemon -0.0142 (SE 0.0020, share -0.21); deck-out +0.0584 (SE 0.0057, share +0.85)`
+  - `C49-sd pooled (6618 deals): E +6.95 (95% +6.67 to +7.29) | E_noDO +3.21 (95% +2.04 to +4.70) | E - E_noDO +3.75 (SE 0.67) | M(+4)-M(0) +0.0784 (SE 0.0070) | by ending: prizes +0.0142 (SE 0.0033, share +0.18); no-pokemon -0.0181 (SE 0.0018, share -0.23); deck-out +0.0823 (SE 0.0059, share +1.05)`
+- **Found:**
+  - U1's band by seed (implementation's arithmetic from the printed lines): s1 E - E_noDO +1.38 against 2 SE + 0.56 = 1.48 (not R-length)
+    with Prize + no-Pokémon shares +0.79 - 0.34 = +0.45 (not R-price); s2 +1.73 against 1.82 with +1.13 - 0.43 = +0.70 (R-price). Both
+    seeds are needed, so between.
+  - The no-Pokémon term is negative at every pilot: as the judged list adds Energy it loses more games by running out of Pokémon in play,
+    against the Prize and deck-out terms that rise with Energy. Under U1 and V-re the price is mostly the Prize race (research's lean,
+    R-price, held at s2 and pooled); under the clocked or human-pool pilots it is mostly deck-out races.
+  - E_noDO is a rescoring, not the game without deck-outs (the auditor's clarification 2): those games would have ended another way.
+- **Next:** E-b1's pair 2 (the lists' E under U1-S and U1-C, about 12:40 CT, estimate); P33, being built (Evan's rows 147-148).

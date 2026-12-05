@@ -132,7 +132,10 @@ def seat_lines() -> tuple:
         L.append(f"seat {i} (D10 seat {x['d10_seat']}): start {pte(a)} | now {pte(b)} | change P {b['P'] - a['P']:+d}, T {b['T'] - a['T']:+d}, basic "
                  f"{b['basic'] - a['basic']:+d}")
     up2 = sum(v >= 2 for v in dE)
-    L.append(f"E-b1 drift check after level-D cycle {st['cycle'] - 1} (pair {st['cycle'] - FIRST_CYCLE}): basic Energy change from the start by seat "
+    cur = st.get("current")                  # a cycle in progress: label it partial (A240 flag), the seats it has done already moved
+    when = (f"partial, level-D cycle {cur['cycle']} in progress (pair {cur['cycle'] - FIRST_CYCLE + 1}, {len(cur['recs'])} of {len(st['seats'])} seats done)"
+            if cur else f"after level-D cycle {st['cycle'] - 1} (pair {st['cycle'] - FIRST_CYCLE})")
+    L.append(f"E-b1 drift check {when}: basic Energy change from the start by seat "
              f"{', '.join(f'{v:+d}' for v in dE)}: {up2} of {len(dE)} up 2 or more (the drift stop: all {len(dE)}, within 2 pairs)"
              + (f"; up {sum(v > 0 for v in dE)}, down {sum(v < 0 for v in dE)}" if dE else ""))
     return L, up2 == len(dE), st["cycle"] - FIRST_CYCLE
