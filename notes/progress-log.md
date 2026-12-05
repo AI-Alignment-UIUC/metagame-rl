@@ -9061,3 +9061,17 @@ Entry format:
   STOP check of their own. At seed 1, forcing a held Trainer when A150 attacks or ends its turn costs about 5 points under its own follow-up (A,
   reweighted -0.0504, SE 0.0091), while the Trainer plays its own search prefers come out level (B, -0.0021, SE 0.0138): one seed, not a band.
 - **Next:** P33's seed 2 and U1's per-turn counts (1 worker while E-b1 trains), then M0, then L0; E-b1's pair 1 training and pair 2.
+
+### #1570 · 2026-12-05 · M1's build check B0 (design §M.5 step 1) · The grown U1 loads and plays as U1: PASS · **U1 with M1's grown move stack (cross_layers 4, cand_self 1; 5,346,306 parameters, 5,412,867 with the advantage head, as §M.3 counts) computes U1's function exactly: 0 difference in logits and value on 1,024 stored states and 0 differing games over 200 greedy games on fixed seeds. It plays at 0.72 of U1's rate on the CPU, slower than §M.4's estimate of an iteration +20-25%, so M1's estimate should be re-timed on the GPU before launch**
+- **Done:** `rl/m1_build.py` (new): `grow()` builds U1's network with cross_layers 4 and cand_self 1 (the existing options of `rl/token_model.py`,
+  whose new blocks' residual outputs start at zero, lines 343-352) and loads U1's stage-3 weights with only the new blocks missing; it loads them
+  itself because `rl.gpu_matrix.load_policy`'s missing-key list does not name them (the shared loader is unchanged). `--b0` runs the check.
+- **Evidence** (as printed, 11:24-11:25 CT, CPU, 2 workers):
+  - `B0 forward: U1 against the grown network on 1024 stored states: largest |difference| in logits 0.00e+00, in value 0.00e+00; the same first choice in 1.0000`
+  - `B0 sizes: U1 3,236,354 trainable; grown 5,346,306 (cross_layers 4, cand_self 1)`
+  - `B0 games: 200 greedy games of V7's body 0 (deal seed 9401), untimed: games differing (winner, ending, turns or steps) 0 | U1 5.71 games/s, grown 4.13 games/s (2 workers, cpu; grown/U1 0.723)`
+  - `B0: PASS`
+- **Found:** the grown stack's rollout rate is 0.72 of U1's in CPU play (inference only); §M.4 assumed the forward pass costs +30% and an iteration
+  +20-25%. A GPU timing of one training iteration is the next measure for M1's estimate (about 275 minutes a seed as written).
+- **Next:** B1 (the offline head on U1's stored rollouts, τ and the R² bar, QV's warm start), B2 (exploration plumbing), B3 (the target); M1 launches
+  after S3 and P33 read and behind Evan's row 150.
