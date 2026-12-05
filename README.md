@@ -77,15 +77,14 @@ gives a biased or blind builder, so pilot strength is the bottleneck.
 
 - **Log #1568–#1575 (Evan's Trainer question answered for A150; M0 and L0 read between; M1's head fails offline).** P33 found that under A150's own follow-up a held Trainer forced at the moment it attacks loses about 3-5 points (R-held-rightly, mostly Professor Oak and Scoop Up, mostly in Prize games) while the Trainer plays its own search prefers come out level, and M0 found Scoop Up policy-blind in both A150 and U1, their values rating it 12-17 points higher with a badly damaged Active while their policies do not move, both bands between (#1571, #1572, #1574). L0 found no checkpoint of the human-free line clearly collapsed or clearly alive on the Trainer plays its search prefers (U1 0.066, V-free 0.062, 0.025, 0.040 along its lineage and 0.171 at its end), so it reads between and L1 and L2 wait, and for M1 the grown move stack plays exactly as U1 while the offline advantage head overfits (held-out R² -0.040, in-sample 0.137), a ruling for research and the auditor (#1568, #1570, #1573, #1575). Evaluation chains beside E-b1's training twice took the GPU over 80% (to 95% once) and were relaunched at its headroom, with 4 workers now only during E-b1's level-D stages, and two readout bugs were fixed before logging (#1569, #1574).
 
-**Recent (none open).** Block #1568–#1575 closed 2026-12-05.
+**Recent (log #1576).** Evan redirected the work at about 11:35 CT (requests row 151): first a player that always plays the same deck and learns to use its Trainers, to isolate what goes wrong, so research is designing a fixed-deck mirror with §M's attention, Q head and exploration for the auditor's review, and every deck-level row (L1, L2, M1, E-b follow-ups) is held while E-b1 keeps running (#1576).
 
 **Next:**
 
-1. What P33's and M0's answers lead to (#1572, #1574: Trainers forced before attacking lose under A150's follow-up; Scoop Up policy-blind in both pilots): for research and the auditor.
-2. L1 and L2 (Evan's row 150) wait: L0 read between (#1575); for research and the auditor.
-3. E-b1, running from 10:08 CT (#1557-#1559): pair 1's training, then pair 2's cycle and the lists' E under U1-S and U1-C; S3's split goes beside E on pair 2's and pair 4's bench files (the auditor, A240 note 5).
-4. M1: B0 passed, B1 failed on held-out R² as specified (#1570, #1573); research and the auditor rule on the head (as designed, regularised, or §M.6's hybrid) before B2-B3; M1 launches behind Evan's row 150.
-5. Evan's: pushes (commits are automatic; the branch is ahead of origin, last pushed `9e69ccd`), the clock fork (default untimed), and P13's arm G on his word (A145).
+1. The fixed-deck player (Evan's row 151): research's design (one Trainer-rich list in a mirror, §M's attention, Q head and exploration), then the auditor's review, then implementation builds it (B0's grown stack, `rl/m1_build.py`, is reusable).
+2. E-b1, running from 10:08 CT (#1557-#1559), until a fixed-deck row needs the GPU: pair 2's level-D cycle, training and the lists' E with S3's split beside it (A240 note 5).
+3. Held by row 151: L1 and L2 (L0 read between, #1575) and M1 (B1's head overfits, #1573).
+4. Evan's: pushes (commits are automatic; the branch is ahead of origin, last pushed `9e69ccd`), the clock fork (default untimed), and P13's arm G on his word (A145).
 <!-- status:end -->
 
 ---
