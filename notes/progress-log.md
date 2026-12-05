@@ -8405,3 +8405,15 @@ Entry format:
 - **Evidence:** `D8p pipeline check (H2.json): 23 games, 0 errors, search lines 102020, line errors 0, capped 0 (0.0000), leaves on the searcher's own
   decision 98544 of 98544 (1.0000): passed`; the pilot's bench line `23 games (0 errors, 0 levels not built), 1 of 1 bodies, 110 s`.
 - **Next:** D8p's stages and readouts. The queue after it is empty.
+
+### #1537 · 2026-12-04 · D8p: level 0 done; the +4 stage stopped for RAM, relaunch waiting · Free RAM fell to 6.2 GB at 18:36 CT with D8p's 14 workers and Evan's Chrome growing; implementation ended the stage before 6 GB; the rest reruns at 8 workers once 13 GB is free · **D8p's level 0 finished (4 of 4 lists at 8 deals, 18:31:58 CT; 0 of 2,822,151 search lines capped; 2,707,717 of 2,707,725 leaves on the searcher's own decision). Level +4 began at 14 workers and free RAM fell 8.9, 7.7, 7.3 and 6.2 GB between 18:34 and 18:36:15. Our processes then held about 6.7 GB and Chrome grew to 5.1 GB. Implementation ended the bench (taskkill of pid 18904) at 18:36:26, before Evan's 6 GB and before any +4 list had finished, so about 4 minutes of work were lost and level 0 is kept. The chain ended with its STOP line. Levels +4 and -4 now run at 8 workers; the relaunch waits for 13 GB free**
+- **Done:** taskkill of the running `d8p_bench --run` (pid 18904; its child 32764 had already gone); the chain printed `STOP: D8p level 4 exit 1 (game
+  errors over 2% or a crash)` (the exit was the kill, not game errors) and `D8p end 2026-12-04 18:36:26`. `runs/D8p/H2/s21-L0.json` holds lists [0, 1, 2, 4];
+  no +4 cell was saved. `runs/D8p/chain.sh`: levels +4 and -4 at 8 workers (level 0 is skipped on relaunch, its lists done). `runs/D8p/record.md` notes
+  the stop. A first relaunch at 18:36:49 was refused by loop.py (`free RAM 8.5 GB is under the 9.5 GB a probe needs`). A waiter in this session
+  relaunches `loop.py launch D8p-depth --resume ...` once 13 GB is free.
+- **Found:** At 18:36 CT our processes held 621 MB (the play-vs-bot server and its worker; Evan is likely using the page or his browser),
+  and Chrome held 5,132 MB in one process. The 14-worker sizing came from D8o's horizon-1 runs; horizon 2's own footprint was not
+  measured before the stage, the same lapse as #1495 at a smaller scale, caught here before 6 GB. The rule stands: size each run by what
+  it holds.
+- **Next:** D8p's +4 and -4 at 8 workers once RAM allows, then its readout.
