@@ -159,7 +159,6 @@ def read(folder: Path = None) -> list:
          "Search is legal, searched as P27 (k 64, 4 CRN re-deals, horizon 1, default leaf; A150's leaf carries fact 12's offset); relative logit = "
          "the card's most likely key's log-probability minus the mean over the legal options; Q1 gain = Q1(the card's best key) - Q1(the policy's "
          "choice); contrasts = situation minus contrast group; SEs bootstrap over games (1000 draws)"]
-    rng = np.random.default_rng(0)
     for pilot in ("A150", "U1"):
         R = {}
         for s in (1, 2):
@@ -177,8 +176,8 @@ def read(folder: Path = None) -> list:
                 if not n1 or not n0:
                     L.append(f"{pilot} s{s} {card}: situation {n1}, contrast {n0}: not read")
                     continue
-                lc, lse = contrast(rows, 2, rng)
-                gc, gse = contrast(rows, 3, rng)
+                lc, lse = contrast(rows, 2, np.random.default_rng(0))         # a fresh rng a line, so an SE does not depend on which cells exist
+                gc, gse = contrast(rows, 3, np.random.default_rng(1))
                 grp = lambda g, j: np.mean([r[j] for r in rows if r[1] == g])
                 R[s, card] = (lc, lse, gc, gse, min(n1, n0))
                 L.append(f"{pilot} s{s} {card}: situation {n1}, contrast {n0}{' (under 30 in a group: a lead)' if min(n1, n0) < MIN_N else ''} | logit "
