@@ -9075,3 +9075,76 @@ Entry format:
   +20-25%. A GPU timing of one training iteration is the next measure for M1's estimate (about 275 minutes a seed as written).
 - **Next:** B1 (the offline head on U1's stored rollouts, τ and the R² bar, QV's warm start), B2 (exploration plumbing), B3 (the target); M1 launches
   after S3 and P33 read and behind Evan's row 150.
+
+### #1571 · 2026-12-05 · P33 (research's read; Evan's rows 147-148) · Under A150's own play, Trainers held at the attack are held rightly, and the situations its search names win nothing on average; Scoop Up there leans +0.02 at both seeds · **P33: A R-held-rightly (Bill between), B between (Scoop Up between), as printed; A150's value does not know which forced plays win**
+- **Done:** research read `runs/P33/result.txt` (checksum 935ae6fa4bdf (63 lines)) at 11:29 CT by the clock. As printed:
+  - `P33 band A (on the reweighted pooled mean, both seeds): R-held-rightly | Bill: between`
+  - `P33 band B (on the reweighted pooled mean, both seeds): between | Scoop Up: between`
+  - A reweighted: s1 -0.0504 (SE 0.0091), s2 -0.0293 (SE 0.0101). B reweighted: s1 -0.0021 (SE 0.0138), s2 -0.0012 (SE 0.0173).
+  - Also logged: L0's order and the U1-start clause (A240 note 7), carried in at 11:16 CT.
+- **Evidence (per card, s1 then s2, mean D as printed):**
+  - A: Professor Oak -0.1996 and -0.1443. Scoop Up -0.1071 and -0.1070. Bill -0.0539 (SE 0.0165) and -0.0142 (SE 0.0135). Computer
+    Search -0.0332 and -0.0107. Item Finder -0.0304 and +0.0000. Gust of Wind -0.0372 and +0.0036. PlusPower +0.0000 and +0.0044.
+  - A by ending of the chosen line: Prize-ended re-deals -0.1129 and -0.0691; deck-out re-deals -0.0343 and -0.0109.
+  - A's forced plays raised the seat's deck-out losses a little: 0.3167 to 0.3668, and 0.3428 to 0.3761.
+  - B: Scoop Up +0.0195 (SE 0.0177, 96 units) and +0.0198 (SE 0.0193, 101 units).
+  - D_V's sign agreement with D: A 0.54 and 0.59; B 0.46 and 0.52.
+  - Per-turn play share of turns that start with the card playable: Bill 0.422 and 0.432; Oak 0.190 and 0.192; PlusPower 0.068 and
+    0.065; Computer Search 0.076 and 0.077; Item Finder 0.002 and 0.002; Scoop Up 0.000 and 0.000.
+- **Found (research's read, one pilot, A150's own follow-up):**
+  - Evan's "good to play before attacking" does not hold for this player at the turns it declined: playing them first costs about
+    3-5 points. The loss is larger in Prize games than in deck-out games, so it is not the deck running out. It is what A150 does
+    with the card (P28's reading), or the hold is right.
+  - Bill is between, and A150 already plays it in about 43% of the turns that start with it playable.
+  - Scoop Up at random held moments loses (-0.107, as C195's -0.105). Where the search names it, it leans +0.02 at both seeds:
+    same sign, each inside noise.
+  - The search's Trainer picks (P27: 51% of Trainer-legal decisions) win nothing on average, and the value predicts the sign of D at
+    about chance. P27's "the value knows" (R-critic-prefers) does not survive a playout test. That weakens T1 for this pilot, and it
+    supports §M.2 (b): learn move values from outcomes, not from the value's extrapolation.
+  - Caveat: everything here is under A150's own greedy follow-up. A better follow-up could change it (C195 Amendment 1, still open).
+- **Next:** the answer to Evan's rows 147-148 via the coordinator. M0 (the context probe) and L0 (does the line collapse?) are next.
+
+
+### #1572 · 2026-12-05 · P33 read (Evan's rows 147-148, his idea first) · Under A150's own play, a held Trainer forced at the moment it attacks or ends its turn loses (R-held-rightly); the Trainer plays its own search prefers come out level (between) · **Forcing each legal Trainer when A150 attacks or passes costs it about 3-5 points of win rate under its own follow-up at both seeds (reweighted -0.0504, SE 0.0091; -0.0293, SE 0.0101), most of it from Professor Oak (-0.20, -0.14) and Scoop Up (-0.11 at both), with PlusPower level and Bill between (-0.054, -0.014). The loss sits in the games the chosen line ended by Prizes (-0.113, -0.069) more than in deck-out games (-0.034, -0.011): by the row's own reading the follow-up wastes the card, not the long game. Where A150's own search prefers a Trainer its policy declined, playing it is level (-0.0021, -0.0012), Scoop Up's line positive but within noise (+0.020 at both). So under this player Evan's "play Trainers before attacking" does not pay; against the lists that is a diagnosis of the follow-up play, not of the cards**
+- **Done:** P33's chain ended at 11:31:54 CT (both samples, both seeds, then U1's per-turn counts beside). \`status\` and \`result\` of P33 in \`notes/plan.csv\`
+  (result lines copied by script). M0's chain started at 11:32:04, as queued.
+- **Evidence** (as printed, \`runs/P33/result.txt\`, \`checksum 406e88deb90e (65 lines)\`; every stage 0 game errors, 0 line errors, 0 missing, 0 cuts):
+  - `A s1 pooled: mean D -0.0548 (SE 0.0082), share above 0 0.1646, below 0 0.3434 | reweighted to the strata's natural shares (the band): -0.0504 (SE 0.0091) | the policy's mass on the forced card: mean 0.0302, median 0.0009, under 0.10 0.8969 (1057 units)`
+  - `A s2 pooled: mean D -0.0287 (SE 0.0090), share above 0 0.2026, below 0 0.2684 | reweighted to the strata's natural shares (the band): -0.0293 (SE 0.0101) | the policy's mass on the forced card: mean 0.0301, median 0.0008, under 0.10 0.9007 (1017 units)`
+  - `A s1 card Bill: 109 units, 106 games, mean D -0.0539 (SE 0.0165), share above 0 0.1009, policy mass mean 0.0829`
+  - `A s2 card Bill: 110 units, 105 games, mean D -0.0142 (SE 0.0135), share above 0 0.1273, policy mass mean 0.0884`
+  - `A s1 card PlusPower: 114 units, 113 games, mean D +0.0000 (SE 0.0120), share above 0 0.2018, policy mass mean 0.0208`
+  - `A s2 card PlusPower: 114 units, 110 games, mean D +0.0044 (SE 0.0131), share above 0 0.1667, policy mass mean 0.0178`
+  - `A s1 card Professor Oak: 124 units, 122 games, mean D -0.1996 (SE 0.0266), share above 0 0.0645, policy mass mean 0.0259`
+  - `A s2 card Professor Oak: 123 units, 118 games, mean D -0.1443 (SE 0.0254), share above 0 0.1301, policy mass mean 0.0381`
+  - `A s1 card Scoop Up: 91 units, 89 games, mean D -0.1071 (SE 0.0243), share above 0 0.1429, policy mass mean 0.0002 (under 100: a lead)`
+  - `A s2 card Scoop Up: 104 units, 100 games, mean D -0.1070 (SE 0.0237), share above 0 0.1250, policy mass mean 0.0004`
+  - `A s1 D by how the chosen line ended (per re-deal): prizes 0.258 of re-deals, D -0.1129 (SE 0.0163); deck-out 0.727 of re-deals, D -0.0343 (SE 0.0107); no-pokemon 0.015 of re-deals, D -0.0620 (SE 0.0708)`
+  - `A s2 D by how the chosen line ended (per re-deal): prizes 0.288 of re-deals, D -0.0691 (SE 0.0186); deck-out 0.696 of re-deals, D -0.0109 (SE 0.0114); no-pokemon 0.016 of re-deals, D -0.0769 (SE 0.0382)`
+  - `A s1 deck-outs per re-deal line: ended by deck-out chosen 0.7267, forced 0.7364; the seat lost by deck-out chosen 0.3167, forced 0.3668 (8456 pairs)`
+  - `A s2 deck-outs per re-deal line: ended by deck-out chosen 0.6957, forced 0.7119; the seat lost by deck-out chosen 0.3428, forced 0.3761 (8136 pairs)`
+  - `B s1 selection: searched 1524, the search picked a Trainer the policy did not choose at 697 (96 of Scoop Up), kept 269 (second coin 0.29), search lines 28462 (errors 0), selection seeds 3048, equal to an evaluation seed 0 (must be 0)`
+  - `B s1 pooled: mean D +0.0095 (SE 0.0104), share above 0 0.2751, below 0 0.2565 | reweighted to the strata's natural shares (the band): -0.0021 (SE 0.0138) | the policy's mass on the forced card: mean 0.0318, median 0.0001, under 0.10 0.8996 (269 units)`
+  - `B s2 selection: searched 1483, the search picked a Trainer the policy did not choose at 681 (101 of Scoop Up), kept 256 (second coin 0.29), search lines 27230 (errors 0), selection seeds 2966, equal to an evaluation seed 0 (must be 0)`
+  - `B s2 pooled: mean D +0.0110 (SE 0.0125), share above 0 0.2773, below 0 0.2266 | reweighted to the strata's natural shares (the band): -0.0012 (SE 0.0173) | the policy's mass on the forced card: mean 0.0170, median 0.0002, under 0.10 0.9453 (256 units)`
+  - `B s1 card Scoop Up: 96 units, 94 games, mean D +0.0195 (SE 0.0177), share above 0 0.2500, policy mass mean 0.0005 (under 100: a lead)`
+  - `B s2 card Scoop Up: 101 units, 96 games, mean D +0.0198 (SE 0.0193), share above 0 0.2574, policy mass mean 0.0006`
+  - `P33 band A (on the reweighted pooled mean, both seeds): R-held-rightly | Bill: between`
+  - `P33 band B (on the reweighted pooled mean, both seeds): between | Scoop Up: between`
+  - Per-turn play shares (beside; the share of turns that start with the card playable in which it was played):
+  - `A150 s1 per-turn play share (turns that start with the card playable; an attack ends the turn, so played in the turn is played before the attack): Computer Search 0.076 of 29174; Professor Oak 0.190 of 24787; PlusPower 0.068 of 24295; Item Finder 0.002 of 23191; Scoop Up 0.000 of 21219; Gust of Wind 0.185 of 16813; Rocket's Snea …`
+  - `A150 s2 per-turn play share (turns that start with the card playable; an attack ends the turn, so played in the turn is played before the attack): Computer Search 0.077 of 28981; PlusPower 0.065 of 24984; Professor Oak 0.192 of 24522; Item Finder 0.002 of 23455; Scoop Up 0.000 of 20757; Gust of Wind 0.186 of 16679; Rocket's Snea …`
+  - `U1 s1 (beside) per-turn play share (turns that start with the card playable; an attack ends the turn, so played in the turn is played before the attack): Professor Oak 0.145 of 22711; Computer Search 0.128 of 19131; Gust of Wind 0.126 of 16724; Bill 0.218 of 16609; Scoop Up 0.031 of 16380; Item Finder 0.088 of 13386; PlusPower 0 …`
+  - `U1 s2 (beside) per-turn play share (turns that start with the card playable; an attack ends the turn, so played in the turn is played before the attack): Professor Oak 0.148 of 22390; Computer Search 0.134 of 18831; Bill 0.224 of 16119; Scoop Up 0.028 of 16048; Gust of Wind 0.128 of 15989; Item Finder 0.091 of 12884; PlusPower 0 …`
+- **Found:**
+  - Professor Oak forced before the attack is the largest single loss (it discards the hand), and Scoop Up forced at a random attack decision loses
+    about 11 points: both cards are situational, so a forced play at an arbitrary decision measures the average, not the right moment.
+  - The seat loses more games by deck-out when forced to play (s1 0.317 to 0.367, s2 0.343 to 0.376 of re-deal lines): the draw Trainers bring the
+    deck-out forward under A150's long games (archive #69's direction).
+  - Where its own search names the moment (B), the play is level, not positive: under A150's follow-up even the situations its value picks do not win
+    games. With P28 (Computer Search held rightly under its own follow-up) this points again at the play after the card, so a fix that only revives
+    Trainer plays (P7b's line) should not be expected to move the price.
+  - A150 plays Bill in 0.42-0.43 of turns it starts playable, Scoop Up 0.000, Item Finder 0.002; U1, on the spec's game, plays Bill 0.22, PlusPower
+    0.22-0.23 and Scoop Up 0.03: the human-free base uses its Trainers differently, not less.
+  - D_V agrees with D's sign on 0.54-0.59 of the clear units: A150's value reads these forced plays little better than chance.
+- **Next:** for research and the auditor: what Evan's question leads to (the follow-up play, M0's contrasts, which read next). M0 is running, then L0.
