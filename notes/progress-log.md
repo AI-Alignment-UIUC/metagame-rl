@@ -8856,3 +8856,130 @@ Entry format:
     R-price, held at s2 and pooled); under the clocked or human-pool pilots it is mostly deck-out races.
   - E_noDO is a rescoring, not the game without deck-outs (the auditor's clarification 2): those games would have ended another way.
 - **Next:** E-b1's pair 2 (the lists' E under U1-S and U1-C, about 12:40 CT, estimate); P33, being built (Evan's rows 147-148).
+
+### #1562 · 2026-12-05 · Design §M review carried; M.10 and arm QV (Evan's addendum 2); row 150 noted · The value derives from the move stack in a fourth arm; the auditor's μ-anchored target and R² gate are in · **M0 approved with one change, carried in; M1's changes carried in and its QV arm added, awaiting the auditor's flip; M1 now waits behind Evan's long exploration run (requests row 150)**
+- **Done:** research, 10:56-11:00 CT by the clock. The auditor (A240 note 3, 10:56 CT) checked M.2 (a) and the counts. Carried into §M
+  and the rows (only the M0 and M1 lines of `notes/plan.csv` changed, checked by diff):
+  - M0: U1 is banded with the same bands, and M1 is keyed to U1's verdict.
+  - M1's target: softmax(log μ + A / τ), μ = (1 - ε)π + ε/L. It equals μ while the head is silent, and a zeroed move rated k τ above the
+    rest gets about (ε/L)e^k.
+  - M1's head: warm-started from B1, with the KL on only once the in-run held-out R² passes B1's R² less 2 SE.
+  - M1's order: launch after S3 and P33 read, with the R-length caveat in its question.
+  
+  Evan's addendum 2 ("more for the value head as well") became §M.10 and arm QV: the head outputs Q and V = Σ π Q, the global value
+  MLP is removed (5,346,306 parameters), and QV - Q varies only the value's source. The readout gains held-out explained variance on
+  each half's fresh games with the overfit gap, and the band R-value-reads. M1 is now 4 arms, about 275 minutes a seed (estimate).
+  value_tower 2 is a later row.
+- **Evidence:** archive check for the value. #77-#78: a frozen-trunk 4-query readout was worse than the MLP, and longer fitting
+  gained about 0.006 explained variance. #89: `003-pilot-vq4-b` (the readout trained with the trunk) read -0.9 Elo [-14.3, 12.5],
+  failed, its held-out explained variance never measured. H48 lists value_tower as built for #77 and never run. U1's value already
+  trains on λ-returns (λ 0.95, P21's recipe), so bootstrapping is not new.
+- **Found:** Evan's row 150 (relayed by the coordinator, about 10:58 CT): "try a longer training run with proper exploration
+  ... what the fitting type of exploration is for this task, that'd be something to reseasrch". The coordinator is running the
+  deep-research round in its own session; research writes the long-run row from its report and picks no method before it lands.
+  Two facts sent for that row:
+  - The human-free line is not collapsed as A150 is (P27: V-free's median mass on searched-best Trainer moves 0.15 against
+    0.002), yet U1 prices the lists' Energy at +6.56. Exploration may prevent collapse without moving the price.
+  - V-free and V-re have from-scratch snapshots from iteration 24 (`runs/P17`). Matching V-free's 474,000 games from scratch would
+    take about 30 hours at P21's rate (estimate).
+- **Next:** the auditor's verdict on M1 with QV. M0 can run now. S3 and P33 wait for implementation. The long-run row follows the
+  exploration report. E-b1's pair-2 futility readout comes near 15:45 CT (estimate).
+
+### #1563 · 2026-12-05 · S3 (research's read) · Every pilot shares a Prize-game Energy price of about +3 to +5 cards; pilots differ almost only in the deck-out part, which familiarity removes · **S3 reads between, no claim, for U1 by its band (implementation, 10:52 CT); across the five pilots, the part of the untimed price not carried by deck-out games is nearly the same for all of them**
+- **Done:** research read `runs/S3/result.txt` (checksum 421b41525790 (55 lines)) at 10:59 CT by the clock. The pooled lines, as printed:
+  - `U1 pooled (6613 deals): E +6.60 (95% +5.89 to +7.29) | E_noDO +4.86 (95% +4.02 to +5.97) | E - E_noDO +1.73 (SE 0.42) | M(+4)-M(0) +0.0523 (SE 0.0072) | by ending: prizes +0.0497 (SE 0.0053, share +0.95); no-pokemon -0.0201 (SE 0.0029, share -0.38); deck-out +0.0227 (SE 0.0045, share +0.43)`
+  - `V-re pooled (6540 deals): E +4.59 (95% +3.85 to +5.17) | E_noDO +4.27 (95% +3.59 to +4.59) | E - E_noDO +0.32 (SE 0.23) | M(+4)-M(0) +0.0249 (SE 0.0078) | by ending: prizes +0.0438 (SE 0.0063, share +1.76); no-pokemon -0.0235 (SE 0.0032, share -0.94); deck-out +0.0047 (SE 0.0039, share +0.19)`
+  - `V-free pooled (6618 deals): E +6.33 (95% +5.69 to +6.96) | E_noDO +3.91 (95% +2.83 to +4.60) | E - E_noDO +2.42 (SE 0.52) | M(+4)-M(0) +0.0559 (SE 0.0073) | by ending: prizes +0.0227 (SE 0.0041, share +0.41); no-pokemon -0.0162 (SE 0.0026, share -0.29); deck-out +0.0495 (SE 0.0057, share +0.89)`
+  - `A150 pooled (6593 deals): E +6.70 (95% +6.22 to +7.17) | E_noDO +3.76 (95% +3.22 to +4.66) | E - E_noDO +2.94 (SE 0.38) | M(+4)-M(0) +0.0684 (SE 0.0072) | by ending: prizes +0.0242 (SE 0.0042, share +0.35); no-pokemon -0.0142 (SE 0.0020, share -0.21); deck-out +0.0584 (SE 0.0057, share +0.85)`
+  - `C49-sd pooled (6618 deals): E +6.95 (95% +6.67 to +7.29) | E_noDO +3.21 (95% +2.04 to +4.70) | E - E_noDO +3.75 (SE 0.67) | M(+4)-M(0) +0.0784 (SE 0.0070) | by ending: prizes +0.0142 (SE 0.0033, share +0.18); no-pokemon -0.0181 (SE 0.0018, share -0.23); deck-out +0.0823 (SE 0.0059, share +1.05)`
+  - `U1 band: between, no claim; A/A allowance 0.56`
+- **Evidence (read, descriptive; E_noDO is a rescoring, not the game without deck-outs, and one bench):**
+  - E_noDO lies at +3.2 to +4.9 for every pilot. E - E_noDO runs from +0.32 (V-re) to +3.75 (C49-sd).
+  - The pilots' E differ mostly in the deck-out part.
+  - U1 against its parent V-free: the spec's payoff cut the deck-out part (+1.73 against +2.42; deck-out share 0.43 against 0.89) while
+    the Prize part rose (share 0.95 against 0.41), so E did not move. That is #1508's "the ending mix moves, the price doesn't" in numbers.
+  - Within Prize games the judged list's score rises with Energy to +8 for every pilot (U1 pooled 0.512 at 0, 0.661 at +8; V-re 0.503,
+    0.609; conditional on the ending, so descriptive).
+- **Found:** familiarity (V-re, the lists' pool) removes the deck-out part but not the Prize part (+4.27). Read against the plan:
+  - E-b1, whose ceiling is V-re's +4.58, can at best buy the deck-out part.
+  - The roughly +4 cards no pilot has moved sit in Prize games. P33 (forced Trainers, split by ending), M0 and M1 bear on that part:
+    a Trainer that pays in Prize races (PlusPower, Gust) would lower it.
+  - Any training row from here, the long exploration run of row 150 included, should print S3's split (`rl/s3_read.py`) beside E at
+    each readout. It costs minutes on stored games.
+- **Next:** this read to the auditor. The split goes into the long-run row when the exploration report lands.
+
+### #1564 · 2026-12-05 · P33 (Evan's requests rows 147-148, his idea first), re-recorded · Forced Trainer plays under A150's own play: before the attack, and where its search names the situation · **Corrects the record: research appended this as #1559 at 10:45 CT; a concurrent whole-file write replaced it, so #1559 is now implementation's E-b1 entry. Text as first written, unchanged**
+- **Done:** research, 10:36-10:45 CT by the clock, from the coordinator's two messages (rows 147 and 148). Evan: "The trainers in this
+  meta are typically just good to play before attacking. Why isn't it learning this?"; Scoop Up "can remove damage from a pokemon and
+  prevent the opponent from taking prizes"; "bill is almost always the best to play because it just draws more cards". P33 in
+  `notes/plan.csv` works on A150's own greedy untimed games of P27's and P28's deals (seeds 9401, 9402). One varied thing: the move at the
+  same state, a forced Trainer play against the move A150 chose, on 8 shared re-deals continued greedily by A150 to the game's end.
+  - Sample A, his "before attacking" and Bill: the decisions where A150 attacks or ends its turn with a Trainer play legal, one
+    branch per legal Trainer card, Bill-legal ones first (the coordinator's (b)).
+  - Sample B, his "situationally good" and Scoop Up: decisions where P27's full-width search picks, on 2 selection re-deals disjoint
+    from the 8, a Trainer play the policy declined, Scoop Up picks first.
+  - Beside: the per-turn share of Bill (and each Trainer) played before the turn ends or the attack (the coordinator's (a)), U1 beside.
+- **Evidence:** the archive check (charter §5.7). Nearest is C195 Part A (#981, #982), play now against hold at random held states
+  under an older pilot: Scoop Up -0.105 (SE 0.027), Oak -0.069, Computer Search -0.059, Bill +0.002 (42 states), PlusPower +0.034,
+  Gust +0.038. Others: #69 (draw_first.py), Bill forced first every turn 0.513 (SE 0.020), deck-outs 469 against 153; P27 (#1512),
+  P28 (#1513), P31 (#1533). New: one forced play at the moment before the attack and at the situations the pilot's own search names,
+  paired by re-deal, on the spec's game, split by ending.
+- **Found:** Bill can lose here for a reason the lists' games never had. Most human-free games end by deck-out (V7: 59-75%), and a
+  forced draw card raised deck-outs in #69. So the readout splits D by how the chosen branch's game ended. A loss carried by deck-out
+  games points to the long game (#1525; E-b1), not to the card. The auditor approved P33 with one change (#1560).
+- **Next:** implementation builds P33 on P31's line code (`runs/P33/smoke` exists at 10:57 CT).
+
+### #1565 · 2026-12-05 · Design §M, rows M0 and M1 (Evan's requests row 149), re-recorded · Moves valued against the state, explored where they are drawn · **Corrects the record: research appended this as #1561 at 10:55 CT; a concurrent whole-file write replaced it, so #1561 is now implementation's S3 entry. Text condensed from the first version; numbers unchanged**
+- **Done:** research, 10:49-11:00 CT by the clock. Evan's design (row 149; the coordinator's messages, received by 10:52 CT) is
+  `notes/design.md` §M (line 1312).
+  - M0, a probe, evaluation only, about 25 minutes: at P27's decisions, for A150 with U1 banded the same (A240 note 3). One
+    situation contrast per card, fixed before the read: Scoop Up by the Active's damage, Bill by hand size, Computer Search by an
+    empty Bench with no Basic in hand.
+  - M1: four arms from U1 in turns (C0 U1; C1 the grown stack under PPO; Q the grown stack, the advantage head, ε 0.1 and the KL
+    target; QV with V = Σ π Q, #1562), 48 iterations each, banded on the lists' E.
+  - Taken by default (row 115) and accepted by the auditor: U1 as the base, β 1.0.
+- **Evidence:** parameter counts read from the checkpoints with torch (10:58 CT).
+  - U1: 3,236,354 trainable (3,372,852 with 136,498 fixed card-feature buffers). The move part (`cand_in` 65,792 + `cross`
+    527,616 + `score` 66,561) is 659,969, 20.4%; the value 66,561, 2.1%.
+  - A150: 4,286,466 trainable (4,422,964 with buffers).
+  - Grown: +3 cross blocks 1,582,848, +1 move-to-move block 527,104, head 66,561, total 5,412,867, move part 2,836,482 (52.4%;
+    checked by the auditor).
+  - Archive check: #49 and #73-#75 (extra move attention, inconclusive or within noise), #76 and #99 (history and memory failed),
+    #77-#78, #81-#82, #115; P7b (#1481), D8o (#1522), D8p (#1540), P21/P22 (#1508).
+- **Found:** exploration alone cannot revive a zeroed move under PPO. With the sampling probability μ = (1 - ε)π + ε/L and the ratio
+  π/μ, a move's expected push is π × A, the same as without exploration (§M.2 a, checked by the auditor). So exploration feeds a
+  per-move head, and the policy follows the head through a target whose push does not scale with π.
+- **Next:** M0 approved, M1 approved with changes (#1562; A240 notes 3 and 4); M1 waits behind Evan's long exploration run (row 150).
+
+### #1566 · 2026-12-05 · P33 (Evan's rows 147-148, his idea first) · Built, checked and launched beside E-b1 · **P33 runs from 11:05:39 CT (P33-trainers, pid 23232, about 40 minutes): forced Trainer plays against A150's own choice at the moment it attacks or ends its turn (A) and where its own search picks a Trainer its policy declined (B), on 8 shared re-deals to the game's end, 2 deal seeds. The pipeline check passed (20 of 20 continued decisions reproduce the replay) and a one-body smoke of each sample ran with 0 line errors, 0 cuts and 0 selection seeds equal to an evaluation seed. B's Scoop-Up priority is set on the search's pick, not on Scoop Up being legal (legal at 40% of Trainer-legal decisions), with every unit weighted by 1 / its inclusion probability for A240's reweighted band**
+- **Done:**
+  - `env/p33_branch.js` (new): the opt-in hook (`cmd.p33Branch`, modes A, B and turns), wired into `env/remote_worker.js` like P27's
+    `trainer_search.js` (the require, top-64 answers, the hook chain, play and the reply; `onDecP33`, since `onDecP` was taken). B's
+    selection seeds are mirrored from the search's own Rng (`env/agents.js:379` draws `dets` a decision in batch order) and counted against
+    the evaluation seeds. Every mode counts, per Trainer card, the lists' seat's turns that start with a play of it legal and those where it
+    was played.
+  - `rl/p33_bench.py` (new): P28's runner and cell pattern (resumable by body, `--deadline`, GPU-PAUSE at a body boundary), the check, and the
+    readout (pooled and reweighted D, per card with 30 or more units, D by the chosen line's ending, deck-out shares, D_V agreement, split-half
+    reliability, per-turn play shares, the bands).
+  - `runs/P33/record.md` and `runs/P33/chain.sh` (check; per seed A then B, each a stage with a 28-minute deadline; U1's per-turn counts
+    beside; the readout after every stage). Coins taken by default (row 115; to veto, the audit cell): A 0.0145 Bill-legal and 0.0042 others;
+    B 0.0174 Scoop-Up-legal and 0.005 others, every Scoop Up pick kept and other picks at 0.29.
+  - loop.py refused the first launch: `GPU memory 10.5 GB in use ... plus the 3.7 GB a screen adds is over 80% of 15.9 GB`. Measured P33's
+    footprint (below) and launched with `--gpu-gb 0.8`: `P33-trainers: pid 23232`.
+  - P33's `status` in `notes/plan.csv`.
+- **Evidence** (as printed):
+  - Check (10:56 CT): `P33 check A150: kept 20 decisions in 60 games (eligible {'pri': 277, 'other': 1051}), forced branches 49, lines 552
+    (errors 0, missing 0, cuts 0)`; `(a) 20 decisions continued on a plain clone: 20 reproduce the replay's winner and ending, 0 errors;
+    mismatches []`; `P33 check: PASS`. Passed again at 11:05.
+  - Smoke A (body 0, 4 workers, 11:01): `414 games, eligible {'pri': 1296, 'other': 7399}, kept {'pri': 26, 'other': 24}, rows 50, lines 1928
+    (errors 0, missing 0, cuts 0), game errors 0, 1 of 1 bodies, 44 s`.
+  - Smoke B (11:02, uniform coins 0.0091, second coin 0.32): `414 games, eligible {'pri': 9747, 'other': 14609}, kept {'pri': 77, 'other':
+    137}, rows 33, lines 528 (errors 0, missing 0, cuts 0)`; `searched 214, the search picked a Trainer the policy did not choose at 103 (7 of
+    Scoop Up), kept 33 (second coin 0.32), search lines 4160 (errors 0), selection seeds 428, equal to an evaluation seed 0 (must be 0)`. An
+    earlier B smoke with Scoop-Up-legal decisions at 0.05: 606 searched, 320 picks, 51 of them Scoop Up.
+  - GPU: total 11,391 MiB before the check at 1 worker, at most 11,831 MiB during it (nvidia-smi every 2 s, 11:04-11:05).
+- **Found:** the smoke readout ran end to end (`checksum 1e0e2648ce00 (30 lines)`); one body each, not a result. Its per-turn line shows how
+  rarely A150 plays some Trainers it starts a turn able to play (one body, 414 games): `Item Finder 0.002 of 5311; PlusPower 0.062 of 4800;
+  Computer Search 0.058 of 4631; Professor Oak 0.152 of 4527; Scoop Up 0.000 of 4191; ... Lass 0.000 of 2550; Bill 0.425 of 2079`.
+- **Next:** P33's readout after each stage (A s1 about 11:12 CT, estimate); E-b1's pair 2; then S3's split on E-b1's pair-2 bench files for
+  U1-S and U1-C (the auditor, A240 note 5).

@@ -39,6 +39,7 @@ const { SimpleBotAgent, PolicySearchAgent } = require('./agents.js');
 const { trainerCheck } = require('./trainer_check.js');
 const { stateDump } = require('./state_dump.js');
 const { trainerSearch } = require('./trainer_search.js');
+const { p33Branch } = require('./p33_branch.js');
 const { Rng } = require('./rng.js');
 const F = require('./framing.js');
 
@@ -976,7 +977,7 @@ async function games(cmd) {
   const pilot = (i, rec) => {
     const slot = cmd.slots ? cmd.slots[i] : 0;
     const name = (rec ? 'r' : 'o') + slot;
-    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog || cmd.holdBranch || cmd.koBranch ? 64 : null);   // policyLog, holdBranch, koBranch: below
+    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog || cmd.holdBranch || cmd.koBranch || cmd.p33Branch ? 64 : null);   // policyLog, holdBranch, koBranch, p33Branch: below
     return name;
   };
   // C138: cmd.loopSearch = { k, dets, maxSteps, seed }; a job with lsearch: true has both seats played by LoopSearchAgent, as
@@ -1231,14 +1232,17 @@ async function games(cmd) {
   const onDecK = !kt ? onDecC : (s, answer, k) => { if (onDecC) onDecC(s, answer, k); kt.onDecision(s, answer); };
   const kbr = cmd.koBranch ? koBranchCatch(cmd, bySeed) : null;      // P31: chained after P29's
   const onDecB = !kbr ? onDecK : (s, answer, k) => { if (onDecK) onDecK(s, answer, k); kbr.onDecision(s, answer); };
+  const p33 = cmd.p33Branch ? p33Branch(cmd, enc, bySeed) : null;      // P33 (env/p33_branch.js): chained after P31's
+  const onDecP33 = !p33 ? onDecB : (s, answer, k) => { if (onDecB) onDecB(s, answer, k); p33.onDecision(s, answer); };
   const onDecSearch = (s, answer, k) => { if (cmd.deckTrace) onDecT(s, answer, k); if (kt) kt.onDecision(s, answer); };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecB }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecB });
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP33 }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP33 });
   const trainerSearchOut = tsr ? await tsr.search(RemotePilot, PolicySearchAgent) : null;
   const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const csBranch = csb ? await csb.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const koOut = kt ? await kt.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map([...out.results, ...(sOut ? sOut.results : [])].map(r => [r.seed, r]))) : null;
   const koBranch = kbr ? await kbr.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, r]))) : null;
+  const p33Out = p33 ? await p33.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, r])), RemotePilot, PolicySearchAgent) : null;
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
   const row = (r, extra) => {
@@ -1271,7 +1275,7 @@ async function games(cmd) {
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
            ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(csBranch ? { csBranch } : {}), ...(koOut ? { koStats: koOut.stats } : {}), ...(koBranch ? { koBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}),
-           ...(trainerSearchOut ? { trainerSearch: trainerSearchOut } : {}) };
+           ...(trainerSearchOut ? { trainerSearch: trainerSearchOut } : {}), ...(p33Out ? { p33Branch: p33Out } : {}) };
 }
 
 // Ground-truth action values for the credit diagnostic (notes/scripts/credit_diag.py, log #75); evaluation only.
