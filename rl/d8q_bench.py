@@ -133,7 +133,8 @@ def read() -> list:
             L.append(f"{NAME[arm]} capped search lines {s.get('capped', 0)} of {s.get('lines', 0)} ({s.get('capped', 0) / max(s.get('lines', 1), 1):.4f})")
     L.append("Beside: " + U1_D8P)
     fits = {}
-    for hi, what in ((8.0, "clamped to -4..+8 as D8o's, past +4 extrapolated from three levels; the band's"), (4.0, "clamped to -4..+4 as D8p's, beside")):
+    show = lambda v, hi: "+4 or more" if hi == 4.0 and v >= 3.99 else f"{v:+.2f}"     # V7's form for a clamped E
+    for hi, what in ((4.0, "clamped to -4..+4 as D8p's; the band's (the auditor, 20:39 CT)"), (8.0, "the vertex let run to +8, past +4 extrapolated from three levels; beside")):
         f, n = e_fit(C, hi)
         if f is None:
             L.append(f"E ({what}): not read ({n} deals with all three levels in every arm)")
@@ -141,12 +142,12 @@ def read() -> list:
         est, bs = f
         fits[hi] = f
         L.append(f"E ({what}; {n} deals): " + " | ".join(
-            f"{NAME[a]} {est[a]:+.2f} (95% {np.percentile(bs[a], 2.5):+.2f} to {np.percentile(bs[a], 97.5):+.2f})" for a in ARMS)
+            f"{NAME[a]} {show(est[a], hi)} (95% {np.percentile(bs[a], 2.5):+.2f} to {np.percentile(bs[a], 97.5):+.2f})" for a in ARMS)
             + f" | E H2-V minus G-V {est['H2'] - est['G']:+.2f} (SE {float(np.std(bs['H2'] - bs['G'], ddof=1)):.2f}, paired by deal)")
-    if 8.0 not in fits:
+    if 4.0 not in fits:
         L.append("D8q band: not read (all three levels needed in H2-V and G-V)")
         return L
-    est, bs = fits[8.0]
+    est, bs = fits[4.0]
     d, dse = est["H2"] - est["G"], float(np.std(bs["H2"] - bs["G"], ddof=1))
     lo = float(np.percentile(bs["H2"], 2.5))
     near = -d > 2 * dse + MARGIN and lo <= 2.0
@@ -154,7 +155,7 @@ def read() -> list:
     band = ("no claim: both hold" if near and high else
             "R-familiar-depth-near: a judge that knows the decks and looks two turns ahead prices the lists near their count untimed" if near else
             "R-familiar-depth-high: even familiar and two turns deep, the judge wants more Energy untimed" if high else "between, no claim")
-    L.append(f"D8q band (the auditor's, on E clamped to -4..+8; one seed: a lead): {band} | E H2-V minus G-V {d:+.2f} (2 SE plus {MARGIN} = "
+    L.append(f"D8q band (the auditor's, on E clamped to -4..+4; one seed: a lead): {band} | E H2-V minus G-V {d:+.2f} (2 SE plus {MARGIN} = "
              f"{2 * dse + MARGIN:.2f}) | E H2-V's 95% interval low end {lo:+.2f} (against +2)")
     h2p, h2pse, _ = R[("H2", 0, 4)]
     cd, cdse, _ = R[("H2-G", 0, 4)]

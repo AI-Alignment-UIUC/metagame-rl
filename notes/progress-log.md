@@ -8587,3 +8587,26 @@ Entry format:
   recomputes from the stored cells without rerunning.
 - **Stages:** G-V (greedy, all three levels), then H2-V levels 0 (P29's trace), +4 and -4 in stages that start a list only within 13 minutes (19 at -4's
   4 deals), then H1-V beside; a capped-line check and a readout after each stage.
+
+### #1548 · 2026-12-04 · D10 (the auditor's A237 note, 20:37 CT) · Approved with one change, carried in: the drift bands read direction across the 8 seats · **A median over 8 seats moved by 4-15 swaps can shift 1-2 cards by chance, so D10 now reads sign counts. R-drift-heavy: at least 7 of 8 seats' basic Energy up (sign test p about 0.035), or the low seats past 20, or Trainers down by more than 4 in at least 6 of 8. R-drift-spread: at most 5 of 8 moving the same way, with the low seats under 20. It stops after cycle 1 if heavy is met. One seed and one judge, a lead**
+- **Done:** Research agent, 20:37-20:39 CT by the clock. Rewrote D10's `band_effect`, `band_null`, `stop_rule`, `readout` and
+  `status`. `notes/plan.csv` has 89 rows. Told implementation, which builds it to run after D8q.
+- **Evidence:** D10's audit cell as written (`approve with one change (A237 note, 20:37 CT 12-04) ...`). No games.
+- **Found:** a fourth threshold of mine read a statistic, a median over 8 seats, whose chance spread was near the band. Sign
+  counts across units are the right read when the units are few.
+- **Next:** D8q, then D10.
+
+### #1549 · 2026-12-04 · D10 built and queued after D8q; D8q's band moved to the -4..+4 clamp and its traced stages cut to 6 workers · Eight seats from C30's generator, its pipeline check passed; D8q relaunched after its greedy cell pushed free RAM to 5.7 GB · **D10 (research, design §E.3c's D-only pilot; approved with one change, the auditor's A237 note 20:37 CT: bands by seat sign counts, stop after cycle 1 on R-drift-heavy) is built and queued behind D8q. Its seats are drawn (P/T/E from 4/45/11 at 9 basic Energy to 3/21/36 at 33), and both checks passed: the start decks are legal at their targets, and D7's 15-swap batch reproduces from its stored lists to 1e-9. On D8q, the auditor moved the band to E clamped at -4..+4 (20:39 CT), and the chain was restarted at 20:42:43 CT with 6 workers in the traced stages, after G-V's traced cell at 8 workers took free RAM to 5.7 GB**
+- **Done:** `rl/d10_bench.py` (new: `--build`, `--check`, `--time`, `--matrix`, `--cycle`, `--read`; D9's cycle for 8 seats, D9's code given the untimed game
+  by setting rl/block_bench's clock to 0 inside the bench), `runs/D10/chain.sh`, `runs/D10/record.md`, `runs/D10/start-decks.txt`. A waiter in
+  implementation's session launches `D10-seats` through loop.py at D8q's end with 11 GB free. D8q: `rl/d8q_bench.py`'s band on the -4..+4 clamp,
+  a clamped E printed "+4 or more", the vertex let run to +8 beside; its record updated.
+- **Evidence:** `D10 check 1: the 8 start decks legal (60 cards, construction rules) at basic Energy 9, 12, 16, 19, 23, 26, 30, 33: passed`; `D10 check 2:
+  D7's batch from runs/D7's two stored lists: 15 swaps against 15 stored, 15 identical (in, out, score to 1e-9), predicted +0.495006 against +0.495006:
+  passed` (free RAM low 7.1 GB during it, beside D8q). D8q: free RAM 11 GB at its start, 6.0 GB at 20:38:36 and 5.7 GB at 20:42:09 CT with G-V's
+  traced cell at 8 workers (2 of 4 lists done); chain stopped 20:42:27, relaunched 20:42:43 CT (pid 50868); `D8q G-V done 2026-12-04 20:44:14`.
+- **Taken by default (row 115), D10:** (1) D9's price list and fit, since the shuffle covariate the row names is in no code and read R-no-gain (T1,
+  #1236); (2) cycle 1 prices the whole legal pool at 6,250 blocks; (3) a seat's field is the other 7 seats at the cycle's start; (4) a second
+  cycle unless R-drift-heavy or cycle 1's games pass 60 minutes; (5) a list's 0.5 results (draws or cuts) over 1% stop the run, since price_bench
+  keeps no winner. To veto any, say which before D8q ends (about 22:20 CT); none changes a game already run.
+- **Next:** D8q runs to about 22:20 CT; D10's repricing-time pilot then prints the rate and projected minutes a cycle before the climb starts.
