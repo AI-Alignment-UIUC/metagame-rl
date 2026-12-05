@@ -9209,3 +9209,30 @@ Entry format:
     is visible on U1, M1's start.
 - **Next:** L0 runs from 12:09:36 (U1 stage 3, then V-free's final and iterations 24, 49, 74). M1's design question (B1's head) is with research and the
   auditor; M0 adds that U1's policy is blind to at least one situation its value reads.
+
+
+### #1575 · 2026-12-05 · L0 read (the gate of L1 and L2, Evan's row 150) · Between: no checkpoint's policy has clearly collapsed on the Trainer plays its own search prefers, and none but V-free's final is clearly alive · **The policy's median mass on its own search's best Trainer play is 0.066 for U1 (95% 0.049 to 0.117) and, along V-free's lineage, 0.062 at iteration 24, 0.025 at 49, 0.040 at 74 and 0.171 at its final checkpoint (0.122 to 0.211; P27 measured 0.1557, so the final reproduces). Every interval but the final's straddles 0.05, so the band reads between and L1 and L2 wait (taken by default, row 115). The lineage dips in mid-training and recovers by 474,000 games, and the policy is selective at every checkpoint (1.5 to 2.5 times the Trainer mass where its search prefers a Trainer)**
+- **Done:** L0's chain ran 12:09:36-12:21:24 CT (U1 at 1 worker beside E-b1's training, the four V-free checkpoints at 4 workers during E-b1's level-D
+  stage), the five checkpoints in the auditor's order, a readout after each. `status` and `result` of L0 in `notes/plan.csv`.
+- **Evidence** (as printed, `runs/L0/result.txt`, `checksum 6e32d57153ad (13 lines)`; 0 game errors and 0 line errors at every checkpoint):
+  - `U1-st3: bodies 8, games 3312 (errors 0), searched 264, lines 9372 (errors 0, capped 12), 240 s`
+  - `U1-st3: searched-best is a Trainer at 0.3295 (87 decisions, 87 games); median mass on it 0.0660 (95% 0.0492 to 0.1174), under 0.10 0.5402 | selectivity 1.584 (0.4122 over 0.2602) | mean entropy at Trainer-legal decisions 1.051 | mass by card where legal: Bill 0.1607 (75); PlusPower 0.1407 (48); Computer Search 0.0846 (77); Gust of Wind 0.1254 (73); Scoop Up 0.0519 (82)`
+  - `Vfree-final: bodies 8, games 3312 (errors 0), searched 242, lines 8392 (errors 0, capped 15), 116 s`
+  - `Vfree-final: searched-best is a Trainer at 0.3554 (86 decisions, 84 games); median mass on it 0.1712 (95% 0.1218 to 0.2111), under 0.10 0.3837 | selectivity 1.504 (0.4833 over 0.3214) | mean entropy at Trainer-legal decisions 1.386 | mass by card where legal: Bill 0.2235 (58); PlusPower 0.1419 (50); Computer Search 0.1516 (60); Gust of Wind 0.1099 (72); Scoop Up 0.0436 (59)`
+  - `Vfree-it24: bodies 8, games 3312 (errors 0), searched 292, lines 13060 (errors 0, capped 0), 111 s`
+  - `Vfree-it24: searched-best is a Trainer at 0.6336 (185 decisions, 179 games); median mass on it 0.0615 (95% 0.0439 to 0.0772), under 0.10 0.6378 | selectivity 2.480 (0.3502 over 0.1412) | mean entropy at Trainer-legal decisions 1.573 | mass by card where legal: Bill 0.1010 (116); PlusPower 0.1160 (76); Computer Search 0.0465 (174); Gust of Wind 0.0503 (147); Scoop Up 0.0066 (120)`
+  - `Vfree-it49: bodies 8, games 3312 (errors 0), searched 305, lines 13107 (errors 0, capped 1), 114 s`
+  - `Vfree-it49: searched-best is a Trainer at 0.5377 (164 decisions, 160 games); median mass on it 0.0253 (95% 0.0128 to 0.0515), under 0.10 0.7012 | selectivity 2.120 (0.2953 over 0.1393) | mean entropy at Trainer-legal decisions 1.268 | mass by card where legal: Bill 0.1199 (77); PlusPower 0.0837 (119); Computer Search 0.0309 (191); Gust of Wind 0.0396 (162); Scoop Up 0.0020 (134)`
+  - `Vfree-it74: bodies 8, games 3312 (errors 0), searched 253, lines 10664 (errors 0, capped 0), 100 s`
+  - `Vfree-it74: searched-best is a Trainer at 0.5257 (133 decisions, 127 games); median mass on it 0.0400 (95% 0.0249 to 0.0615), under 0.10 0.6992 | selectivity 2.003 (0.3047 over 0.1521) | mean entropy at Trainer-legal decisions 1.361 | mass by card where legal: Bill 0.0894 (104); PlusPower 0.0766 (109); Computer Search 0.0501 (146); Gust of Wind 0.0336 (121); Scoop Up 0.0037 (107)`
+  - `L0 sides of 0.05 (95% interval): U1-st3 straddles, Vfree-final above, Vfree-it24 straddles, Vfree-it49 straddles, Vfree-it74 straddles`
+  - `L0 band: between, no claim (L1 and L2 wait, taken by default, row 115)`
+- **Found:**
+  - The samples are thinner than the row's 300: 242-305 searched decisions a checkpoint, of which 86-185 had a Trainer as the searched-best, so the
+    intervals are wide; with 2-3 times the decisions the mid-lineage points (0.025, 0.040) would likely fall below 0.05 or clear it. One seed (9401),
+    as the auditor allowed for a gate.
+  - V-free's early checkpoints search toward Trainers far more often (0.63 and 0.54 of Trainer-legal decisions at iterations 24 and 49, against 0.36 at
+    the final) while putting little mass on Scoop Up (0.002-0.007, against 0.04-0.05 at the final and for U1).
+  - U1, the base of M1, E-b1 and any L1/L2, sits at 0.066 with selectivity 1.58: alive enough that exploration alone is an unlikely lever, in line with
+    S3's reading that the price is mostly the Prize race.
+- **Next:** L1 and L2 wait on research and the auditor (between, by the row's default). E-b1's pair 2 is in its level-D stage.
