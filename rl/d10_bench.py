@@ -212,7 +212,7 @@ def matrix(tag: str, workers: int) -> None:
     try:
         replies = []
         for shards in shards_for(jobs, workers, keyed=True):
-            msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
+            msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 16, "valueAtTurn": 0,   # 16: koTrace held 1.25 GB a worker at 64
                      "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": 0, "koTrace": True} for s in shards]
             replies += rp.collect(msgs, models, "cuda")
     finally:

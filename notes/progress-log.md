@@ -8646,3 +8646,34 @@ Entry format:
   not move the price but slows V-re's closing, as it did U1's in D8p (0.604 against greedy's 0.676 there; 0.464 here). The H2-V vertex let run to +8
   is +5.00 with a wide interval, and the auditor ruled it extrapolation.
 - **Next:** D10 launches from this end line (its repricing-time pilot first).
+
+### #1552 · 2026-12-04 · D8q (research's read), the clock fork updated · The familiar judge, searched two turns deep, prices the lists as its greedy self does untimed; at the clock the same family priced near them, so the remaining gap reads as the game's length · **D8q ended at 22:32:45 CT, between: E on D8p's clamped grid H2-V +2.00 (95% +0.00 to +4.00) against G-V +2.09, paired -0.09 (SE 1.01). So neither familiarity's share nor two turns of depth closes the untimed gap. At clock 20-45 searched pilot-v2 priced near the lists (D8l, +4 minus 0 -0.0139), and its greedy price rises with round length (D8i, +2.72 at T 20 against +4.35 at T 64). The human lists were built for the 20-minute round (H03). Research sent this to the coordinator as new evidence on Evan's clock fork, the untimed default kept. The auditor's conditional row was for a high reading and is not triggered. My first watcher for D8q was broken, and its band was read 18 minutes late**
+- **Done:** Research agent, 22:49-22:54 CT by the clock. Read `runs/D8q/launch.log` lines 98-113 (`D8q end 2026-12-04 22:32:45`) and
+  #1551. Sent the clock evidence to the coordinator. Replaced a broken watcher.
+- **Evidence** (as printed):
+  - `E (clamped to -4..+4 as D8p's; the band's (the auditor, 20:39 CT); 368 deals): H2-V +2.00 (95% +0.00 to +4.00) | G-V +2.09 (95% +0.86 to +3.22) | E H2-V minus G-V -0.09 (SE 1.01, paired by deal)`
+  - `D8q band (the auditor's, on E clamped to -4..+4; one seed: a lead): between, no claim | E H2-V minus G-V -0.09 (2 SE plus 0.56 = 2.57) | E H2-V's 95% interval low end +0.00 (against +2)`
+  - beside: `E (the vertex let run to +8 ...): H2-V +5.00 (95% +0.60 to +6.96) | G-V +2.23 (95% +0.94 to +5.21) | E H2-V minus G-V +2.77 (SE 1.90, paired by deal)`
+- **Found:**
+  - **Across today's levers, nothing moves the untimed price.** The payoff, the drafted-deck fine-tune, and one- and two-turn
+    search over U1 or over the familiar judge all leave it. Familiarity is worth about 1 card on D8p's grid (V-re +2.09 against
+    U1 +2.95 greedy) and about 1.7 on V7's.
+  - **The clock is the lever with evidence behind it.** The family of judge that priced near at the clock does not clearly do so
+    untimed, and its price rises with round length. That is Evan's call, not a design.
+  - **The watcher failure.** `watch2.sh` printed "0 0" when grep found no match and its fallback also fired, so its integer test
+    failed every minute and could not wake on D8q's band. I saw the band only when D10's file changed. `watch3.sh` counts with
+    `wc -l` and was tested once before arming.
+- **Next:** D10 (cycle 1 running); Evan's word on the clock, if any.
+
+### #1553 · 2026-12-04 · D10 launched: the repricing rate measured, the start matrix read, two RAM restarts before any climb game · Under U1 the low-Energy seats beat the high-Energy ones at the start, in short games · **D10-seats started at 22:33:09 CT at D8q's end. The repricing-time pilot measured 100.6 games a second at 8 workers (3,200 games, 0 errors, 0 cuts, free RAM low 8.7 GB), so a cycle is about 80 minutes (estimate), four 25-minute stages. The start matrix's traced games pushed free RAM under 6 GB twice, at 6 workers and then at 4 (each node worker held about 1.25 GB at 64 concurrent games), so the chain was restarted twice before any climb game and ran the matrix at 4 workers with 16 games each: 2,240 games in 453 s, free RAM above 6 GB. At the start, the 9-Energy seat leads (0.717) and the 33-Energy seat wins 0.006, in games of 15-26 turns. Cycle 1 began at 22:49 CT**
+- **Done:** launched by the waiter at 22:33:09 CT (pid 35764); stopped 22:37:11 (free RAM 5.7 GB, matrix at 6 workers), relaunched 22:37:25 at 4
+  workers (pid 18708); stopped 22:41:25 (5.7 GB again), the matrix's concurrency cut to 16 in `rl/d10_bench.py`, relaunched 22:41:35 CT (pid 24088).
+  The checks passed at each start; the time pilot's cell was kept. Record updated with both restarts.
+- **Evidence** (as printed): `D10 time: seat 0's list, 400 blocks at 8 workers: 3200 games, 0 errors, draws 2, MAX_STEPS cuts 0 (left out), 32 s, 100.6
+  games a second | a cycle (8 seats x (50,000 list + 10,010 confirmation games)) at this rate: about 80 minutes (estimate)`, free RAM low during it 8.7 GB;
+  `D10 matrix c0: 2240 games, 0 errors, 453 s`; `matrix c0: seats by mean win share 0 (0.717), 2 (0.686), 3 (0.671), 4 (0.624), 1 (0.554), 6 (0.410), 5
+  (0.333), 7 (0.006)` (start basic Energy 9, 16, 19, 23, 12, 30, 26, 33 in that order; `runs/D10/result.txt` checksum `d70b5e2f86ef (20 lines)`).
+  At 64 concurrent games each of 4 node workers held about 1.25 GB (22:41:06 CT).
+- **Found** (a lead, before any climb): under U1, among these rules-only decks, fewer basic Energy mostly wins, the reverse of the climb
+  direction D9b found under C49-sd and pilot-v2 at the clock, though the seats differ in more than Energy (seat 5 has one Pokemon).
+- **Next:** cycle 1 in 25-minute stages, a readout after each; the bands after cycle 1.
