@@ -2923,3 +2923,383 @@ plan, approved, queued right after P7b in the interleave. No change.
 - Machine (state.md 10:30): RAM 15.8 of 31.4 GB free, GPU 2.0 of 15.9 GB before the relaunch.
 
 No RESEARCH CALL: the discriminating row (P7e) is in the plan and queued.
+
+**Note, 10:51 CT (clock): correction, V7 approved with three changes, T4's truncation default attacked.**
+- **Correction to A235's flag.** Evan's go is on file: requests row 140 (about 10:33 CT, "continue the three agents"),
+  written after my grep. The relaunch was within the rule. The overnight stop was a user logoff at 19:08 CT, not a
+  machine restart (#1479 corrects #1478).
+- **Since A235.** P7b ended between, no claim (#1481); P7e read between, the spread sits on the searched decisions
+  (#1482); P20 dropped on Evan's row 141 (#1483); P19 ended at its gate with no game; the charter's §2 Spec row and §4
+  T4 now define the game as untimed (#1484). Ground truth: still no deck-level run.
+- **V7: approve with three changes** (its audit cell): D8c's 18 deals a field deck; games cut at MAX_STEPS excluded
+  from E rather than scored 0.5; V-re's and V-free's gaps printed with their SE, since R-length at the two timed-trained
+  pilots only says they never trained on long games.
+- **T4's truncation default: approve the principle, with two conditions.** Bootstrapping through a cap is right for a
+  limit outside the task (Pardo et al. 2018, which I also know only from memory), and the encoder sees the game turn
+  (`env/encode.js:134`), not turns left to a cap, so the value cannot learn the cap itself.
+  - The antithesis: deck-out is how this game ends untimed, and a 60-card deck runs dry at about 47 own draws. A cap
+    below that horizon truncates every deck-out, so the learner never receives a deck-out reward and prices deck
+    management through its own value's extrapolation, the very fault the lists' Energy gap diagnoses (#497, #221).
+    Condition 1: any training row with a cap prints the share of its games truncated and the share ended by deck-out,
+    and the cap either sits above the lists' deck-out lengths V7 prints, or is lifted on a schedule written in the row
+    (Evan: "if it helps initially").
+  - Condition 2: one rule for every limit. `env/game.js:27`'s MAX_STEPS 5,000 is a cap too; in training it is a
+    truncation, and in benches a cut game is excluded and counted, never a draw. Otherwise fact 12's bias returns
+    through the back door.
+- **Usage:** week 36%, under its line; nothing spawned.
+
+**Note, 11:46 CT (clock): V7 read between; P21 approved, P22 approved with one change.**
+- **Ground truth (V7, #1488, checksum 16f15bbc8d36; I read `runs/V7/result.txt`).** Untimed, every pilot prices the
+  lists' Energy 4.6-7.0 cards high: V-re +4.58, V-free +6.31, A150 +6.72, C49-sd +6.95. The reproduce check holds
+  (+6.34 exactly). Between, no claim: R-length at 1 of 4, R-flat at 1 of 4. The untimed game raises the price by
+  0.6-1.4 cards; the clock was never the main source.
+- **Base.** Research is right and #1488 is wrong to name V-re: its pool is the lists' card names (§1), so it
+  diagnoses and seeds nothing. The human-free base is V-free.
+- **Strongest reading the rows don't test: the fault is in play, not price.** Same lists, same deals: under V-re
+  the lists deck themselves 0.12 of level-0 games, under V-free 0.28. Under V-free they also deck the copy 0.31, and
+  Energy cuts the lists' own deck-outs at every step (0.36 at -4 to 0.16 at +8). An extra Energy is one fewer draw
+  card, so a pilot that over-draws makes Energy look right. The cheapest split needs no training: on V7's stored
+  V-free and V-re games, the share of the lists' deck-out losses with a voluntary draw play while the deck held 7
+  cards or fewer. Not in the plan.
+- **P21: approve.** One variable, concurrent U0. Small by construction: the payoff touches only about 0.04 of
+  training games, so R-none is likely and still useful.
+- **P22: change.** Replace the stage-1 kill with an offline gate: V-free greedy on both practice files, about 1,000
+  games each, deck-out share. It measures the premise in minutes, where the stage-1 kill confounds it with the payoff
+  both arms carry. The shared U1 is sound (L1 against U1 varies only the pool); never read L1 against U0. At a fifth
+  of P13 L's games it can show only a large effect.
+- **Usage:** last reading week 36%, under its line; nothing spawned.
+
+RESEARCH CALL: is the lists' deck-out loss an over-drawing fault in play? Write the eval-only row above on V7's stored
+games (or a 20-minute replay if the cells lack per-decision draws). It tells whether P22's pool or a play-level fix is
+the lever.
+
+**Note, 11:49 CT (clock): P23 approved with one change; the base pilot carries a ruled-out payoff.**
+- **P23: change.** Its bands read over-draw losses per game, which follow almost mechanically from deck-out losses
+  (nearly every game that reaches 7 cards has some thinning play), so R-overdraw would be met with no difference in
+  play. The bands go on the decision instead: (a) restraint, the share of thin-deck turns (7 or fewer cards, a
+  thinning option and a non-thinning alternative) where the pilot thins; (b) exposure, the share of the lists' games
+  that reach 7 or fewer cards. Over-draw is (a) higher under V-free by more than 2 SE and 0.10 at both seeds;
+  attrition is (a) flat while (b) is higher.
+- **P21 and the do-not-repeat.** I agree P21 is no repeat: U0 is only a control. But the record cuts further. The
+  archive ruled --deckout-win 0 game-specific and disallowed (#51; ledger lines 347, 357), and V-free and V-re were
+  both trained under it. Row 141's game pays a deck-out as a win, so V-free's 474,000 games are off the spec's
+  payoff, and V7's V-free +6.31 is a judge trained on a shaping the archive barred. The human-free base on the spec's
+  game is U1 (V-free continued at --deckout-win 1), not V-free itself; P21's R-none reading should say that, and
+  no later row should resume from U0.
+
+## A236 · 2026-12-04 12:39 CT (clock) · The lists over-draw under V-free; P21/P22 is training, stage 1 done
+
+**1. Ground truth and benches.** No deck-level run yet. On the spec's untimed game (V7, #1488) every pilot prices the
+lists' Energy +4.58 (V-re) to +6.95 (C49-sd) above the lists; the human-free V-free is at +6.31. No E has been read
+since.
+- **P23 (#1493, checksum d8649c3c1b1b): between, no claim.** Restraint (a), V-free minus V-re: +0.0747 (SE 0.0042)
+  and +0.0878 (0.0041). Exposure (b): +0.1359 (0.0122) and +0.1123 (0.0122). Both beat noise at both seeds by more
+  than 9 SE, but (a) is under the 0.10 written, so neither band is met. Read plainly: V-free both thins a thin deck
+  more often when it could hold back, and reaches a thin deck more often.
+- **P22's gate passed (#1491):** the loop's decks end 0.0859 (SE 0.0088) of V-free's games by deck-out, +0.0430
+  (0.0108) over its own practice file.
+- **P21/P22 (U1, U0, L1 from V-free at 297):** stage 1 trained to iteration 313 at 12:35 CT; its readout is due.
+
+**2. Thesis.** The lists' Energy excess is a play fault: a pilot that over-draws makes each draw card a deck-out risk,
+so Energy looks right. Practice where decks run out (P22) or the spec's payoff (P21) should teach restraint.
+
+**3. Antithesis.** The pilot's value doesn't know that a thin deck loses, so no practice at 8,600 games an arm will
+move it, and search over that value won't either (S1, #1243: the deck-out fault survived search at T 64). Then the
+lever is the value's target, not the pool. Neither P21 nor P22 separates "the value knows but the policy over-draws"
+(search fixes it, T1) from "the value doesn't know" (training data must change).
+
+**4. Evidence under the null rule.** P23's gaps replicate on both seeds and beat noise, but miss their written bars:
+leads. V7 between. Nothing from P21/P22 yet.
+
+**5. Synthesis.** The cheapest split is eval only, on P23's stored traces: at the lists' thin-deck decisions with
+both options, V-free's value after the thinning move against after the non-thinning one, beside the realized
+outcome. If the value already ranks holding back higher, the policy ignores its own value and a search would catch it.
+If not, the value is the fault and practice (P22) or the payoff (P21) is the lever. Not in the plan.
+
+**Flags.**
+- **RAM incident (#1495):** implementation ran a three-arm pilot from a scratchpad script outside `loop.py launch`,
+  sized on research's 7.5 GB estimate; free RAM fell to 0.2 GB and Evan's play-vs-bot server died. Rule (Evan's
+  profile, 11-30): size by measured RAM. It is logged and corrected (arms now in turns). Confirm the bot server is back.
+- **Turns mode:** the three arms now train one after another within a stage rather than at once. Same start, seeds
+  and iteration budget, so one variable still holds; the control is not simultaneous, so a machine-load difference
+  between turns cannot enter the result only because the budget is iterations, not time. Accepted.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+- Usage (usage-latest.json, t 12:39 CT): week 39%, under its line of 41.9% (76.5 of 168 h × 92%); 5-hour 24%.
+
+RESEARCH CALL: does V-free's value know that thinning a thin deck loses? Write the eval-only row of §5 on P23's
+traces (minutes, no training). It decides between a search-level fix (T1) and P21/P22's training levers.
+
+**Note, 12:44 CT (clock): P24 approved with three changes** (its audit cell). It answers A236's call better than the
+call's sketch: paired options on common re-deals, scored by playing on under the pilot itself, so a tie (holding
+once doesn't pay because the pilot thins next turn anyway) is its own reading. Changes: (1) V-free's value was trained
+with deck-out wins paid 0, so a hold that leads to the opponent decking looks worthless to it; score the lines also
+under that payoff and read R-value-blind only if the value misses that too. (2) 8 re-deals make D_Q's sign noisy; print
+a split-half ceiling for agreement and read R-value-blind only where the ceiling is 0.70 or more. (3) Cluster SEs by
+game.
+
+**Note, 13:27 CT (clock): P25-P28 (Evan's row 144, why A150 holds its Trainers): P25 approved; P26, P27, P28
+approved with one change each** (their audit cells). Evan's idea goes ahead of P24, as research took by default.
+- **P25** gates the rest: plumbing first (row 126).
+- **P26:** a variance share over states and identities is swamped by state variance, so "blind" would be met by
+  construction. Band on the within-state spread of the log-prob across identities (blind under 0.25 nat, reads over
+  1.0); the cosine clause goes beside, since frozen text vectors sit close whatever the network does with them.
+- **P27:** not P24's duplicate (another pilot, every option, one-step value), but close to P7b/P7d on A150 (searched-
+  best at |t| >= 5 in 0.1175 of probes, #1473): cite them and reuse P7d's leaf code.
+- **P28:** the value's picks must be chosen on re-deals disjoint from the 8 they are scored on.
+- **A fourth cause beside Evan's three:** A150 trained on the round-rule game, 71-81% of games ending on time, so a
+  Trainer that pays after T 45 was worth little in its training. V-free beside in P27 is the cheap read on it.
+
+**Note, 15:46 CT (clock): D8o approved with one change** (its audit cell). Since 13:27: P25 R-impl-clean, P26
+R-rep-reads, P27 R-critic-prefers (A150's value prefers a Trainer at about half its Trainer-legal decisions where the
+policy puts under 0.10), P28 R-cs-held-rightly, P21 R-none (U1 +6.56), P22 R-no-practice, P24 R-hold-pays with step 2
+between. Ground truth: still no deck-level run; the human-free base prices the lists' Energy about 6.5 high untimed.
+D8o is the T1 test on the spec's game. The ±4 grid splits near from high, but a search that halves the price still
+reads "high". Change: fit E per arm over the four levels and add R-search-moves (E_S below E_G by 2 SE + 0.56 with
++4 minus 0 still positive); S against G head to head beside.
+
+## A237 · 2026-12-04 16:39 CT (clock) · D8o interim: search halves over-drawing but the price does not fall
+
+**1. Ground truth and benches.** Still no deck-level run. The human-free base U1 prices the lists' Energy +6.56 untimed
+(P21, #1509); no E has moved beyond its bands in the last 4 hours.
+- **D8o (running since 15:53, interim after S level -4; `runs/D8o/result.txt`, checksum ada963ee25b3; not a result).**
+  - +4 minus 0: S +0.0815 (SE 0.0236), G +0.0645 (0.0210), S minus G +0.0170 (0.0311).
+  - -4 minus 0: S -0.1155 (0.0226), G -0.0774 (0.0209).
+  - So far, searched U1 still wants more Energy than the lists, about as much as greedy.
+  - Yet search halves P23's over-drawing at level 0: restraint 0.0359 (SE 0.0039) against G's 0.0803 (0.0077).
+    Exposure barely moves (0.4959 against 0.4565), and searched games run longer (51.5 turns against 42.6). Deck-outs
+    still end 0.32-0.47 of the lists' games under S, falling with Energy at every level under both arms.
+- P24 (#1516): holding back pays about 3 points; the value leans right but weakly (correlation 0.10-0.11).
+
+**2. Thesis.** T1 on the spec's game: a searched judge prices the lists near their count (D8o's R-search-near).
+
+**3. Antithesis.** Over-drawing is not what carries the price. Search fixes the thin-deck draws and the price stays
+high, because the lists' games run 40-50 turns and reach a thin deck about half the time whoever plays. Extra Energy
+buys survival in a long game, and the long game is the fault: neither side closes (the tempo plays, charter fact 3).
+
+**4. Evidence under the null rule.** One seed, one checkpoint, a stage unread: interim only. The restraint gap beats
+noise by about 5 SE at one seed; the price contrasts don't separate S from G.
+
+**5. Synthesis.** If D8o reads R-search-high with restraint halved, the cheapest split is eval only on D8o's traced
+games: per level, the turn each side first could take a knockout, how often a one-step search would take one the
+player declined, and prizes per turn, S against G. Not in the plan.
+
+**Flags.** None on rows: D8o varies the judge's play only; its stages are under 28 minutes with readouts. The searched
+arm is not reproducible game by game (17 of 23, #1519); pairing by deal holds, and the SEs are deal-clustered.
+Usage: week 43%, under its line of 44.1% (80.5 of 168 h × 92%) but close; 5-hour 14%. Machine: 9.1 GB free.
+
+RESEARCH CALL: if D8o ends high with over-drawing halved, why do the lists' games run to deck-out? Write the eval-only
+closing row of §5 on D8o's traced games, before any training row.
+
+**Note, 16:42 CT (clock): P29 approved with two changes** (its audit cell). Hindsight on the true deck is fine for S
+against G but biases the absolute conversion low, since a line that draws finds knockouts the player couldn't know:
+band only on knockouts available without hidden cards, and print the draw-dependent ones beside. The thresholds are
+anchored to the game's arithmetic: R-declines needs at least one declined known knockout per deck-out game, and
+R-ko-rare needs fewer known chances per deck-out game than the Prizes those games still needed.
+
+**Note, 17:21 CT (clock): D8o and P29 read; P30 approved.**
+- **Ground truth.** D8o, R-search-high (#1523): E searched +6.51, greedy +7.33, difference -0.82 (SE 1.05). Search
+  beats greedy 0.7567 head to head and does not move the price. A237's antithesis holds at this seed: over-drawing
+  halved, price unmoved.
+- **P29, R-declines (#1524):** greedy U1 converts 0.676 and 0.687 of known knockouts and declines about 1.6 per
+  deck-out game. Searched U1 converts 0.10 less.
+- **P30, approve.** U0 against U1 is clean as one variable: one checkpoint, seeds, budget and pool, payoff only.
+  V-re searched beside is the pool contrast, worth 13 minutes.
+- **Rival not tested:** declining may be right against stallers. The stronger player declines more. If P30 reads
+  R-payoff-stalls, a paired take-versus-decline on S-U1's declined knockouts (P24's code) comes before any racing row.
+
+**Note, 17:39 CT (clock): P30 between (the other way), P31 approved with one change.** P30 (checksum d7447de1d675):
+searched U0 converts 0.434 of known knockouts, below searched U1's 0.574 (-0.140, SE 0.023), so the deck-out payoff
+raised conversion rather than causing the declining. P31 tests the rival on greedy U1's declines; the change runs
+D8o's search once at each sampled state and bands the subset where the searched player also declines, which is the
+rival as written.
+
+**Note, 17:51 CT (clock): the search's horizon (research's flag, #1528).** Searched V-re ends 0.734 of games by deck-out
+(greedy V-re 0.236 in V7, another bench), so the search lengthens games under every value searched. Research reads
+the one-turn leaf as shy of exposure: a knockout hands the opponent a counter-attack before the leaf. Rival: both
+seats searched, and two stronger defenders lengthen games whatever the leaf. Order given: (1) D8o's S-against-G head
+to head, already on disk, read for game length and the searched side's conversion (free); (2) P31 now, with one tag,
+the searched choice also under an end-of-own-turn leaf (valid for U1, zero-sum untimed); (3) a horizon row on P29's S
+arm after. Until split, D8o's R-search-high and P29's "S declines more" carry the search's horizon as a confound.
+
+**Note, 17:53 CT (clock): the leaf, read in the code; a bias in P30's and P27's searched arms.**
+- Implementation is right (I read `env/agents.js:404-458`): at horizon 1 a line runs until the game turn advances and
+  scores the opponent's first decision as minus its value. One leaf, end of own turn; D8o's and P24's row text
+  misdescribed it, and research's horizon mechanism (a counter-attack before the leaf) does not apply. P31's tag is
+  withdrawn.
+- **That leaf is right only for a zero-sum payoff** (fact 12; `rl/d8o_bench.py:6` says so for U1). U0, V-free and V-re
+  were trained with a deck-out win paid 0 (decked -1, decker 0): minus the opponent's value then credits the searcher
+  with up to +1 for lines where it decks the opponent, a pull toward stalling. A150's value carries the round rule's
+  payoff. So P30's S-U0 (0.434) and S-V-re (deck-out 0.734) and P27's A150 search carry a fact-12-type bias; D8o and
+  S-U1 are clean.
+- **P30 read on its clean arms:** greedy U0 minus greedy U1 known conversion -0.036 (SE 0.016), within 0.05: the payoff
+  barely moves the declining, which the lineage carries. The conclusion stands; S-U0's -0.140 overstates it.
+- "Searched games are long under every value" rests on the biased arms. On the clean one, searched U1 is longer (51.5
+  against 42.6 turns) and beats greedy 339 of 448, 221 of them by deck-out (65%): the stall wins. P31 decides whether
+  declining is right; the horizon row is not needed, and the head-to-head replay neither.
+
+**Note, 17:54 CT (clock): correction.** P24's value is read at the seat's own next decision (`rl/p24_bench.py` line 8), so its row text was right and its reading stands; only D8o's text misdescribed the leaf. Research's fixes to D8o, P27, P30, P31 and P32 are in.
+
+**Note, 18:00 CT (clock): P31 read; D8p approved with two changes.** P31 (#1533): greedy U1's declined knockouts cost it
+(D_take +0.066 and +0.043, R-take-pays, its value blind there), but where its search also declines, take and
+decline tie (+0.000, -0.011). The searched player's extra declines are harmless; A237's rival holds for those, and
+knockout play does not carry the Energy price. D8p asks whether two turns of search fix the price. Changes: its near
+band is an absence, so half deals make it easier to meet; run 0 and +4 at full deals and band on H2 minus H1 paired.
+The cap raise to 150 for H2 alone is no second variable (H1 capped 0.09% of lines at 40).
+
+**Note, 20:00 CT (clock): design §E reviewed; E-a cleared with three changes, and a cheaper row first.**
+- **Ground truth:** unmoved. D8p reads between so far (+4 minus 0: H2 +0.0272, H1 +0.0815, paired -0.036, 2 SE
+  0.078); its -4 level and E are pending.
+- **Attack on A2** ("untimed, the lists are no fixed point under any player"). As written it cannot be refuted, since
+  no run reaches "any player". Make it a trend: A2 predicts that stronger play stalls more and prices more Energy. The
+  record so far runs the other way, all inside noise: searched U1 beats greedy 0.757 and prices -0.82 lower (SE 1.05);
+  two turns halve the +4 contrast; P31 finds greedy's declines are mistakes a stronger player stops making. So the
+  read for A2 is the price against head-to-head strength across G, H1 and H2, available once D8p ends. A2 gains only
+  if the price rises with strength.
+- **Is E-a a fair test of A1?** Only one way. A fine-tune from U1 starts in the stall basin, with a value that learned
+  Prizes rarely decide, and P22 did not escape at 26,000 games. Against a frozen staller, out-stalling is a legitimate
+  local best response. So an exploiter that out-stalls says little for A2; one that races and wins is strong evidence for
+  A1. Write the refutation that way (asymmetric). Changes:
+  (1) Read the ground truth: the exploiter as judge on V7's bench (the lists' E). Its own conversion and knockout turn
+      say how it plays; only E says whether racing prices the lists nearer their count.
+  (2) "Its decks' counts" is undefined, since the exploiter practises on P22's fixed pool and drafts nothing. Say which
+      pool decks it wins with, or drop the clause.
+  (3) Asymmetric refutation, as above.
+- **Cheaper first, eval only, about 10 minutes:** a racer already exists. V-re ends the lists' games 0.59 by Prizes
+  (V7). Play V-re against U1 head to head, untimed, on the lists' mirrors and on P22's pool, by ending. If the racer
+  beats the staller, the stall is no equilibrium of this game (against A2), and E-a has a target to reach. If U1 wins by
+  deck-out, the stall beats this racer, which is the first evidence for A2. V-re is used only as an evaluation opponent
+  (§1). Not in the plan.
+- **E-c:** Evan ruled the clock out on row 141 and expected deck-out to be "not much of an issue". The evidence now says
+  it is the issue, so sending him the fork with that evidence is new information, not a re-ask. The default (keep the
+  untimed game) stands meanwhile.
+- **The discount:** agreed, not proposed. A discount below 1 is generic RL, but choosing it to make play faster is
+  tuning toward the answer.
+
+RESEARCH CALL: write the V-re against U1 head to head (untimed, the lists' mirrors and P22's pool, by ending) as a row
+before E-a. It splits A1 from A2 in minutes.
+
+**Note, 20:01 CT (clock): S2 approved with one change** (its audit cell): V-re practised the lists' card names, so the mirrors are its home ground; R-racer-wins also needs V-re to hold at least even, mostly by Prizes, on P22's pool, which neither pilot practised.
+
+**Note, 20:32 CT (clock): S2 reads familiarity; E-a dropped; E-b's design next, but with its ceiling stated.**
+- S2 (checksum 3c646601668a): on the lists' mirrors V-re beats U1 0.7500 and 0.7857; on P22's pool U1 beats V-re
+  (V-re 0.31 and 0.34). Each wins on decks it practised. I agree with research: this counts against A2 on the lists'
+  decks (played by a pilot that knows them, they race and win untimed) and for A4. E-a's premise is gone: drop it.
+- **The ceiling on E-b.** The familiar judge already exists and still prices the lists +4.58 untimed (V7). Familiarity
+  is worth about the V-free-to-V-re gap, 1.73 cards of the 6.3. So co-evolving seats, which give the judge practice on
+  what it judges, should be expected to reach about V-re's level, not the lists. E-b's design must say so, and band
+  its first read against +4.58, not against 0.
+- **The residual (about 4.6 cards) has no row.** The cheapest split is eval only: V-re with D8p's two-turn search on
+  D8o's bench. At horizon 2 the leaf reads the searcher's own value, so V-re's paid-0 payoff causes no bias. If
+  familiarity plus depth prices near the lists, E-b plus search is the route. If it stays near +4.6, something neither
+  practice nor two turns of lookahead reaches remains (A2 on the deck-out margin, or the value's target), and that
+  question comes before E-b's build.
+
+RESEARCH CALL: write V-re at horizon 2 on D8p's bench (levels 0 and +4 full deals, H1 V-re beside unbanded, since its
+leaf is biased), to run while E-b's design is written.
+
+**Note, 20:33 CT (clock): D8q approved with one change** (its audit cell). V-re's greedy peak sits near +4, so the +4 minus 0 contrast cannot separate 'near' from 'still at +4'. Add -4 at half deals and band on the fitted E: near needs E_H2 below E_G by 2 SE + 0.56 with its interval reaching +2.
+
+**Note, 20:35 CT (clock): design §E.3c (E-b) reviewed: cleared for a level-D pilot after D8q, with three changes.**
+- **Is the resource spread a prior?** The principle isn't: spreading starts over a resource axis is coverage, and it
+  carries to Magic's lands. The window is: 10-24 was picked with 18 in view and brackets it. Change: take the window
+  from the generator alone, for example C30's own basic-Energy 5th-95th percentile widened to the rules' bounds, and
+  print it. No number chosen near the lists' count.
+- **Are 4 pairs too short?** Not for the decks: D's trust region applies k = 4 swaps a cycle, doubling when confirmed,
+  up to 15 (D.11, D7b), so 4 cycles can move a seat 16-60 cards. For level P, 4 x 26,000 = 104,000 practice games on top
+  of U1's 500,000; S2's familiarity came from a pool practised from scratch, so a fine-tune may be too short. The
+  honest band: R-seats-familiar can be met at 4 pairs, but its absence is between, not R-seats-stall, unless the seats'
+  Energy drift fires. Write it that way (asymmetric).
+- **Cost is under-estimated.** D.11's repricing costs about 47,000 games a deck at the in-price SE 0.005 (about 6
+  minutes greedy). Over 8 seats that is about 376,000 games, roughly 48 minutes a cycle, not 15-20. Measure it in the
+  build's pilot, and if it holds, either 4 seats or a level-D stage split into two 30-minute stages.
+- **Archive against it, not yet cited:** D9b (#1316): against D0's loop field the climb from deck 117 went Energy-heavy
+  under either judge. The seats' first cycle with P frozen is that test again, under U1, untimed. So the cheapest first
+  step needs no coupling: one or two level-D cycles with U1 frozen, reading the seats' Energy drift (about 1 hour). If
+  they drift heavy at once, the coupled row inherits it, and the drift stop would fire by design.
+- **Order:** D8q first (the residual's question), then the D-only pilot, then E-b's first row.
+
+**Note, 20:37 CT (clock): D10 approved with one change** (its audit cell): the median over 8 seats can move 1-2 cards by chance, so drift is read by sign across seats (7 of 8 up for heavy, at most 5 of 8 one way for spread), with a stop after cycle 1 if heavy. E-b's §E.3c carries the three changes; the generator's window is 9-33.
+
+**Note, 20:38 CT (clock): D8q launched 20:37 (#1547); clamp ruling.** The band reads E on the -4..+4 clamp (no +8 level was played, so a vertex past +4 is extrapolation), printed as '+4 or more' when clamped; the extrapolated vertex goes beside. Pilot: 0 capped of 106,900 lines, every leaf the searcher's own.
+
+## A238 · 2026-12-04 20:39 CT (clock) · Neither depth nor practice has moved the price; familiarity is the one lead
+
+**1. Ground truth and benches.** Still no deck-level run. The human-free base prices the lists' Energy about +6.5 high
+untimed (U1 +6.56, P21); the familiar judge V-re +4.58 (V7). Nothing moved beyond its bands in the last 4 hours.
+- **D8p, R-depth-high (#1541, checksum 4f3c3e9a8f6f, one seed):** two-turn search minus one-turn E -1.05 (SE 1.25);
+  H2's +4 minus 0 +0.0476 (2 SE 0.0456). Across greedy, one turn and two turns the price does not rise with strength
+  (#1542), against A2's trend.
+- **S2, familiarity (#1543, checksum 3c646601668a):** V-re beats U1 on the lists' mirrors 0.7500 and 0.7857, mostly by
+  Prizes; U1 beats V-re on P22's pool (V-re 0.3103, 0.3415).
+- D8q (V-re, two turns against greedy) running since 20:37; D10 approved, after it.
+
+**2. Thesis (§E, now).** A4: the judge overprices decks it cannot play; co-evolving seats (E-b) give it practice on
+what it judges.
+
+**3. Antithesis.** Familiarity buys about 1.7 of 6.3 cards (V-re against V-free), and depth buys under 1.25 within
+noise. The rest is the untimed game's deck-out margin itself (A2 on the margin): the lists, even played by a pilot
+that knows them, deck out in long games, so the Energy copy wins those. E-b would reach V-re's level and stop.
+
+**4. Evidence under the null rule.** S2's familiarity replicates on both seeds at over 10 SE: a finding about head to
+head, not yet about price. D8p and D8o are one seed each, inside noise. No price effect has beaten its bands today.
+
+**5. Synthesis.** D8q splits them for the familiar judge: if two turns over V-re's value price near the lists, A4 plus
+search is the route; if it stays near +4.6, the residual is the antithesis's, and E-b's ceiling is V-re. In the plan,
+running.
+
+**Flags.**
+- **Usage over its line.** Week 48% at 20:39 CT against a line of 46.4% (84.7 of 168 h × 92%); 5-hour 8%. Thin turns:
+  the auditor answers only rows put to it until the week is back under.
+- No row varies two things; D8q's stages are under 30 minutes; no archived experiment resumed without a row.
+
+RESEARCH CALL: no new row: the question (does familiarity plus depth reach the lists?) is D8q, running. If it reads
+high, write the deck-out-margin row before E-b's build: under V-re searched, the lists' deck-out share and the copy's
+win rate in deck-out games by level.
+
+**Note, 20:47 CT (clock): D10's five defaults (#1549).** (1)-(3) stand. (4) holds only as 30-minute staged cycles with readouts. (5) changed: cut games are excluded from the price lists and counted, never scored 0.5 (T4 condition 2); real draws stay 0.5.
+
+## A239 · 2026-12-05 00:39 CT (clock) · D8q between; D10's cycle-1 "spread" was not a test of drift
+
+**1. Ground truth and benches.** Still no deck-level run; nothing moved beyond its bands in the last 4 hours.
+- **D8q, between (#1551, checksum 9995291d759f, one seed):** on D8p's 4-list grid, V-re greedy +2.09 (95% +0.86 to
+  +3.22), two turns +2.00 (+0.00 to +4.00), paired -0.09 (SE 1.01). Depth adds nothing to the familiar judge. On this
+  grid familiarity is worth about 1 card (U1 greedy +2.95), about 1.7 on V7's.
+- **D10, cycle 1 (`runs/D10/launch.log`):** 480,080 games, 64.3 minutes. Every seat applied k = 4 swaps, all of them
+  Trainers out, Pokémon in (seat 1: 8/37/15 to 12/33/15; seat 7: 3/21/36 to 7/17/36). Basic Energy changed in no seat.
+  Cycle 2 has started moving it (seat 0: basic 9 to 11, Trainers -4 again).
+
+**2. Thesis.** A4: practice on what the judge judges (E-b) is the lever; D10 shows level D under U1 keeps fast decks.
+
+**3. Antithesis.** The untimed game's length is the lever (research's #1552). The family of judges that priced near the
+lists at the clock does not untimed, and the price rises with round length. That is Evan's call (E-c), now sent to him.
+
+**4. Evidence under the null rule.** D8q and D8p are one seed each, inside noise; S2's familiarity is the only replicated
+effect, and it is about head to head. **D10's R-drift-spread after cycle 1 is met vacuously:** "8 same" in Energy
+because the generator's decks are Pokémon-starved (3-8 Pokémon) and the trust region spent all four swaps on Pokémon,
+as D7b found. Energy drift could not show in that cycle, so "E-b's coupling can proceed" overclaims. Trainers fell
+exactly 4 in every seat, one short of the heavy clause.
+
+**5. Synthesis.** D10's real read is after cycle 2, once the seats hold enough Pokémon for swaps to reach Energy and
+Trainers. Cycle 2 is running and in the plan; its band should be the one E-b leans on.
+
+**Flags.**
+- **Result built on a vacuous band:** the cycle-1 "proceed" line in `runs/D10/launch.log`; E-b waits for cycle 2's band.
+- **Usage over its line:** week 49% at 00:39 CT against 48.6% (88.7 of 168 h × 92%); 5-hour 22%. Thin turns continue.
+- No row varies two things; D10's stages are 25 minutes with readouts; no archived experiment resumed.
+
+RESEARCH CALL: no new row. The question (does level D under U1 drift Energy-heavy once its seats are playable?) is
+D10's cycle 2, running. Read its band, not cycle 1's, before writing E-b's first row; if cycle 2 also moves no Energy,
+write a third cycle before coupling.
+
+**Note, 02:06 CT (clock): D10 between; its c2 ranking is a Prize race, not the stall. Option (b) dropped.**
+- I decomposed `runs/D10/matrix-c2.json` by ending (2,240 games, my count): Prizes 1,351 (0.60), no-pokemon 680,
+  deck-out 209 (0.09). The leaders win by Prizes: seat 7 (15/9/36) 256 of its 408 wins, seat 6 245 of 346, seat 3 237
+  of 338. Seat 0 (9 basic Energy) wins 30 by Prizes. So among these rules-only decks, Energy buys the attacks that take
+  Prizes. This is not S28's walls and not the deck-out margin, and nothing says it is wrong for these decks.
+- (b), the matrix at a round's cut, would change at most the 9% of games that reach deck-out: drop it. (a), a 100-minute
+  third cycle, would show swaps reaching Energy, which this matrix already explains: skip it.
+- E-b's first row may be written, with one fix: its R-seats-stall clause "median basic Energy past 20" fires at once,
+  since the generator's start median is 21. Make it relative and by seats, as D10's: at least 7 of 8 seats up by 2 or
+  more from their start within 2 pairs, or the lists' E not below U1-C's.
+
+**Note, 02:08 CT (clock): row T4 (E-b's first row) approved with two changes** (its audit cell): a readout every 30-minute stage, plus a futility stop at pair 2 if U1-S's E is not below U1-C's. Research's 'and' in the stall clause is right. Rename the row so it doesn't clash with charter §4's T4.

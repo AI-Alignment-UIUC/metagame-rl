@@ -39,6 +39,7 @@ K0, KMAX = 4, 15
 SEED0, GEN_SEED = 9801, 1010
 MATRIX_DEALS = 40
 LISTS_MEDIAN = "13.5/28/18"
+CYCLES, D10_BANDS = 2, True             # plan row E-b1 (rl/eb1_bench.py) sets None and False: its own count of cycles and its own drift check
 
 
 def untimed():
@@ -201,7 +202,7 @@ def matrix(tag: str, workers: int) -> None:
     decks = [{"name": f"seat {s}", "cards": x["base"]} for s, x in enumerate(st["seats"])]
     gs = SEED0 + 500 + (0 if tag == "c0" else int(tag[1:]))
     jobs = [{"i": a, "j": b, "iSeat": q, "seed": gs * 1000003 + (a * 8 + b) * 1000 + d}
-            for a in range(8) for b in range(a + 1, 8) for d in range(MATRIX_DEALS) for q in (1, 2)]
+            for a in range(len(decks)) for b in range(a + 1, len(decks)) for d in range(MATRIX_DEALS) for q in (1, 2)]
     workers = limits.cap_workers(workers)
     limits.apply("cuda", workers)
     model, _ = load_policy(U1, "cuda")
@@ -234,7 +235,8 @@ def matrix_lines(tag: str) -> list:
     m = json.loads(f.read_text(encoding="utf-8"))
     res = [x for x in m["results"] if not x["error"]]
     cuts = sum(x["winner"] == -1 for x in res)
-    W = np.full((8, 8), np.nan)
+    n = len(m["decks"])
+    W = np.full((n, n), np.nan)
     sc = collections.defaultdict(list)
     fp, tu = collections.defaultdict(list), collections.defaultdict(list)
     for x in res:
@@ -254,8 +256,8 @@ def matrix_lines(tag: str) -> list:
     row = np.nanmean(W, axis=1)
     L = [f"matrix {tag} ({len(res)} games, {sum(x['error'] for x in m['results'])} errors, MAX_STEPS cuts {cuts}, {m['seconds']:.0f} s): win share of the row seat, "
          f"{2 * MATRIX_DEALS} games a pair"]
-    for a in range(8):
-        L.append(f"  seat {a}: " + " ".join("  -  " if a == b else f"{W[a, b]:.2f}" for b in range(8)) + f" | mean {row[a]:.3f} | first Prize taken, turn "
+    for a in range(n):
+        L.append(f"  seat {a}: " + " ".join("  -  " if a == b else f"{W[a, b]:.2f}" for b in range(n)) + f" | mean {row[a]:.3f} | first Prize taken, turn "
                  f"{np.mean(fp[a]) if fp[a] else float('nan'):.1f} | game turns {np.mean(tu[a]) if tu[a] else float('nan'):.1f}")
     L.append(f"matrix {tag}: seats by mean win share " + ", ".join(f"{a} ({row[a]:.3f})" for a in np.argsort(-row)))
     return L
@@ -381,7 +383,7 @@ def cycle(a) -> None:
         st["current"] = {"cycle": c, "field": [x["base"] for x in st["seats"]], "seat": {}, "recs": [], "t0": time.time()}
         save(st)
     cur = st["current"]
-    for s in range(8):
+    for s in range(len(st["seats"])):
         if any(r["seat"] == s for r in cur["recs"]):
             continue
         rec = seat_cycle(a, st, s, c)
@@ -396,8 +398,8 @@ def cycle(a) -> None:
             return
     stage_end(a, st, f"cycle {c}'s matrix", margin=600)
     matrix(f"c{c}", a.matrix_workers)
-    heavy, line = bands(st, card)
-    if c >= 2:                                                       # A239: also from the decks the last cycle began with (the cycle-1 decks)
+    heavy, line = bands(st, card) if D10_BANDS else (False, "")
+    if c >= 2 and D10_BANDS:                                                       # A239: also from the decks the last cycle began with (the cycle-1 decks)
         _, prev = bands(st, card, [r["base"] for r in sorted(cur["recs"], key=lambda r: r["seat"])], f"from the cycle-{c - 1} decks")
         line = line + " || " + prev
     secs = sum(r["list_seconds"] + r["confirm_seconds"] for r in cur["recs"])
@@ -409,8 +411,8 @@ def cycle(a) -> None:
     st["cycle"] += 1
     if heavy and c == 1:
         st["stopped"] = "R-drift-heavy after cycle 1 (the auditor's stop)"
-    elif c >= 2:
-        st["stopped"] = "2 cycles done"
+    elif CYCLES and c >= CYCLES:
+        st["stopped"] = f"{CYCLES} cycles done"
     save(st)
     print(f"D10 cycle {c} done: {games} games, {secs / 60:.1f} minutes of games | {line}", flush=True)
 

@@ -1,7 +1,8 @@
 # Charter: the two-level task from first principles (relaunch, 2026-11-29)
 
 **Status.** Written by the coordinating session at Evan's relaunch (`notes/evan-requests.md` rows 125-127, log #1171).
-It governs until Evan revises it and replaces `notes/archive/method-2026-10.md`. The old queue is cleared. Everything
+It governs until Evan revises it and replaces `notes/archive/method-2026-10.md`. §2's Spec row and §4 T4 were revised on
+12-04 on Evan's ruling (requests row 141): the game is untimed. The old queue is cleared. Everything
 before the relaunch is in the archive (§8): it is evidence to cite, never a list of things to resume. An old idea
 comes back only as a new row of `notes/plan.csv` that one of this charter's questions calls for.
 
@@ -37,7 +38,7 @@ So four things must hold, and each is testable on its own:
 
 | | Condition | Fails when | Test without the other level |
 |---|---|---|---|
-| **Spec** | The simulated game is the humans' game (rules, clock, payoff) | the lists are not best even under perfect play | the lists against their own small changes, across clocks, under the strongest player we can afford |
+| **Spec** | The simulated game is the game as Evan defined it: the rules, untimed, ending by Prizes, knockout or deck-out (row 141, T4) | the lists are not best even under perfect play | the lists against their own small changes in the untimed game, under the strongest player we can afford |
 | **Judge** | Under the play that scores decks, the ground-truth decks are near a fixed point | weak play prices skill cards below filler | lists against copies with k cards swapped (paired deals), by player strength |
 | **Search** | Given such a judge, level D reaches decks that strong from random starts within its game budget | the signal per game is too noisy, or good decks sit across a valley | best response to a fixed field with a frozen judge, regret against the lists' score (evaluation only) |
 | **Transfer** | What level P knows makes level D cheaper | each deck decision costs thousands of games | games needed to detect a planted card effect, with and without the play-level signal |
@@ -138,12 +139,30 @@ control variate (luck adjustment, as AIVAT does in poker); (d) a matchup critic 
 play only (a, b); its value as an unbiased variance reducer (c); its value or encoder as a biased proposal ("what if I
 had drawn X here"), which must be checked against paired swap results before the builder leans on it.
 
-**T4. The clock is an irreducible uncertainty, so don't tune it.** Default taken (row 115, Evan may overrule): train
-and judge over a spread of T (20 to 64 game turns), report the ground truth at each, and never pick T by what suits
-the lists. Deck management has to be in the training games.
+**T4. The game is untimed; a cap is only an exploration aid** (Evan, row 141, 12-04: "don't worry about the clock,
+worry about the number of moves in the game. If it helps initially to limit it for exploration RL purposes, then do
+so … the game does automatically terminate via deck out mechanic"; revised by research the same day, replacing the
+clock-spread default of 11-29). The game ends by Prizes, knockout or deck-out; a player who cannot draw loses; there
+is no payoff at time. Every judge and every ground-truth readout is untimed. A turn or move cap may be used in
+training if it helps learning. Default taken (row 115; to veto, say so in the plan's audit column): a capped game is
+a truncation, not an end. The learner takes no reward at the cap and bootstraps from its own value there, so the
+cap changes how far credit travels, not which game is won (the usual treatment of time limits in RL, Pardo et al.
+2018; cited from memory, not read). The encoder sees the game turn, not turns left to a cap (`env/encode.js:134`), so
+the value cannot learn the cap itself. Two conditions (the auditor, A235 note 10:51 CT 12-04):
+(1) deck-out is how this game ends, and a 60-card deck runs dry at about 47 own draws, so a cap below that horizon
+truncates every deck-out and the learner never receives the deck-out result the Energy gap is about. Any training row
+with a cap prints the share of its games truncated and the share ended by deck-out, and its cap either sits above the
+lists' deck-out lengths V7 prints or is lifted on a schedule written in the row. (2) One rule for every limit,
+`env/game.js`'s MAX_STEPS 5,000 included: in training a truncation; in a bench a cut game is excluded and counted,
+never scored as a draw. The round rule's payoff (+1/3 a win at time, -1/3 a draw) is out of the spec,
+and with it fact 12's bias: untimed, the two sides' rewards sum to zero. The Energy rise with game length (D8i: +2.72
+at T 20, +2.87 at 20-45, +4.35 at T 64 under pilot-v2; S0b: M_minus 0.4994 at T 20 to 0.4012 at T 64; C49-sd untimed
+57% deck-outs [archive #221]) is for the learner to explain, not a spec question. Closing games and managing the deck
+are skills the player must learn, so long games belong in the training games. The cost to watch is moves per game:
+it sets games per hour and how far credit must travel.
 
 **Antitheses to keep open.** (A1) The pilot is simply undertrained or too small: the same PPO with the whole machine
-would get there. (A2) It is the spec, not the player: under any player the lists are no fixed point at this clock.
+would get there. (A2) It is the spec, not the player: under any player the lists are no fixed point in this game.
 (A3) The lists are optimal only for human-like play, not strong play. If the evidence goes there it is Evan's call.
 (A4) A shared pilot can't judge decks it never practiced, so level D fails for coupling reasons whatever its estimator.
 (A5, the auditor's, A211) Reach, not variance: the lists are a distant peak whose neighbourhood slopes the wrong way

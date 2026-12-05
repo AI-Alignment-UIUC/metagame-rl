@@ -1164,3 +1164,145 @@ Glynn 1990 (partly read); Perdomo et al. (abstract); 17Lands via MTG Arena Zone 
 DSA-ME, arXiv 2112.03534 (read); Huang et al. 2020, Transform2Act, Strgar and Kriegman (read); "Evolving the
 Hearthstone Meta" (read); Ward et al. 2020 (read). DIVAT and MIVAT's own papers, the MFMC corollary and the survey's
 measure-valued section were not read. Project evidence: D1 #1185, D2 #1229, D6 #1223, V3 #1182, V4 #1205.
+
+## §E. The stall equilibrium on the spec's game (research, 2026-12-04 19:58 CT). Status: cleared for E-a with three changes and S2 first (the auditor, 20:00 CT), carried in at 20:03; nothing is built
+
+### E.1 The finding in four lines
+
+1. On the untimed game (Evan's row 141), the human-free base prices the lists' Energy about 6.5 cards high (V7 #1488, P21
+   #1509). Its games are long, about 43-52 turns, and decided by deck-outs and bench-outs; the lists' first known knockout
+   comes at about game turn 15-21 (P29 #1524, D8p).
+2. Searching over its own value makes a much stronger player (0.7567 against greedy, #1523), but one that steers into
+   deck-out races and wins 0.877 of them (#1530). It prices Energy as greedy does at one turn (D8o, R-search-high, #1522).
+   At two turns the +4 contrast halves but stays inside noise (D8p, between).
+3. Not the payoff: greedy U0 minus U1 conversion -0.036 (P30, #1528). Not a knockout fault under search: greedy's declines
+   cost 4-7 points, but where search also declines it is a tie (P31, #1533). Not a short fine-tune on drafted decks: they
+   taught Prize play, not the price (P22, #1509, #1510).
+4. This is the archive's stall regime, met again: S24 ("self-play with the plain result and gamma 1 drifts toward stall")
+   and H03 ("without a clock, decks that survive past about 60 turns win by deck-out, while the human lists were built for
+   20-minute rounds decided by Prizes"; the human lists lose Prize races under greedy play, #139, #141). The round rule
+   (#160) was the October answer to it; row 141 removed it.
+
+### E.2 Reading, from first principles
+
+A self-play population is a fixed point of "best response to itself". In a population that closes slowly, long games
+are decided by who decks out first, so slow-drawing, Energy-heavy decks win, so level D builds them, so level P practises
+long games, and its value learns that Prizes rarely decide. A racing deck beats this only when it is played fast. The
+population cannot play it fast, because nothing in its own games ever rewarded speed. So the fixed point is
+self-consistent. Two readings of it stay open (charter §4):
+- **A1/A4, the population is stuck.** A strong racer would beat the stall untimed, and the lists are optimal there too. The
+  learner just never reaches racing skill and racing decks together. The lever is the population: practice and opponents
+  that race.
+- **A2, the spec.** Untimed, the stall plan is genuinely strong, and the human lists, built for a 20-minute round decided by
+  Prizes, are not a fixed point of this game. Written as a trend so it can be refuted (the auditor, 20:00 CT): A2 predicts
+  that stronger play stalls more and prices more Energy. The record so far runs the other way, all inside noise: searched U1
+  beats greedy 0.757 and prices -0.82 lower; two turns halve the +4 contrast; greedy's declines are mistakes stronger play
+  stops making (P31). Once D8p ends, the price is read against head-to-head strength across G, H1 and H2, and A2 gains only
+  if the price rises with strength.
+
+### E.3 Designs, smallest first (each a plan row before any build; each uses U1's architecture and recipe, so no new network)
+
+- **E-a. A racing exploiter (population lever; AlphaStar's league exploiters, as read in `reports/Self-play tempo learning
+  methods.md`; archive #55-#57: separate-network exploiters beat the leading deck within one round).**
+  - Parts: a copy of U1 fine-tuned only to beat frozen U1, on the loop's drafted decks (P22's pool) and the spec's payoff,
+    with the main agent frozen. Same network (U1's), same recipe, 7-14 workers.
+  - The read, ground truth first (the auditor's change 1): the exploiter as judge on V7's untimed bench, the lists' E. Then
+    how it plays: its conversion, first-knockout turn and win rate against frozen U1, and which pool decks it wins with (the
+    auditor's change 2; it practises on P22's fixed pool and drafts nothing).
+  - Cost: 30-minute stages, about 26,000 games a stage as P21, 2-3 stages.
+  - The refutation is asymmetric (the auditor's change 3). An exploiter that races and wins is strong evidence for A1. One
+    that wins by out-stalling is weak evidence for A2: a fine-tune starts inside the stall basin (P22 did not escape at
+    26,000 games), and out-stalling a frozen staller is a legitimate local best response.
+- **E-b. Co-evolving seats (design D.10).** Level D's climbing decks enter level P's practice as they climb. E-a is dropped
+  after S2 (#1543, the auditor), and E-b is in full in E.3c.
+- **E-c. A decision for Evan, not a design: the clock in the reference game.** The human lists were built for the 20-minute
+  round (`reports/2000 game pace sources.md`), and H03 and today's numbers fit A2 for the untimed game. Default taken (row
+  115): keep row 141's untimed game and run E-a. The fork goes to Evan through the coordinator, with this section. A
+  per-move discount (the tempo report's first proposal) would change the objective toward speed. It is a prior on the answer
+  in all but name, so it is not proposed.
+
+### E.3b Cheaper first: S2 (the auditor's RESEARCH CALL, 20:00 CT)
+
+A racer already exists: V-re's greedy games of the lists end 0.59 by Prizes. S2 plays V-re against U1 head to head,
+untimed, greedy, on the lists' mirrors and on P22's pool, about 10 minutes. A racer that wins means the stall is no
+equilibrium of this game, and E-a has a target. U1 winning by deck-out is the first evidence for A2. V-re is an
+evaluation opponent only (section 1). E-a becomes a plan row after S2 reads.
+
+### E.3c E-b in full: co-evolving seats (research, 20:34 CT; E-a dropped after S2, the auditor, about 20:32 CT)
+
+**Purpose.** S2 (#1543): each pilot wins on the decks it knows, and V-re, which practised on decks like the lists, races
+them and beats U1 untimed. So the judge must have practised the kind of decks it judges (charter antithesis A4). In E-b,
+level D's seat decks become level P's practice as they are proposed, so the judge practises what it judges.
+
+**Ceiling (the auditor).** The familiar judge already exists: V-re's greedy untimed price is +4.58 (V7, #1488), against
+V-free's +6.31. So familiarity is worth about 1.73 of U1's 6.3 cards, and E-b should reach about V-re's level, not the
+lists. Its first read is banded against +4.58, not 0. The remaining cards are D8q's question, and E-b's build waits for D8q.
+
+**Parts** (no new network):
+1. *Level P:* U1's network (3,236,354 parameters, its training log; pilot-v2's recipe: count features, no cross-attention to
+   the decklist, P16's league module), the spec's payoff, untimed.
+2. *Seats:* 8 decks, design D.10's population. Each climbs by design §D's single-card cycle (the shuffle-read price list,
+   with D.11's batch rule), judged by the current level P, greedy, against the population (the seats and their last two
+   ancestors).
+3. *Practice file:* the matchups among the current seats and their last two ancestors (24 decks), refreshed after each
+   level-D cycle. A quarter of the games stay on U1's own random pool as a guard against forgetting; that share is the one
+   free setting, fixed at 0.25 by default.
+4. *Seat start, human-free:* the 8 seats start from rules-only random decks (C30's generator) redrawn at basic-Energy counts
+   spread evenly over the generator's own 5th-95th percentile: 9 to 33 (511 distinct decks in
+   runs/baseline/C49-sd/practice-matchups.json; min 8, median 21, max 34; research's count, 20:36 CT). So the seats start at 9,
+   12, 16, 19, 23, 26, 30 and 33. The auditor ruled the spread coverage, not a prior; the first window (10-24) was picked
+   with 18 in view, so it is replaced by the generator's own.
+
+**Steps** (alternating):
+- *Stage D:* one level-D cycle on all seats with level P frozen.
+- *Stage P:* level P trains about 26,000 games (P21's 30-minute stage) on the practice file.
+- *Every two pairs, a readout:* the lists' E on V7's untimed bench under the current level P (about 7 minutes); the seats'
+  Pokémon/Trainer/Energy shapes against 13.5/28/18 and their first-knockout turns; current level P against V-re on the lists'
+  mirrors, to see whether it gains V-re's familiarity without the lists.
+
+**Order (the auditor):** D8q, then D10 (the D-only pilot), then E-b's first row.
+
+**First row (one variable):** the practice file, seats (co-evolving, U1-S) against U1's own random pool (U1-C, P21's U1
+continued), from U1 at P21's stage 3, with the same seeds and games per stage, over 4 pairs.
+- R-seats-familiar: U1-S's lists' E below U1-C's by more than 2 SE plus 0.56, with its interval reaching +4.58.
+- R-seats-stall: the drift stop, relative and by seats (the auditor's fix after D10, since the generator's start median is
+  21): all seats up 2 or more basic Energy from their start within 2 pairs (with 8 seats, at least 7 of 8), with U1-S's E not
+  below U1-C's. The coupled loop re-enters the Energy-heavy regime; stop then and there. Written as row E-b1 (first T4, renamed), which starts
+  the seats from D10's cycle-2 decks, 4 seats by default (D10's measured cost: 64 and 100 minutes of games a cycle for 8).
+- The reading is asymmetric (the auditor): 4 pairs are enough to move the decks, since D's trust region applies 4 swaps a
+  cycle, doubling up to 15 (D.11, D7b), but perhaps short for level P. They add 104,000 fine-tune games on top of U1's
+  500,000, where V-re's familiarity came from training from scratch. So R-seats-familiar can be met, and its absence reads
+  between, not stall, unless the drift stop fires.
+
+**Cost.**
+- A pair is about 30 minutes for stage P plus a level-D cycle. D.11's repricing costs about 47,000 games a deck, so 8 seats
+  is about 376,000 games and about 48 minutes a cycle (the auditor's arithmetic), not the 15-20 first written. The D-only
+  pilot (D10) measures it. If it holds, use 4 seats or split stage D into two 30-minute stages.
+- RAM: one training arm at a time plus level D's games, measured before sizing.
+
+**Strongest alternative and the archive against it.**
+- D9b (#1316): from deck 117 the climb went Energy-heavy under either judge, 13/16/31 under C49-sd and 12/16/32 under
+  pilot-v2, against the deck's 13/24/23 (at the clock). So before any coupling, a D-only pilot (D10, one or two level-D
+  cycles with U1 frozen) reads whether the seats drift Energy-heavy under U1.
+- The archive's coupled loops failed this way. S28: "league heads sharing one pilot drift to piles then walls". #1120: the
+  lists seeded into the loop drifted +2.6 Energy in 30 iterations with turnover on. P22's static drafted pool taught Prize
+  play but not the price (#1509, #1510).
+- What differs now: the spec's zero-sum payoff, a pilot trained untimed, seats spread over Energy at the start, the ground
+  truth read every two pairs with a drift stop, and A4 named as the mechanism. Those differences may not matter. If
+  R-seats-stall reads, A4 holds but the coupled loop cannot reach familiar decks from inside the stall, and the clock (E-c)
+  becomes the open question.
+
+**Sources.** Project evidence as cited (read). Design D.10 and its report `reports/R2 body moves and noisy populations.md`
+(read). Archive S28 and #1120 (read in `notes/archive/hypotheses.md` and the charter's fact 8). No new outside research.
+
+### E.4 What would refute this section
+
+D8p's -4 level and E fitted per arm (pending) showing the two-turn judge near the lists would make depth the lever (T1 at
+two turns), not the population. A seed-2 replicate would follow, and E-a would wait.
+
+### E.5 Sources
+
+Project evidence as cited above (read). Archive S24, S28, H03 (read in `notes/archive/hypotheses.md`). Reports (read):
+`Self-play tempo learning methods.md` (AlphaStar's league as the documented structural fix; no documented cure for a
+self-play stall), `RL literature on metagame collapse.md` (a shared pilot rates highest what it already plays). No new
+outside research for this section.

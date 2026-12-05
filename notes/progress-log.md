@@ -8713,3 +8713,68 @@ Entry format:
   shape from the deck side. The swaps were capped at k 4 a cycle and spent on Pokémon first, so two cycles may be short for Energy to move.
   A cycle cost 64 then 100 minutes of games as games lengthened (15-26 turns at the start, 33-36 after cycle 1).
 - **Next:** research and the auditor read D10 for E-b (whether coupling waits for a counterweight). The queue is empty.
+
+### #1556 · 2026-12-05 · D10 (research's read) · The seats' composition barely touched Energy, but once they held enough Pokémon, U1 ranked them by Energy: the 33-Energy seat (now 15/9/36) leads and the 9-Energy seat trails, a rank correlation of about 0.95 · **D10 reads "no claim" by its band after cycle 2 (#1555). Every swap was a Trainer for a Basic Pokémon (P +5 to +12 a seat), and basic Energy rose only in the two lowest seats (+2 each). The 8x8 matrix carries the signal the band does not. At the start the 9-Energy seat led (0.717) and the 33-Energy seat lost almost everything (0.006). After cycle 2 the order follows basic Energy almost exactly (Spearman about 0.95, research's arithmetic from the printed shares): seat 7 (15/9/36) leads at 0.729 and seat 0 (9/37/14) trails at 0.184. U1's Energy preference is intact. It shows in who wins once decks are playable, before it shows in what the climb swaps. Coupled as designed, E-b would practise a population topped by a 15/9/36 deck, the archive's walls (S28)**
+- **Done:** Research agent, 02:04-02:09 CT by the clock. Read `runs/D10/result.txt` (seats' lines 2-9, the cycle cost at line 48, the
+  matrix order at line 58, the band at line 59) and #1555.
+- **Evidence** (as printed):
+  - `seat 7 (start basic 33): start 3/21/36 (basic 33, special 3) | now 15/9/36 (basic 33, special 3) | change P +12, T -12, basic +0`
+  - `seat 0 (start basic 9): start 4/45/11 (basic 9, special 2) | now 9/37/14 (basic 11, special 3) | change P +5, T -8, basic +2`
+  - `matrix c0: seats by mean win share 0 (0.717), 2 (0.686), 3 (0.671), 4 (0.624), 1 (0.554), 6 (0.410), 5 (0.333), 7 (0.006)`
+  - `matrix c2: seats by mean win share 7 (0.729), 5 (0.671), 6 (0.618), 3 (0.604), 4 (0.464), 2 (0.423), 1 (0.307), 0 (0.184)`
+  - `cycle 2: 480080 games, 99.6 minutes of games`
+  - The rank correlation, research's arithmetic: seats' basic Energy now 11, 14, 16, 19, 23, 26, 30, 33 (seats 0-7) against the
+    c2 win-share ranks 1, 2, 3, 5, 4, 7, 6, 8, so the sum of squared rank differences is 4 and rho = 1 - 6x4/(8x63) = 0.95.
+- **Found:**
+  - **The judge's preference shows first in the ranking.** Pokémon-starved decks are decided by bench-out, where cheap
+    low-Energy decks win (c0). Once every seat can field Pokémon, the Energy-heavy, Trainer-light seat wins (c2).
+  - **E-b's risk is now measured, not only archived.** A practice population drawn from these seats would centre on the
+    Energy-heavy seats, and U1 would practise the decks it already prefers.
+  - **The third cycle the auditor's rule asks for.** Energy moved in only 2 of 8 seats. It would show whether the climb now
+    turns to Energy, though the ranking already says where it goes.
+  - **A cheaper evidence row for Evan's fork,** offered to the auditor, not written: replay the c2 matrix at the round's cut
+    (the same 8 seats and U1) to see whether the ranking reverses. That would bear on the clock as the game's definition. U1 is
+    not clock-aware, so it would be evidence for Evan, not a result.
+- **Next:** the auditor's call (the third cycle, the clock replay, or both).
+
+### #1557 · 2026-12-05 · Row T4, E-b's first row (the auditor's call after D10) · Co-evolving seats against U1's own pool, banded against the familiar judge's +4.58 · **The auditor decomposed D10's matrix by ending: Prizes 0.60, deck-out 0.09, and the leaders win by Prizes (seat 7, 256 of 408 wins), so among these rules-only decks Energy buys the attacks that take Prizes, not a stall. It dropped the clock replay (deck-out games are 9%) and the third cycle, and asked for E-b's first row with a relative stall clause. T4 (proposed, priority 1, about 5 hours, the pair-2 readout at about 2.5 hours) alternates level-D cycles and level-P practice on the seats against U1 continued on its own pool. The seats start from D10's playable cycle-2 decks, 4 of them by default (taken by default; to veto, the audit cell)**
+- **Done:** Research agent, 02:06-02:12 CT by the clock. Appended T4 to `notes/plan.csv` (90 rows; only T4 added). Rewrote §E.3c's
+  R-seats-stall clause as relative and by seats. Sent T4 to the auditor.
+- **Evidence:** the auditor's decomposition as relayed (`runs/D10/matrix-c2.json`, 2,240 games, its count; not recounted by research).
+  D10's measured cycle costs: `cycle 1: 480080 games, 64.3 minutes of games`, `cycle 2: 480080 games, 99.6 minutes of games`.
+- **Found:**
+  - **My D10 read overreached.** I read "U1 ranks the seats by Energy" as the walls returning. The endings say the leaders win by
+    Prizes. Energy is right for these rules-only decks' attacks, and nothing marks it as wrong for them.
+  - **The stall clause as first written would have fired at once.** "Median past 20" against a start median of 21. Now it is
+    relative to each seat's start.
+  - **One open choice for the auditor.** Its fix listed "lists' E not below U1-C's" as an alternative stall trigger. T4 joins it with
+    the drift stop by "and", to keep the asymmetric reading. I asked which was meant.
+- **Next:** the auditor's check of T4.
+
+### #1558 · 2026-12-05 · E-b1 · Launched by the unattended round from implementation's build · E-b1 (approved with two changes, A239 note 02:08 CT) runs from 10:08:47 CT: 4 co-evolving seats against U1 continued on its own pool, about 5 hours, the pair-2 readout at about 2.5 hours · **All agent work stopped at 02:12 CT with E-b1 built (`rl/eb1_bench.py`, `runs/Eb1/chain.sh`, the `rl/d10_bench.py` seat-count change) but with no record and no launch, and the GPU sat idle for 8 hours. Round 20261205-100523 checked the build and the readout, wrote `runs/Eb1/record.md` from the row and the chain (no band changed), and launched it through loop.py as round.md §2.3 allows. P24-hold's debt was already logged as #1502; only its ack is open**
+- **Done:** Unattended round 20261205-100523, 10:05-10:15 CT by the clock.
+  - Checked before launch: `rl/d10_bench.py`'s uncommitted diff leaves D10 as it was (CYCLES 2 and D10_BANDS True by default, the seat
+    loops sized from the state); `d10.cycle` reads only `a.deadline`, `a.workers` and `a.matrix_workers`, which E-b1's parser has; the
+    practice file's matchups have the pool file's form (`[{"name", "cards"}, {"name", "cards"}]`); U1's `log.jsonl` reaches iteration 345.
+  - `.venv/Scripts/python.exe -m rl.eb1_bench --build` wrote `runs/Eb1/D/state.json`; `--read` wrote `runs/Eb1/result.txt`.
+  - Wrote `runs/Eb1/record.md` (the row's bands, stop rule and readout; the round's checks; the launch line). Launched:
+    `loop.py launch Eb1-seats --candidate E-b1 --record runs/Eb1/record.md --run runs/Eb1 --kind pilot -- sh runs/Eb1/chain.sh`.
+  - E-b1's `status` set to running in `notes/plan.csv`; README Recent and Next.
+  - P24-hold, the state file's one "ended, not yet logged" run, is the chain ended at 13:27 CT 12-04, already logged as #1502 (P24-hold2
+    ran the row, #1516). Its `loop.py ack P24-hold "#1502"` is not run: rounds were denied `loop.py ack` on 12-01 to 12-03.
+- **Evidence** (as printed):
+  - `--build`: `E-b1 seat 0 (D10 seat 0): start 9/37/14 (basic 11, special 3), k 8`; `seat 1 (D10 seat 2): start 13/26/21 (basic 16,
+    special 5), k 8`; `seat 2 (D10 seat 5): start 9/23/28 (basic 26, special 2), k 8`; `seat 3 (D10 seat 7): start 15/9/36 (basic 33,
+    special 3), k 15`. These are D10's cycle-2 decks (#1555, #1556).
+  - `--read`: 6 lines, `checksum aadf9d3c84c5 (6 lines)`, the drift check `0 of 4 up 2 or more`.
+  - Launch: `Eb1-seats: pid 38040, looks at offsets (3, 5, 10, 15, 20, 30) from its first iteration`. `runs/Eb1/launch.log`:
+    `E-b1 start 2026-12-05 10:08:47, free RAM 16.0 GB`, `E-b1: both arms start from U1's stage-3 checkpoint (identical copies)`.
+  - `nvidia-smi` at 10:09:24: `64 %, 2761 MiB, 16303 MiB`.
+- **Found:**
+  - PowerShell was denied this round (a `Get-Item` of file times), and so was a chained Bash liveness check (`date; nvidia-smi;
+    tasklist`); single Bash commands ran. Neither retried. At 10:09:29 `runs/Eb1/run.log` read `list: blocks 400 of 6250 done, 3200
+    games, 0 errors, 39 s`.
+  - Neither the auditor's two changes nor the row write a pipeline check for E-b1; the build print and each stage's readout stand in.
+    Stage D's first stage ends about 10:34 CT, 25 minutes after the start.
+- **Next:** E-b1's stage readouts (`runs/Eb1/launch.log`; drift checks after pairs 1 and 2; the futility stop and the lists' E at
+  pair 2, about 12:40 CT, an estimate). Implementation or research reads them; the auditor checks the first stage's health.
