@@ -135,15 +135,20 @@ def read() -> list:
     fits = {}
     show = lambda v, hi: "+4 or more" if hi == 4.0 and v >= 3.99 else f"{v:+.2f}"     # V7's form for a clamped E
     for hi, what in ((4.0, "clamped to -4..+4 as D8p's; the band's (the auditor, 20:39 CT)"), (8.0, "the vertex let run to +8, past +4 extrapolated from three levels; beside")):
-        f, n = e_fit(C, hi)
+        f, n = e_fit({a: C[a] for a in ("H2", "G")}, hi)          # the band's arms only; H1-V, beside, fitted on its own below
         if f is None:
-            L.append(f"E ({what}): not read ({n} deals with all three levels in every arm)")
+            L.append(f"E ({what}): not read ({n} deals with all three levels in H2-V and G-V)")
             continue
         est, bs = f
         fits[hi] = f
         L.append(f"E ({what}; {n} deals): " + " | ".join(
-            f"{NAME[a]} {show(est[a], hi)} (95% {np.percentile(bs[a], 2.5):+.2f} to {np.percentile(bs[a], 97.5):+.2f})" for a in ARMS)
+            f"{NAME[a]} {show(est[a], hi)} (95% {np.percentile(bs[a], 2.5):+.2f} to {np.percentile(bs[a], 97.5):+.2f})" for a in ("H2", "G"))
             + f" | E H2-V minus G-V {est['H2'] - est['G']:+.2f} (SE {float(np.std(bs['H2'] - bs['G'], ddof=1)):.2f}, paired by deal)")
+        f1, n1 = e_fit(C, hi)                                       # beside: all three arms on their common deals, once H1-V has them
+        if f1 is not None:
+            e1, b1 = f1
+            L.append(f"E beside ({what}; all three arms, {n1} deals): H1-V {show(e1['H1'], hi)} (95% {np.percentile(b1['H1'], 2.5):+.2f} to "
+                     f"{np.percentile(b1['H1'], 97.5):+.2f})")
     if 4.0 not in fits:
         L.append("D8q band: not read (all three levels needed in H2-V and G-V)")
         return L
