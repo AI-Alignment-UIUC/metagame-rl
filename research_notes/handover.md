@@ -271,9 +271,69 @@ No deep-research round is in flight and no subagent is running.
   sample A (before the attack; Bill first) and B (search-named situations; Scoop Up first), split by ending. Sent to the auditor
   (with the E-b1 timing estimate) and answered the coordinator. Next: carry in the auditor's changes, if any.
 
+- 10:45-11:03 (by the clock):
+  - P33 approved (A240 note, carried in).
+  - S3 proposed, approved and run by implementation at 10:52: U1 between. Research's read is #1563, and the auditor says say
+    "overlapping", not "the same +4". Training rows print S3's split beside E; implementation runs it on E-b1's pair-2 and
+    pair-4 benches.
+  - Design §M (Evan's row 149) written, with M.10 (QV, addendum 2). M0 approved; M1 approved with A240 notes 3 and 4 carried in.
+  - Evan's row 150 (a longer run with proper exploration): the coordinator runs the deep-research round in its session. Research
+    writes the long-run row from that report and picks no method before it lands; M1 waits behind it.
+  - Log: my #1559 and #1561 were erased by a third writer that restored older copies twice (10:44-10:47 and 10:55-11:00).
+    Implementation, the auditor and the coordinator each say they only appended or never wrote it; the cause is unexplained.
+    I've stopped investigating; commits are the safeguard. Re-recorded as #1564 and #1565, and
+    everything is committed in 09001d8. Append with bash `>>` after checking the last number in the same step.
+  - P33 running since 11:05:39 CT (pid 23232, check 20 of 20). B is stratified on the search's pick, weighted by 1/inclusion.
+  - Usage: week 51% at 02:12 (line 54%); no subagents spawned this session.
+
+- 11:10-11:13: the coordinator's exploration report landed (`reports/Exploration for card game self play.md`), and I've read it.
+  - L1 (an entropy floor under PPO) and L2 (§M's steering against the head trained, not steering) proposed from V-free at iteration
+    24, 16 stages and 2 seeds each, sent to the auditor (#1567).
+  - M1 is now priority 2.
+  - 11:13-11:15: the auditor (A240 note 6) changed L1 and L2. The human-free line may never collapse (P27: V-free's final 0.15).
+    L0, an eval-only premise check on U1 and V-free at 24, 49, 74 and the final, now gates both (#1568). That answers A240 note 6's
+    RESEARCH CALL (audits.md line 3404). On R-alive, tell Evan exploration is not where this line is stuck, and rewrite L2 from U1
+    or merge it with M1.
+  - 11:16: L0 approved (A240 note 7), with changes carried in. Order: U1, V-free's final, then 24, 49, 74. If only U1 collapses,
+    L1 and L2 start from U1's start (V-free at 474,000 games, iteration 297 per P21's record; the auditor wrote 299).
+  - Next: L0's result, P33's band, M0's band; log the L0 order change in the next entry.
+  - 11:17: P33 seed 1 interim (`runs/P33/result.txt`, checksum cf27b288bf00).
+    - A: reweighted -0.0504 (SE 0.0091). Every card at or below 0 except PlusPower 0.000; Bill -0.054 (SE 0.017); Oak -0.200;
+      Scoop Up -0.107. The loss is larger in Prize-ended re-deals (-0.113) than in deck-out ones (-0.034).
+    - B: +0.0271 (SE 0.0189); Scoop Up +0.027 (SE 0.020, 83 units); D_V sign agreement 0.41.
+    - Read after seed 2's band: held rightly at the moments A150 declines; the search-named situations lean positive but sit
+      inside noise so far.
+  - 11:24: P33 band A is R-held-rightly at both seeds (s2 reweighted -0.0293, SE 0.0101); Bill between. B's s1 grew to 269
+    units and reads reweighted -0.0021 (SE 0.0138): the 11:17 figure of +0.027 was an interim count of 199. B waits for s2.
+  - 11:29: P33 final. A R-held-rightly (Bill between); B between (Scoop Up +0.020 at both seeds, inside noise). The value does not
+    know which forced plays win. Research's read is #1571, and the answer for rows 147-148 went to the coordinator.
+  - Implementation: #1569 (P33 relaunched at GPU headroom; M0 and L0 built and queued), #1570 (M1's B0 PASS).
+  - Next: M0's and L0's bands.
+- 12:35-12:42 (by the clock): Evan's row 151 (the fixed-deck player first; deck-level rows wait).
+  - Design §F (line 1508) and rows F0, F1, F1w, F2. Bench: Andrew Marshall's Haymaker mirror. Checks: E_self, a Trainer-mask
+    ablation, P33's forced plays both ways (A′ new), T-bot and SimpleBot, endings and play shares, selectivity and M0's contrasts.
+  - Auditor (A240 note 8): F0 approved; F1 and F2 approved with two changes, carried in. F1w (U1 warm-started on the mirror) is the
+    auditor's lead, priority 2, gated on F0 R-general-fails.
+  - Reads: B1 failed on one iteration (#1573); research ruled it underpowered (§M.11: 10x data, a ridge bar, r ≥ 0.2 with check 3's
+    measured D, else the hybrid). M0 between (Scoop Up policy-blind in both, #1574). L0 between: no clear collapse; L1 and L2 held
+    (#1575, #1578). The answers to rows 149-151 went to the coordinator.
+  - Log entries this stretch: #1577 (§F), #1578 (reads), #1579 (§F review). Every time is from `date`; I wrote estimated times twice
+    and corrected them.
+  - Next: F0's band (the watcher wakes on F0, F1, F1w and F2 band lines and on F1w's audit).
+  - 12:44: §M.11's gate re-powered (A240 note 9: head minus ridge paired; r / sqrt(D's reliability) ≥ 0.3), and F1w approved (#1580).
+    Watch out: Python on Windows writes CRLF unless `newline="\n"` is given or the file is written as bytes. Two files slipped and were
+    fixed.
+  - 12:45: the auditor's RESEARCH CALL (practice pool against learner) answered by S4 (#1581, no games): the training games end by
+    bench-out about 80% and by Prizes about 14%, flat from iteration 25; the Prize share does not track L0's mass. The case for F1's
+    mirror. Only one watcher should run: two ran in parallel from 12:00 to 12:44 by mistake.
+  - 12:46: S4 approved after the fact (A241 note). F1 prints its stage-1 ending mix beside S4's 0.13. Process rule (the auditor's):
+    put a row in for its verdict before reading, even with no games.
+
 ## Watcher
 
-`watch.sh` in the 12-05 session's scratchpad (restarted 10:44 CT): a new `RESEARCH CALL` line, P33's audit cell written,
+`watch.sh` in the 12-05 session's scratchpad (restarted 11:12 CT; it also wakes on L1 or L2's audit cell): a new `RESEARCH CALL`; an E-b1 STOP / end / lists'-E /
+band line; a band line in `runs/{S3,P33,M0}/result.txt`; a new folder or report under `research_notes/` or `reports/` (the
+exploration report); or 90 minutes. Earlier watchers this session (10:35, 10:44): a new `RESEARCH CALL` line, P33's audit cell written,
 an E-b1 STOP / end / lists'-E / band line in `runs/Eb1/launch.log`, or 90 minutes. Earlier: `watch3.sh` in its session's scratchpad (22:52 CT) wakes the session on a new line starting `RESEARCH CALL` in
 `notes/audits.md`, on a D10 band or STOP line that is read (not "not read"), on a change of `runs/P19/result.txt`,
 or after 90 minutes. It skips interim readout rewrites. It dies with the session: a new session re-arms it.

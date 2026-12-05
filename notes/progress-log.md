@@ -9248,3 +9248,107 @@ Entry format:
   own Trainer picks are level (P33 B), Scoop Up is policy-blind in A150 and U1 (M0, #1574), the offline advantage head on one iteration's rollouts
   overfits (B1, #1573), and the grown move stack loads and plays as U1 (B0, #1570; \`rl/m1_build.py\`), which a fixed-deck design can reuse.
 - **Next:** build the fixed-deck row once the auditor approves its design (charter §5.8); E-b1's pair 2 readout meanwhile.
+
+### #1577 · 2026-12-05 · Design §F, rows F0-F2 (Evan's requests row 151, his direction first) · A fixed-deck player that verifiably learns Trainers: one human list as a mirror, checks first · **§F written for the auditor's review: instruments calibrated on pilots on file (F0), then plain PPO against §M's grown stack from scratch on the mirror (F1), then §M's steering (F2)**
+- **Done:** research, 12:35-12:39 CT by the clock, on Evan's row 151 ("focus on designing the RL loop and architecture for the game
+  level player agent that just uses the same deck every time and ensure it learns to use trainers"). `notes/design.md` §F (line 1508).
+  - Bench deck (taken by default, row 115; to veto, F0's audit cell): Andrew Marshall's Haymaker (15+ #1), 13 / 30 / 17. It holds all six
+    of Bill, Oak, Computer Search, PlusPower, Gust and Scoop Up among 12 Trainer kinds, with Basic Pokémon only. A bench under §1: its
+    pilot's weights never enter the deck-level line.
+  - Checks, every readout: (1) E_self, the list against its own Energy-shifted copies under the bench pilot, the ground-truth link;
+    (2) a Trainer-mask ablation gap; (3) P33's forced plays both ways, adding A′ (skip a played Trainer); (4) T-bot, Evan's
+    play-every-Trainer-before-attacking heuristic (evaluation only), and SimpleBot; (5) endings and per-card play shares;
+    (6) selectivity and M0's contrasts.
+  - F0 calibrates the checks on U1, A150 and V-re, about 40 minutes. F1 is P (plain PPO) against G (the grown stack) from scratch:
+    2 seeds, up to 8 stages of 30 minutes, stall, no-progress and success stops. F2 is §M's steering (X) against the head trained but
+    not steering (G-h), after B1-B3.
+- **Evidence:** the 24 lists counted from `env/decks.js` (12:37 CT); 7 hold all six cards. `env/agents.js` has HeuristicAgent (line 129)
+  and SimpleBotAgent (line 220). Archive check: H06 (#68, #92, #96, #101-#126, #79-#80, #82, #103-#116); H51 (#32, #71, #131); #127-#134.
+  No archived run trained one pilot on one fixed deck; the nearest are A3/A4's pilots on the 24-list field.
+- **Found:** a test of holds alone rewards a player that holds everything (A150 passed P33's A while playing Trainers rarely). So §F's
+  checks go both ways (A′), add the ablation gap and an external bot, and require beating U1's F0 values.
+- **Next:** the auditor's review of §F, F0, F1, F2. Deck-level rows wait behind them (row 151). M0's A150 seed 2 is still running.
+
+### #1578 · 2026-12-05 · Research's reads of B1 (#1573), M0 (#1574) and L0 (#1575) · B1 could not pass on one iteration; no clear collapse on the human-free line; Scoop Up is the policy-blind card · **B1 ruled (design §M.11): about 10 times the data, a ridge bar and a check against measured effects, on F1's own rollouts; L1 and L2 stay held; the answer to row 150 goes to Evan**
+- **Done:** research, 12:39-12:41 CT by the clock. §M.11 written. F1 now keeps every iteration's rollouts of P's first two stages; F2's
+  B1 follows §M.11 (only the F1 and F2 lines of `notes/plan.csv` changed, diff).
+- **Evidence (research's arithmetic, an estimate):** a perfect head's R² on the taken moves' GAE advantages is Var(true A) / Var(Â).
+  With per-move effects of about 0.05 SD (P28, P31, P33) against Â's 0.378 (#1573), the ceiling is about 0.02, below the held-out SE
+  of 0.023 on 164 trajectories. B1's -0.040 next to in-sample 0.137 and held-out r +0.098 reads as too little data, not a blind head.
+- **Found:**
+  - L0 (between): U1 0.066 (95% 0.049 to 0.117), selectivity 1.58. V-free 0.062, 0.025, 0.040, then 0.171 at its final. The line dips
+    mid-training and recovers; nothing has clearly collapsed.
+  - With S3 (the price mostly the Prize race, #1563) and P33 (A150's holds right under its own follow-up, #1571): exploration is not
+    clearly where the human-free line is stuck. L1 and L2 stay held (L0's default, and row 151 puts deck-level rows behind §F).
+  - M0 (between): Scoop Up is the one card both values read and both policies ignore (Q1-gain contrast +0.12 to +0.17; logits flat or
+    the wrong way). A150 reads the empty Bench for Computer Search (+5 to +6 nat), U1 hardly (+0.3). §F's check 6 carries these contrasts.
+- **Next:** the auditor's review of §F (F0-F2) and §M.11. The answer to Evan's row 150 goes via the coordinator.
+
+### #1579 · 2026-12-05 · §F reviewed (A240 note 8) · F0 approved; F1 and F2 approved with two changes, carried in; F1w (the auditor's lead) proposed · **R-learner-fails now needs flat checks over stages 4-8 (rising checks read between and go to Evan as the case for a longer run); E_self's pass needs its point within ±2 cards and below U1's F0 value by 2 SE + 0.56**
+- **Done:** research, 12:41 CT by the clock. Only the F1, F1w and F2 lines of `notes/plan.csv` changed (diff). F1w, priority 2, runs only on F0
+  R-general-fails: U1 warm-started on the bench mirror for 2 stages against F1's P at matched games. R-unfamiliar (variety, A4) against
+  R-habit.
+- **Evidence:** the auditor's budget point: 8 stages is about 80,000 games, against V-free's 474,000 and the lab's 10^6 (charter fact 6).
+- **Next:** implementation builds F0's checks (T-bot, the Trainer mask, A′, the bench variants) and runs F0.
+
+### #1580 · 2026-12-05 · §M.11's gate (A240 note 9); F1w approved; a line-ending slip fixed · B1's bars re-powered: head minus ridge paired, and the external check scaled by D's measured reliability · **Carried into §M.11 and F2; QV waits for the larger data; README Recent #1576-#1579**
+- **Done:** research, 12:42-12:44 CT by the clock.
+  - The auditor's change: item 2 is now the head minus a ridge, paired on the same held-out moves.
+  - Item 3's bar is set from D's split-half reliability (re-deals 1-4 against 5-8): r above 0 by 2 SE and r / sqrt(reliability) of at
+    least 0.3, the ridge read the same way. Under a reliability of 0.1 it cannot decide, and the hybrid is used without recording a
+    head failure. F2's fixed column carries it. F1w approved (A240 note 9).
+- **Found:** two of research's Python edits (README.md at 11:03 and `notes/design.md` at 12:43) wrote CRLF line endings on Windows.
+  Both are restored to LF byte for byte (1,668 and 450 lines; `git diff` now shows only the content changes). Write files from Python
+  with `newline="\n"` or as bytes.
+- **Next:** F0's build and band (implementation).
+
+### #1581 · 2026-12-05 · S4 (the auditor's RESEARCH CALL, 12:44 CT; no games) · The human-free line's practice games end by bench-out about 80% of the time and by Prizes about 14%, flat from iteration 25 on; the Prize share does not track L0's mass · **The pool lacks Prize races throughout; the case for F1's Prize-race mirror**
+- **Done:** research, 12:44-12:45 CT by the clock: a scratchpad script over `runs/P17/Vfree/log.jsonl` and `runs/P21/U1/log.jsonl` wrote
+  `runs/S4/result.txt`; row S4 added (status for implementation; only the S4 line of `notes/plan.csv` changed).
+- **Evidence** (as printed, `runs/S4/result.txt`, `checksum 9c0f81c45f64 (11 lines)`):
+  - `Vfree-it24 (iterations 15-24, 15153 games): prizes 0.097, deck-out 0.061, no-pokemon 0.838, cut 0.0046 | L0 mass 0.0615`
+  - `Vfree-it49 (iterations 40-49, 16002 games): prizes 0.153, deck-out 0.056, no-pokemon 0.788, cut 0.0036 | L0 mass 0.0253`
+  - `Vfree-it74 (iterations 65-74, 16698 games): prizes 0.140, deck-out 0.048, no-pokemon 0.809, cut 0.0038 | L0 mass 0.0400`
+  - `Vfree-final (iterations 288-297, 15746 games): prizes 0.134, deck-out 0.045, no-pokemon 0.819, cut 0.0020 | L0 mass 0.1712`
+  - `U1-st3 (iterations 336-345, 5474 games): prizes 0.137, deck-out 0.056, no-pokemon 0.807, cut 0.0013 | L0 mass 0.0660`
+  - `Spearman between the Prize-ending share and L0's mass over the 5 checkpoints: -0.70 (5 points; descriptive, no band)`
+  - The 25-iteration curve: the Prize share 0.073 over iterations 0-24, then 0.131-0.148 in every window to 297; U1's stages 0.127-0.135.
+- **Found:**
+  - The practice pool (random generator decks, Pokémon-starved, D10) gives the learner a game decided by benching out, not by Prizes,
+    from iteration 25 to the end. Prize-race Trainer skill (PlusPower, Gust, Scoop Up to deny a Prize) is rarely what wins a practice
+    game, while the bench (the lists' games) ends by Prizes far more often (S3: 0.46 at level 0 under U1).
+  - Trainer mass does not follow the Prize share (it dips and recovers while the share is flat), so the pool's lack of Prize races is
+    a constant of the line, not the cause of the dip.
+  - Evan's fixed-deck mirror (F1) supplies exactly what the pool lacks: two 13-Pokémon decks in a Prize race. F0 and F1's ending
+    readout will show how often it ends by Prizes.
+- **Next:** F0 (the checks) and F1. A deck-level corollary for later, not a row now: practice decks with playable Pokémon counts
+  (D10's cycle 2 found the seats Pokémon-starved too).
+
+### #1582 · 2026-12-05 · F0 (Evan's row 151, design §F) · Built, its four build checks passed, launched on the Haymaker mirror · **F0's instruments are built and checked: the bench list matches the archived Haymaker card for card, T-bot never attacks with a Trainer playable (2,164 attack decisions), a Trainer-masked seat makes no Trainer play (6,793 decisions), and A' (the pilot's best non-Trainer move forced where it played a Trainer) reproduces the replay at 20 of 20 decisions. E_self runs from 12:46:39, then checks 2-6 for U1, A150 and V-re. First line in: under U1 the bench list wants the most Energy on the grid against its own copies (E_self at +8, the edge, both seeds; mean score 0.36 at -4 rising to 0.63 at +8)**
+- **Done:**
+  - `rl/f0_common.py` (new): the bench (V7's body 0, Andrew Marshall's Haymaker 13 / 30 / 17) and its mirror deals (seed 9601 on, one game a deal, the checked
+    side's seat alternating; the worker keys games by seed, so a seed is never played twice in one command).
+  - Check 1: `rl/energy_bench.py`'s mirror form (D8g's `--opponent self`) on body 0 at V7's 414 deals a level a seed (the row's 144 counted 8 field decks;
+    body 0's field has 23, so the full deal set is used, taken by default, row 115), read by `rl/f0_eself.py` (new; V7's fit with M(0) = 0.5 by
+    construction, S3's split by ending).
+  - Checks 2 and 4 (a lean-builder, read by implementation from its report): `env/agents.js` T-bot (`HeuristicAgent` playing a legal Trainer before
+    anything else), `env/remote_worker.js` opt-in `cmd.trainerMask` (the Runner's mask hook) and `botI` (a bot on deck 0), `rl/f0_bench.py` (ablation,
+    bots, calibration).
+  - Check 3: `env/p33_branch.js` mode A2 (A') and `rl/p33_bench.py` `--bench mirror` (and `--pilot V-re`); check 5: P33's cells now count game endings;
+    check 6: `rl/m0_bench.py` `--bench mirror --all-trainers` (P27's search on every Trainer-legal decision, for selectivity and M0's contrasts together).
+  - Coins (taken by default): A 0.011 and A' 0.019 (about 300 units each over 1,000 mirror deals, from U1's counts), the search 0.0065 (about 300 decisions).
+  - Chains `runs/F0/chain_eself.sh` (`F0-eself`, pid 26364) and `runs/F0/chain_checks.sh` (`F0-checks`, pid 31760, queued behind it for CPU threads beside
+    E-b1's level-D stage), workers from the GPU's total as #1569. `runs/F0/record.md`. F0's `status` in `notes/plan.csv`. Commit `02f2923`.
+- **Evidence** (as printed):
+  - `F0 build check 1: bench list (V7 spec body 0) against env/decks.js Haymaker: cards 60 60 | identical card-for-card: True | differences {}`
+  - `F0 check-tbot: attack decisions with a Trainer legal 0, attack decisions 2164, with a Trainer legal 0; games 200, errors 0, cut 0`; `F0 check-tbot: PASS`
+  - `F0 check-mask: masked seat's Trainer plays 0, masked decisions 6793; games 200, errors 0, cut 0`; `F0 check-mask: PASS`
+  - `P33 check U1 mode A2 bench mirror: kept 20 decisions in 60 games (eligible {'pri': 0, 'other': 941}), forced branches 20, lines 320 (errors 0, missing 0,
+    cuts 0)`; `(a) 20 decisions continued on a plain clone: 20 reproduce the replay's winner and ending, 0 errors; mismatches []`; `P33 check: PASS`
+  - E_self, U1 (a stage readout, `runs/F0/result_eself.txt`): `U1 pooled (828 deals): E_self +8.00 (95% +8.00 to +8.00) | E_noDO +8.00 (95% +6.11 to +8.00) |
+    E - E_noDO +0.00 (SE 0.50) | M(+4)-M(0) +0.0652 (SE 0.0166)`; `U1 pooled beside: mean score by level (0 is 0.5 by construction): -4 0.3599, -2 0.4348,
+    +2 0.5181, +4 0.5652, +6 0.6051, +8 0.6268`.
+- **Found:** a smoke of E_self wrote under `C:/Users/evanc/Desktop/AppData/...` (a relative `--out-dir` resolved against the repo); moved to the scratchpad and
+  the empty folders removed; another session's `massbuf-smoke.json` already sat in that tree and was left alone. U1's E_self at the grid's edge means the
+  bench list is no fixed point under U1 in the mirror: F1's E_self band needs this reference, and the grid may need +10 and +12 to read a vertex.
+- **Next:** F0's checks 2-6 and the combined band; then F1 (P against G from scratch on the mirror), approved.

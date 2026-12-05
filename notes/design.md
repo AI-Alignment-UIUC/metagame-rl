@@ -1306,3 +1306,363 @@ Project evidence as cited above (read). Archive S24, S28, H03 (read in `notes/ar
 `Self-play tempo learning methods.md` (AlphaStar's league as the documented structural fix; no documented cure for a
 self-play stall), `RL literature on metagame collapse.md` (a shared pilot rates highest what it already plays). No new
 outside research for this section.
+
+---
+
+## §M. Moves valued against the state, explored where they are drawn (Evan's design, requests row 149; research, 2026-12-05 11:00 CT). Status: reviewed by the auditor (A240 note 3, 10:56 CT): M0 approved with one change; M1's two changes (the μ-anchored target, the head warm-started and gated on its R²) and its launch after S3 and P33 carried in at 11:00 CT, with M.10's arm QV added after the review; nothing is built
+
+Evan (row 149, relayed by the coordinator, received by 10:52 CT by the clock): "we need to explore the full play space
+somehow, maybe add some stochasticity into the choices?"; "the card only has value relative to the board, hand, etc.
+This is cross attention"; "The game state also includes every card played"; and on the first draft's 65k head: "Why is
+this so few share of parameters?", "You can also add more attention blocks". His plan, in order: a context probe, a
+per-move value with exploration and a policy that follows it, then history tokens.
+
+### M.1 The design in five lines
+
+1. **Probe first** (row M0, no training): do A150's logit and one-step value for Scoop Up, Bill and Computer Search move
+   with the situations that should matter (damage on the Active, hand size, an empty Bench)?
+2. **A move stack that is half the network.** The candidate side grows from 1 cross-attention block to 4, plus 1 block in
+   which the moves attend to each other, so 52% of the parameters value moves against the state (U1 today: 20%). The
+   new blocks start as the identity, so the grown network loads U1 and plays exactly as U1.
+3. **A per-move advantage head** on each move's final vector, trained on the advantage of every move taken (the GAE
+   advantage PPO already computes), so one forward pass rates every legal move.
+4. **Exploration where the move is drawn:** at the learner's decisions, with probability 0.1 the move is drawn uniformly
+   from the legal ones (variant: a floor that acts only where the policy's entropy has collapsed), with PPO's ratio
+   taken against what was actually sampled.
+5. **The policy follows the head:** a KL term toward softmax(log μ + A / τ) over the legal moves, μ being the sampling
+   mixture (the auditor's form, A240 note 3). It equals μ while the head is silent. A zeroed move rated k τ above the
+   rest gets about (ε/L)e^k, whatever its own probability. τ is measured, not tuned, and the term switches on only once
+   the head's held-out R² passes B1's bar. History tokens come last, gated on the rest.
+
+### M.2 Why, from first principles
+
+**(a) Exploration alone gives data, not gradient.** If a move is sampled with probability μ(a) = (1 − ε)π(a) + ε/L
+and PPO weights it by π(a)/μ(a), its logit's expected push is μ · (π/μ) · A = π · A, the same as without exploration
+(my derivation; PPO's clip only shrinks it). So ε supplies samples of zeroed moves, but PPO still moves them in
+proportion to their own probability (§P.2 b). The samples must reach a learner whose update does not scale with π.
+A regression head does that: its loss on a sampled move is (A_head(s, a) − Â)² whatever π(a) is. The KL toward
+softmax(A_head / τ) then pushes that move's logit by target(a) − π(a). This meets §P.2 (b) without a search.
+
+**(b) The head learns from outcomes, not from the value's guesses.** P27's one-step value (Q1) rates a move by the
+value at the end of the turn, which is an extrapolation wherever the policy never goes. The head is trained on what
+happened after moves actually tried, including the explored ones. P27 found that A150's value prefers Trainers its
+policy has zeroed. P33 asks whether those preferences win. A head trained on outcomes would learn what P33 measures, at
+every decision. What it estimates is the advantage under the sampling policy, which at ε 0.1 is close to π's for a
+move's own effect.
+
+**(c) The risk is variance.** One move is worth 0.01-0.07 of a game (P31 +0.043 to +0.066; P28 −0.03), and one
+advantage sample has a standard deviation of the order of 0.5 (estimate). Resolving a 0.03 effect from returns needs
+about (2 × 0.5 / 0.03)² ≈ 1,100 samples of comparable situations (estimate). A 48-iteration arm makes about 26,000 games
+and about 1.4 million learner decisions, about 10% of them explored (estimate from U1's 32,000 transitions an
+iteration). So the bet is that the head pools across situations. Build check B1 measures this before any training.
+
+**(d) Context is already representable. Whether it is used, and with what share, is the question.** Each candidate
+cross-attends once to every state token (`rl/token_model.py` lines 338-356, read). The coordinator's reading of
+`env/tokens.js`, not checked by me: those tokens are both boards with attached cards, the hand, both discards, the
+own unseen cards, the opponent's list, the Stadium and the prompt. P26 found a candidate's log-probability moves about
+4 nats across card identities in one slot (`runs/P26/result.txt`, checksum dc6cd88d7e89), so identity is read. What
+Evan names (Scoop Up when the Active is about to be knocked out) may be readable but unused, which is the rule's fault
+(arm Q). Or it may be unlearned for want of examples: Scoop Up was played 0 times in P25's 828 games. That is data
+(exploration) or depth (more blocks). M0 splits the two. One cross block reads the state once; a stack lets a move's
+vector be refined by what the first read found. Moves attending to each other let a move be rated against the other
+moves on offer. By share, the move part is 20.4% of U1 and the value head 2.1% (counted below), against Evan's rule of
+at least half for the part being varied.
+
+**(e) "Every card played" is mostly on the board already.** Both discards are tokens, and a played Trainer goes to its
+owner's discard. What the tokens lack is order and timing, cards that left the discard or went back to the hand or
+deck, and the player's own moves this turn (`chain` 0). History tokens failed twice in the old lab (#99: last-4-turns
+history −0.016 competence at 260; the attention memory −18.3 Elo). So history runs last, on top of whatever M1 finds.
+
+### M.3 Parts
+
+Shapes on U1: d 256, 8 heads, feed-forward 512. Counts were read from the checkpoints with torch at 10:58 CT. A150's
+4,422,964 includes 136,498 fixed card-feature buffers; its trainable count is 4,286,466. U1's is 3,236,354.
+
+| Part | Purpose | Shape and parameters | Cost |
+|---|---|---|---|
+| Encoder, unchanged | The state | U1's 4 self-attention blocks over the state tokens, 4 × 527,104 = 2,108,416; embeddings and inputs as now | as now |
+| Move stack (U1 today) | Each legal move reads the state once | `cand_in` 65,792 + 1 cross block 527,616 + score MLP 66,561 = 659,969 (20.4% of 3,236,354) | as now |
+| **+3 cross blocks** (strongest version) | Each move re-reads every state token, refined by the previous read | `cross_layers` 4: 3 × 527,616 = 1,582,848; residual outputs zero at start (existing option, identity at load) | about 9 queries against the state's tokens a block; the K/V projection of every token is most of it, about a third of an encoder block each (estimate); B0 measures |
+| **+1 move-to-move block** | Moves rated against the other moves on offer | `cand_self` 1: 527,104; zero at start | about 9 tokens: small |
+| **Advantage head** | Rates every legal move in one pass | LayerNorm, 256→256, GELU, 256→1 on each move's final vector: 66,561; last layer zero at start (A ≡ 0) | negligible |
+| **Totals, grown** | | 5,412,867 trainable; move part 2,836,482 = **52.4%** | forward about +30%, an iteration about +20-25% (estimate: the forward pass is 59-77% of wall time, V3) |
+| Variant, parameter-held | Where the attention sits, at the same size | encoder 4 → 2 blocks (−1,054,208); +1 cross, +1 move-to-move (+1,054,720); head (+66,561): 3,303,427 (+2.1%), move part 1,781,250 = 53.9% | cannot load U1 (encoder blocks removed): runs only if the grown arm shows an effect, to rule out size |
+| Exploration | Samples of every legal move | at the learner's decisions in practice games: with ε 0.1 a uniform legal move; stored behaviour log-prob log((1 − ε)π + ε/L), so PPO's ratio is right. Variant: at decisions whose policy entropy is under h_min 0.5 nat, sample at the temperature that lifts it to h_min (acts only where the choice has collapsed; taken by default) | about 10% of learner moves |
+| Head loss | Learn every move's advantage | 0.5 × (A_head(s, a_t) − Â_t)², Â_t the GAE advantage (γ 1, λ 0.95) at every learner decision, explored or not | none |
+| Policy target | The policy follows the head | at learner decisions with 2 or more legal moves: β · KL(softmax(log μ + A_head(s, ·) / τ) ‖ π), μ = (1 − ε)π + ε/L (the auditor's change, A240 note 3), β 1.0 (taken by default, accepted). At A = 0 the target is μ, so a silent or noisy head does not pull toward uniform play. A zeroed move rated k τ above the rest gets about (ε/L)e^k, independent of π. τ = the standard deviation of A₁ − A₂ between two heads fitted on disjoint halves of B1's data, set once before the run. The head is warm-started from B1, and the KL switches on only once the head's in-run held-out R² passes B1's bar (printed every half). The pure softmax(A / τ) is a later variant. No card or card type named | none |
+
+### M.4 Cost per run (estimates; B0 measures the rate)
+
+- **M0, the probe:** evaluation only, about 25 minutes, on P27's code: A150's decisions recomputed with the situation
+  features, plus U1 on the same deals.
+- **B1, the offline head:** no games. Fit the head (66k parameters) on the candidate vectors of U1's stored rollouts
+  (`runs/P21/U1/rollout_w0.bin`), two halves for τ, about 15 minutes.
+- **M1, the training row:** four arms from U1 at iteration 345 on P21's recipe, untimed, the spec's payoff, U1's own
+  pool and the same per-iteration seeds, trained in turns as in P21. C0 is U1 as is. C1 is the grown stack under PPO
+  only. Q is the grown stack plus the head, exploration and the KL target. QV is Q with the value derived from the
+  move stack (M.10). 48 iterations an arm (about 26,000 games), in 16-iteration halves of about 18-22 minutes, each
+  with a readout. At about 1.1 minutes an iteration (P21) plus 20-25% for the grown arms, plus the benches, that is
+  about 4.6 hours a seed. Each arm holds 4.6-5.0 GB (P21, measured), one at a time. It launches after S3 and P33 read
+  (the auditor, A240 note 3), and beside E-b1 only if loop.py's checks pass. Contrasts: Q − C1 is the rule (Evan's
+  step 2); C1 − C0 is the extra attention (his "more attention blocks"); QV − Q is the value's source (his addendum 2).
+- **Later, each one row:** the floor variant of Q; the parameter-held stack; history tokens (`history` 4) on top of
+  M1's better arm.
+
+### M.5 Build steps, each with its check
+
+1. **B0:** the grown U1 loads and plays as U1: 0 action differences over 200 greedy games on fixed seeds, and the same
+   value. Rollout games a second and decisions a second are measured against U1.
+2. **B1:** the offline head. Its held-out R² on taken moves' advantages is above 0 by 2 SE, and its rating of options
+   correlates with P27-style Q1 gains at shared states. τ is measured here, and so is the R² bar that switches M1's
+   KL on: B1's held-out R² less 2 SE. Its weights warm-start M1's head. For QV, B1 also fits the Q head offline until
+   the held-out explained variance of Σ π Q on returns is within 0.01 of U1's value MLP, and prints the comparison as a
+   lead (A240 note 4). If R² is 0.002 or less and |r| is under 0.05,
+   M1 does not run as designed (M.6's hybrid replaces it).
+3. **B2:** the exploration plumbing. On 1,000 decisions the stored behaviour log-prob equals log((1 − ε)π + ε/L), the
+   explored share is 0.10 ± 0.01, and PPO's ratio is 1 at an iteration's start.
+4. **B3:** the target. On a stored batch it equals softmax(log μ + A / τ) over the legal moves. With A = 0 it equals μ.
+   A move at π 0.0001 rated k τ above all the others gets target mass μ(a)e^k / (μ(a)e^k + 1 − μ(a)), with μ(a) about ε/L.
+   The KL term is 0 until the head's in-run held-out R² passes B1's bar.
+5. Rows M0 (no build needed) and M1.
+
+### M.6 Strongest alternatives
+
+- **§P's measured targets** (search on paired re-deals; P7, P7b). The simulator measures each move, which is unbiased
+  given the continuation. But it costs about 13 ms a searched decision (V3) against one forward pass. P7b spread the
+  policy at every read (#1481), and search and depth did not move U1's price (D8o #1522, D8p #1540).
+- **The hybrid:** train the head on the search's measured Q1 at 5% of decisions, not on returns (an amortized search).
+  Each sample is less noisy, but it carries the value's bias (P27's leaf is the value's own) and needs no exploration.
+  This is the fallback if B1 fails.
+- **A1, more games under PPO.** P21/P22's 26,000 games moved nothing (#1508), and the lineage's roughly 500,000 games
+  settled at E +6.3 to +6.6.
+- **The other levers:** the population (E-b1) and the game's length (S3). If S3 reads R-length, M1 attacks a lever that
+  is not the one carrying the price.
+
+### M.7 What would refute this
+
+- **M0 reads R-context-reads:** the attention already reads Evan's situations, so low use is the price (P33), and
+  C1 − C0 is a weak lead.
+- **B1 fails:** the head cannot learn move advantages from returns at this budget.
+- **M1, revival without price:** Q revives Trainer play (P27's measure: median policy mass on searched-best Trainer
+  moves above 0.10), but the lists' E stays within 2 SE + 0.56 of C1's. Zeroed Trainers are then not why the judge
+  prices Energy high, as P7b found for distillation.
+- **M1, exploration's cost:** Q loses head to head against C1 by more than the A/A margin at both seeds. Exploration
+  costs more than the head recovers.
+- **M1, no attention effect:** C1 − C0 is null on E and on head to head. More move attention does not change pricing
+  at this budget.
+
+### M.8 Left out, and why
+
+Tuning ε, τ or β on the lists (never; §1). Exploration aimed at a card type (§1 bars it). Search inside training
+(§P). A new encoder. History before M1 reads (#99). A per-move value at prompts for the picks inside a Trainer (P25:
+picks trained at their rate; P28: the value's picks did no better).
+
+### M.9 Sources
+
+Read: `rl/token_model.py` lines 338-356; both checkpoints' parameter counts (torch, 10:58 CT); `runs/P26/result.txt`;
+the plan rows and log entries cited. The coordinator's reading of `env/tokens.js` and A150's config: not checked by
+me beyond the config's `cross_layers` and `history` fields (`runs/P12/A/config.json`, read). Archive, read in the
+volume-1 log and `notes/archive/hypotheses.md`: #49 (cross-layers and cand-self fine-tunes, inconclusive near the
+ceiling), #73-#75 (cand-self +15.3 Elo in a 40-iteration screen, inside ±15 noise), #76 and #99 (history and memory
+failed), #77-#78 (value cross-attention on a frozen trunk worse), #81-#82 (mostly greedy collection lost; ordinary
+training taught Trainer timing), #115 (a draft-level entropy floor cost the pilot 27-33 Elo). A150 itself trained
+with search distillation over the policy's top 4 at 5% of decisions (`search_distill` 20, `probe_k` 4, read in its
+config), so a zeroed move was never one of its candidates. Literature: learning a critic and fitting the policy to a
+softmax of it is the soft policy iteration family, and the ε-mixture's importance ratio is standard (from memory, not
+read). No outside research for this section; any would go through the deep-research skill.
+
+### M.10 The value gets the move stack too (Evan's addendum 2, received about 10:55 CT: "we probably should also do more for the value head as well?")
+
+**Strongest version, arm QV of M1:** the value is derived from the move stack, V(s) = Σ_a π(a|s) Q(s, a). The head on
+each move's final vector outputs Q, not an advantage, and the global-token value MLP (66,561, 2.1%) is removed. Q(s,
+a_t) is fitted to the λ-return of the move taken, explored moves included, and V at the next decision comes from the
+same sum. The policy target is unchanged, since softmax(log μ + Q / τ) = softmax(log μ + A / τ). Under the spec's payoff the game is
+zero-sum (charter T4), so the other seat's value is minus this one. **Start (the auditor's change, A240 note 4):** with
+U1's value MLP removed, a zero head would give V = 0, and QV's advantages would be raw returns. So QV's Q head is
+warm-started offline on U1's stored rollouts until the held-out explained variance of Σ π Q on returns is within 0.01
+of U1's MLP. That check passes before launch, and the offline comparison is printed as a lead. Parameters: 5,412,867 − 66,561 = 5,346,306. The
+value now reads through the 2,836,482-parameter move stack (53.1%) on top of the shared encoder.
+
+**Variant, a later row:** `value_tower` 2, the value's own 2 self-attention blocks over the embedded tokens (`rl/token_model.py`
+line 299; joint deck mode only, which is U1's), +1,054,208 parameters. It separates the value from the trunk the policy
+shares (phasic policy gradient makes that argument; from memory, not read). Built for #77 and never run (ledger H48,
+untested variant). It runs after M1 reads.
+
+**The record it must answer (#77-#78, #89; H48):** the old lab found the value limited by data, not readout. About 5,200
+games were about 5,200 independent targets. A 4-query cross-attention readout on a frozen trunk was worse than the MLP,
+and fitting longer gained about 0.006 explained variance. The same readout trained with the trunk (`003-pilot-vq4-b`)
+read −0.9 Elo [−14.3, 12.5], failed (#89), and its held-out explained variance was never measured. So capacity
+alone is not the case. Three things are new here. Each M1 arm trains on about 26,000 games. Explored moves add targets
+for (s, a) pairs the policy never visits. And explained variance is read out of sample at every half. The targets are
+already bootstrapped: U1's value is trained on λ-returns (γ 1, λ 0.95; P21's recipe), so that is not a new lever.
+
+**Readout added to M1:** at every half, each arm's value explained variance on the next iteration's fresh games before
+training on them (held-out) and after (in-sample), with the gap as the overfitting check, against C1's head. For QV
+also Q's held-out R² on taken moves. **QV − Q** is the value's source, with the rule and architecture held. **Bands**
+(M1's, added): R-value-reads: QV's held-out explained variance above Q's by more than 0.02 at both seeds with its
+in-sample gap no larger than Q's, and E_QV below E_Q by more than 2 SE + 0.56. A value that only fits better (EV up,
+E flat) is printed, not claimed.
+
+---
+
+## §F. A fixed-deck player that verifiably learns Trainers (Evan's requests row 151; research, 2026-12-05 12:38 CT). Status: for the auditor's review; nothing is built
+
+Evan (row 151, by 12:35 CT by the clock, relayed by the coordinator): "try to focus on designing the RL loop and
+architecture for the game level player agent that just uses the same deck every time and ensure it learns to use
+trainers. We can isolate what is going wrong if we do this first." Deck-level rows (L1, L2, M1, E-b follow-ups) wait
+behind this; E-b1 runs until a row here needs the GPU.
+
+### F.1 The design in five lines
+
+1. **One Trainer-rich human list, played as a mirror,** as a bench (charter §1: a few human lists may test a component;
+   nothing trained here seeds the method, and the bench pilot's weights never enter the deck-level line).
+2. **Checks first** (row F0, evaluation only). The instruments that say "uses Trainers" are built and calibrated on
+   pilots already on file (U1, A150, V-re) and on two scripted bots, before anything trains.
+3. **Train from scratch on the mirror** (row F1). Plain PPO against the same with §M's grown move attention, one
+   variable. Plain PPO alone answers Evan's isolation question: if it learns Trainers on a fixed deck, the general
+   line's fault is deck variety or the stall equilibrium, not the learner.
+4. **§M's steering** (row F2, after §M's B1-B3). ε exploration feeding the per-move head, with the policy pulled toward
+   softmax(log μ + A / τ), against the same network with the head trained but not steering.
+5. **Every readout leads with the list's own Energy price under the bench pilot** (E_self, the deck-level ground truth
+   for this list), then the Trainer checks. Untimed, with the move cap a truncation (charter T4).
+
+### F.2 Why, from first principles
+
+**(a) A fixed deck concentrates the signal.** In U1's random practice decks a Trainer is rare and incoherent, so Trainer
+skill decides few games, and the gradient toward it is small next to everything else. In a mirror of a 30-Trainer
+list, every game holds the same 12 Trainer kinds in both decks, and the player who uses them better wins more. If the
+learner cannot find Trainer play here, it cannot find it anywhere; if it can, the general line's failure lies in
+variety (antithesis A4: a shared pilot cannot judge decks it never practised) or in the stall (#1525).
+
+**(b) The mirror can still teach the stall.** With a deck-out win paid 1, both sides of a mirror may learn to draw
+less and wait for the other to deck out: the archive's H51 (#32, #33, #71, #131), and the reason the lists lose to
+their Energy-heavy copies in long games (charter fact 9). Human games end by Prizes. So the ending mix leads the
+bookkeeping, a stall stop is written in, and the deck is a fast Prize-race list. The variant against 2-3 fixed
+opponent lists comes if the mirror stalls.
+
+**(c) "Uses Trainers" needs tests that A150 would fail.** A150 passed P33's held-Trainer test (forcing a held Trainer
+does not win: R-held-rightly) while rarely playing Trainers, because a test of holds alone rewards a player that holds
+everything and follows up badly. So the checks go both ways and add a relative standard:
+- A held Trainer forced at the attack moment does not win (P33's A).
+- A Trainer the pilot played, replaced by its best non-Trainer move, loses (A′, new: its Trainer plays matter).
+- Masking all of one side's Trainer plays costs a lot (the ablation gap).
+- The pilot beats a scripted bot that plays every legal Trainer before attacking (Evan's heuristic, evaluation only,
+  never trained against).
+- On each check the bench pilot beats U1, A150 and V-re measured on the same mirror (F0).
+
+**(d) The list's own Energy price is the ground-truth link.** Under a player who uses this list as its builder did,
+the list should beat its own Energy-heavier and Energy-lighter copies, so its price E_self (V7's estimator restricted to
+this list, the mirror field, the bench pilot on both sides) sits near 0. Every pilot on file prices the lists +4.6 to
++7 cards heavy (V7, S3). If a fixed-deck pilot that passes the Trainer checks also brings E_self near 0, the project
+has its first player under which a human list is near a fixed point. If it passes the checks and E_self stays heavy,
+Trainer use is not the price, and S3's shared Prize part needs another explanation. Caveat: the bench pilot knows this
+list and only its near copies, which is familiarity (S2): E_self is read for this list, not for the field.
+
+### F.3 Parts
+
+| Part | Purpose | Shape and parameters | Cost |
+|---|---|---|---|
+| Bench deck (taken by default, row 115; to veto, F0's audit cell) | A Trainer-rich, fast list | Andrew Marshall's Haymaker (15+ #1, `env/decks.js`), 13 / 30 / 17: Hitmonchan 3, Mewtwo 3, Ditto 2, Lickitung 2, Scyther 2, Mew 1; Bill 4, Professor Oak 4, Computer Search 3, Item Finder 3, PlusPower 3, Gust of Wind 2, Scoop Up 2, Energy Removal 2, Super Energy Removal 2, Nightly Garbage Run 2, Switch 2, Lass 1; Psychic 7, Fighting 6, DCE 4. All six of Evan's cards, Basic Pokémon only. Variant opponents if the mirror stalls: William Lieu's Wigglytuff (15+ #2, 16 / 28 / 16) and Chris Graham's Haymaker (10 and under #6) | none |
+| Practice file | The mirror | one matchup, the list against itself, both seats the learner or its snapshots (P21's opponent sampling) | none |
+| Network P | Plain | U1's architecture, 3,236,354 parameters, random init | as U1 |
+| Network G | Evan's attention | §M's grown move stack (`cross_layers` 4, `cand_self` 1), 5,346,306 parameters (B0 PASS, #1570), random init | forward about +30% (estimate) |
+| Network X / G-h | §M's steering | G plus the advantage head, 5,412,867; X steers (ε 0.1, KL toward softmax(log μ + A / τ), gated on the head's R²), G-h trains the head only | as G |
+| E_self (check 1) | Ground truth for this list | the list against its own copies at −4 … +8 basic Energy (V7's variant rule), mirror field, the pilot on both seats, untimed, paired deals, 144 deals a level, about 7,000 games; vertex as V7's reader, with S3's split by ending | about 3 minutes a pilot (estimate from V7's rate) |
+| Ablation gap (check 2) | How much the pilot gets from its Trainers | the pilot against itself with every Trainer play masked on one side, seats swapped, 1,000 paired deals; the unmasked side's win share | under a minute |
+| Forced plays both ways (check 3) | Holds right and plays matter | P33's A (a held Trainer forced at the attack moment against the pilot's move) and A′ (at decisions where the pilot played a Trainer, its best non-Trainer move forced instead), 300 units each, 8 shared re-deals to the game's end (`rl/p33_bench.py`'s line code) | about 5 minutes |
+| Scripted opponents (check 4, evaluation only) | An external standard | T-bot: `HeuristicAgent` (`env/agents.js` 129) changed to play every legal Trainer before it attacks (Evan's heuristic); SimpleBot (ryuu-play's) beside. 1,000 paired games each, seats swapped | about 1 minute each |
+| Endings and play shares (check 5) | The stall, and use by card | the training games' endings (Prizes, deck-out, no-Pokémon, cut); each card's per-turn play share among turns that start with it playable (P33's counter) | free (training logs) |
+| Selectivity and context (check 6) | Trainer mass where it belongs | P27's search on 300 decisions: mass on Trainer plays where the search prefers them over mass where it does not; M0's contrasts (Scoop Up by the Active's damage, Bill by hand size, Computer Search by an empty Bench) | about 5 minutes |
+
+### F.4 Cost per run (estimates)
+
+- **F0, the checks:** evaluation only. Checks 1-4 and 6 on U1, A150 and V-re, plus the two bots against each other
+  and against U1. Building T-bot, A′ and the mask is small. About 40 minutes.
+- **F1, P against G:** from scratch on the mirror, P21's recipe, 2 seeds, up to 8 stages of 30 minutes an arm. Each
+  stage is about 20 minutes of training (about 18 iterations, about 10,000 games at P21's rate; estimate) and the
+  stage's checks on its checkpoint, beside the next stage's training. Checks 1, 2, 4 and 5 run every stage (about 5
+  minutes); checks 3 and 6 every second stage. 4 runs, about 4 hours each, concurrent as free RAM allows (about 4.6-5.0
+  GB a run, P21, measured; a one-deck run may be lighter, measured at stage 1).
+- **F2, X against G-h:** the same, once B1-B3 pass, with B1's τ and bar measured on F1's first-stage rollouts.
+
+### F.5 Build steps, each with its check
+
+1. The practice file and the list's variants: the variants rebuild the list exactly at level 0 (card-for-card).
+2. T-bot: on 200 games its turns play every legal Trainer before any attack (counted), and it never errors.
+3. The Trainer mask: a masked seat makes 0 Trainer plays over 200 games, and its other moves are the unmasked pilot's
+   argmax among the remaining options.
+4. A′ in `rl/p33_bench.py`: with no re-deal, the chosen line reproduces the replay's outcome at 20 decisions (P33's check).
+5. F0, then F1; F2 after §M's B1-B3.
+
+### F.6 Strongest alternatives
+
+- **Warm start from U1** on the mirror. Faster, but it inherits U1's habits, and from scratch nothing is collapsed at
+  the start. Kept as a later variant: how fast does a general pilot specialize?
+- **Several fixed decks** (the 24 lists as the field, as the A3/A4 lab did). That is closer to the deck-level task,
+  but it reintroduces variety, the thing being isolated. Those pilots decked out 45% against SimpleBot's 14% (#32) and
+  turned Gust into a Prize at 7.7% (#92).
+- **Puzzles as the Trainer test** (H06's Trainer-first lethals, `notes/data/puzzles/lethal.json`, 408 "win this turn"
+  positions from the old field). They are direct, but they were built from other decks; puzzles from this list's own
+  games would need a generator run. They are a later check if checks 2-4 disagree.
+
+### F.7 What would refute this
+
+- **F0:** U1 or A150 already passes the checks on the mirror. Then a general pilot uses Trainers on a fixed deck, the
+  isolation question is answered without training, and the gap is variety or pricing.
+- **F1:** P learns Trainers (passes the checks above U1's level) and E_self stays heavy. Then Trainer use is not the
+  price, even on one deck.
+- **F1:** neither P nor G learns Trainers in 8 stages at both seeds. Then the learner is at fault on even the easiest
+  setting, and F2 is the lever.
+- **F1, the stall:** the mirror's training games end by deck-out in more than half for 2 stages while the Prize share
+  falls. Then the mirror teaches the stall; record it and move to the fixed-opponents variant.
+
+### F.8 Left out, and why
+
+Training against the scripted bots (a hand-written opponent in training breaks §1). Card-specific shaping (§1). Human
+play logs (none on file). Several lists at once (it is the variable being isolated). Any weight transfer from the
+bench pilot into the deck-level line (§1).
+
+### F.9 Sources
+
+Read: `env/decks.js` (the 24 lists, counted at 12:37 CT), `env/agents.js` lines 125-150 (HeuristicAgent) and 218-240
+(SimpleBotAgent), `rl/goldfish_bench.py`'s header, `notes/data/puzzles/lethal.json` (408 puzzles, 'win this turn'),
+`runs/P33/result.txt`, `runs/M0/result.txt`. Archive, read in `notes/archive/hypotheses.md` and the volume-1 log:
+- H06: #68 (20,389 of 29,723 turns ended holding a playable Bill, Oak or Computer Search); #92 (Trainer-first
+  lethals 58-61% greedy, against random 47% and the heuristic 62%; Gust then a Prize 0.7-7.7%); #96 (one-turn search
+  85-88%); #101-#126 (competence flat over iterations 160-440); #79-#80 (credit at Trainer decisions about twice
+  average); #82 (ordinary PPO improved timing, `--explore` lost); #103-#116 (distillation, memory, depth: no fix).
+- H51: #32, #33, #71, #131. From scratch at deck-out win 1, deck-outs fell from 92% at iteration 0 to 7% by 24 (#71);
+  pilots on the 24-list field decked out 45% (#32).
+- #127-#134: human lists as fixed decks on one side of 30% of games, a forgetting cure.
+
+No archived run trained one pilot on one fixed deck (grep of the ledger for mirror, single deck, fixed deck, goldfish:
+nearest are A3/A4's pilots on the 24-list field and #127-#134). No outside research for this section.
+
+### M.11 B1's ruling (research, 2026-12-05 12:41 CT, after #1573)
+
+B1 as specified could not pass on one iteration of rollouts, with a correct head or without one. A perfect head's R² on
+the taken moves' GAE advantages is Var(true A) / Var(Â). The project's measured per-move effects are mostly 0.01-0.07
+(P28, P31, P33; Oak's -0.14 to -0.20 is the outlier), so an SD of about 0.05 against Â's 0.378 (#1573) gives a ceiling
+of about 0.02 (estimate). Held out on 164 trajectories, the SE was 0.023, larger than the ceiling. B1 then read -0.040,
+with in-sample R² 0.137: overfitting on too little data, not proof that the head is blind (held-out r +0.098). The
+ruling, for every row that uses the head (M1, L2, F2):
+
+1. **Data:** about 10 times as much, every iteration's rollouts saved over 10 or more iterations (several thousand
+   trajectories, held-out SE about 0.007, estimate). For F2 that means F1's first two stages on the bench deck, with
+   every iteration kept.
+2. **Bar** (the auditor's change, A240 note 9): held-out R² above 0 by 2 SE, and the head minus a ridge regression on
+   the same frozen move vectors, paired on the same held-out moves, above 0 by 2 SE. Even at 10 times the data, a
+   perfect head's R² of about 0.02 only just clears 2 SE (about 0.014), so a useful head at half the ceiling can fail
+   this bar. That is a known power limit, not a verdict, and it is read with item 3.
+3. **External check** (the auditor's change, A240 note 9): at check 3's units (A and A′, paired, measured on 8
+   re-deals), the correlation r between the head's predicted advantage of the forced move and the measured D. One
+   decision's D has an SE near 0.25 against a true spread near 0.05, so its reliability is about 0.04 and even a perfect
+   head correlates at only about 0.2. The bar is therefore set from D's measured split-half reliability (re-deals 1-4
+   against 5-8, as in P33): r above 0 by 2 SE and r / sqrt(reliability) of at least 0.3, with the ridge read the same
+   way. If the reliability is under 0.1, item 3 cannot decide. Say so, and fall back to item 4 without recording it as
+   the head failing.
+4. **Fallback (§M.6's hybrid):** if 1-3 fail on the bench deck, the head is trained on the search's measured Q1 at 5% of
+   decisions instead of on returns.
+
+QV's offline EV gap (-0.076 against U1's MLP, which trained on those rollouts) has not met A240 note 4's 0.01
+condition, so QV waits for the larger data (the auditor, A240 note 9).

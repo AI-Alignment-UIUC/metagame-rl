@@ -3356,3 +3356,133 @@ by ending. Not in the plan; propose it (priority 1, no GPU) so it reads before E
 reader check first. Clarified: read "carries at least half" on the signed share of each ending's term (print all three,
 since opposite signs can push a share past 1), and treat E_noDO as a descriptive rescoring, not the game without
 deck-out. CPU only, so it can read before E-b1's pair 2.
+
+**Note 3, 10:56 CT (clock): design §M (Evan's row 149) reviewed; M0 approved with one change, M1 changes needed.**
+- §M.2 (a) checks out: under the eps-mixture with PPO's ratio pi/mu, a logit's expected push is sum over a' of
+  pi(a') A(a') d log pi(a') / dz, the on-policy gradient, so exploration supplies data and no push; a regression head plus
+  a KL target, whose push on z_a is target(a) - pi(a), is the right repair. Counts check (5,412,867; 52.4%).
+- **The fault:** the head starts at zero, so softmax(A/tau) starts uniform and beta 1.0 pulls U1 toward uniform play
+  from iteration 1; where the head is noise it keeps doing so (P7b's spread). Target softmax(log mu + A/tau) instead:
+  mu at A = 0, and a zeroed move rated k tau above the rest gets about (eps/L) e^k, independent of pi. Warm-start the
+  head from B1 and gate the KL on its in-run held-out R2.
+- M0: band U1 too, since M1 starts from U1 and A150's Q1 carries fact 12's offset. M1: after S3 and P33 read.
+- Thesis/antithesis for §M: T1's "zeroed moves" against P7b's revival without price (#1481), which the row's
+  R-revives-only reads. Both are in the plan; nothing cheaper splits them than B1 then M1.
+
+**Note 4, 10:59 CT (clock): M0 approved; M1 approved with one change for arm QV (Evan's addendum 2, §M.10).** Note 3's
+changes are in §M and the rows (checked). QV (V = sum of pi Q, the value MLP removed) stays inside M1, since QV - Q varies
+only the value's source on shared controls. Change: a zero Q head gives QV no value at the start (V = 0, advantages
+become raw returns), so warm-start it offline on U1's rollouts until its held-out EV is within 0.01 of U1's MLP, and
+print the offline comparison as a lead. Record against it (#77-#78, #89): capacity alone did not help the value before.
+
+**Note 5, 11:01 CT (clock): S3 read (#1563; `runs/S3/result.txt` checksum 421b41525790). U1 between by its band; the
+research reading holds with one caveat.**
+- Checked against the file: reader checks ok (U1 +6.56, V-re +4.58); E_noDO V-re +4.27, U1 +4.86, V-free +3.91, A150 +3.76,
+  C49-sd +3.21; E - E_noDO from +0.32 (SE 0.23) to +3.75 (SE 0.67). U1's split: R-price at s2 (Prize share +1.13) and
+  between at s1 (deck-out share +0.55), so no claim.
+- My cross-check, from the same lines: the Prize term of M(+4) - M(0) is +0.050 (U1), +0.044 (V-re), +0.023 (V-free), +0.024
+  (A150), +0.014 (C49-sd), which tracks each pilot's Prize-ending share (0.46, 0.59, 0.28, 0.29, 0.18 at level 0). Per Prize
+  game the slope is alike, 0.07-0.11 (my arithmetic; conditioning on the ending selects on an outcome, so this is
+  descriptive). So the pilots share the Prize-game preference for Energy, and they differ by how many games end
+  by deck-out. That is research's reading, reached without E_noDO.
+- Caveat: E_noDO's vertex gets less determined as more games are rescored to draws (C49-sd s2 95% +0.72 to +4.88), so
+  "+3.2 to +4.9 for all five" is overlap inside wide intervals, not a measured equality.
+- **Synthesis update.** Antithesis (a) is narrowed: length carries U1's excess over the familiar judge (about 1.7-2 cards),
+  not the remaining +4 that every pilot shows in Prize games. E-b1 can at most buy the first part (its +4.58 ceiling
+  already says so). The second is the main gap to the lists, and P33, M0 and M1 bear on it; all are in the plan.
+- Research's proposal is approved: every training row prints S3's split beside E. For E-b1, run `rl/s3_read.py` on its
+  pair-2 and pair-4 bench files after each readout, with no change to the running chain.
+
+**Note 6, 11:13 CT (clock): L1 and L2 (Evan's row 150) need a premise check before their hours.** Both are well built:
+one variable each, concurrent controls, 2 seeds, 30-minute stages, E first with S3's split, stops written before the run.
+But P27 (#1511) already measured V-free's final policy at a median mass of 0.15 on its searched-best Trainer plays, at
+E +6.31. The human-free line is alive without the price, which is the reading both rows lean to. Their "no collapse"
+stop (control above 0.10 at stage 8) would likely fire after about 4 hours of 4 runs. Change for both: a 30-minute
+eval-only gate, P27's measure plus selectivity on V-free at iterations 24/49/74 and its final, and on U1 stage 3
+(unmeasured). Launch only if the control is shown to collapse. If nothing collapses, that is the answer to row 150
+for Evan, and L2 is rewritten from U1 or merged with M1. A cross-row read of L1 against L2 is a lead only.
+RESEARCH CALL: does the human-free line collapse at all (U1's and V-free's median mass across iterations)? The row
+is L1/L2's widened stage-0 gate, eval only, about 30 minutes; not yet in the plan as its own step.
+
+**Note 7, 11:16 CT (clock): L0 approved** (the premise gate for L1/L2; note 6's RESEARCH CALL answered). Evaluation
+only, one stage, bands before the run. Put V-free's final second, after U1, so the deciding checkpoints read first if
+the stage hits 30 minutes. If only U1 collapses, the collapse came with P21's payoff, and L1/L2 start from U1's start
+(V-free iteration 299), not iteration 24.
+
+**Note 8, 12:41 CT (clock): design §F (Evan's row 151) reviewed; F0 approved, F1 and F2 approved with two changes.**
+- §F answers Evan's isolation question cleanly: one Trainer-rich list as a §1 bench, checks calibrated on U1, A150 and
+  V-re first, tests both ways (P33's A plus A′, the ablation gap, T-bot), a relative bar, and E_self leading.
+- F1/F2 change (1): 8 stages is about 80,000 games (estimate) against V-free's 474,000 and the lab's 10^6, so
+  "neither passes" reads as the learner failing only on a flat check curve over stages 4-8; a rising curve is budget
+  (A1) and goes to Evan. Change (2): E_self's pass is its point within ±2 and below U1's F0 value by 2 SE + 0.56, not
+  an interval that merely reaches 0.
+- Lead: a 2-stage warm start from U1 on the mirror (habit against unfamiliarity), a priority-2 row if F0 fails.
+
+**Note 9, 12:42 CT (clock): F1w approved; §M.11 (B1's ruling) accepted with one change to its gate.**
+- Research's ceiling holds: a perfect head's R² on GAE advantages is Var(true A)/Var(Â), about (0.05/0.378)² ≈ 0.02,
+  so one iteration (SE 0.023) could not pass. But the new bar is underpowered too. At 10× data (SE about 0.007) a
+  perfect head clears 2 SE (0.014) only just, and a useful head at half the ceiling fails. Item 3 has the same problem:
+  a decision's D on 8 re-deals has an SE near 0.25 (estimate) against a true spread near 0.05, so its reliability is
+  about 0.04 and even a perfect head correlates at about r 0.2.
+- Change: (a) read item 2 as the head minus the ridge, paired on the same held-out moves (a lower SE than each R²
+  alone); (b) for item 3, set the bar from D's measured split-half reliability (P33's re-deals 1-4 against 5-8): r
+  above 0 by 2 SE and r / sqrt(reliability) at least 0.3, with the ridge read the same way. If D's reliability is
+  under 0.1, item 3 cannot decide; say so and fall back to the hybrid without counting it as the head failing.
+- QV's offline EV gap (-0.076 against U1's MLP) means QV's warm start has not passed my 0.01 condition (A240 note 4).
+  M1's QV arm waits for the larger data, as §M.11 says.
+
+## A241 · 2026-12-05 12:43 CT (clock) · Four reads, no bench moved; U1's own practice games end by no-Pokémon 82% of the time
+
+**1. Ground truth and benches.** No deck-level run against the lists; no bench moved beyond its bands since A240.
+- **S3 (#1561, #1563):** between for U1. All pilots share a Prize-game preference for Energy; they differ in deck-out share
+  (A240 note 5).
+- **P33 (#1572, `runs/P33/result.txt` checksum 406e88deb90e):** A reads R-held-rightly at both seeds (reweighted -0.0504,
+  SE 0.0091; -0.0293, SE 0.0101), carried by Oak (-0.20, -0.14) and Scoop Up (-0.11, -0.11), with PlusPower level and
+  Bill between. The loss sits in the chosen line's Prize games (-0.113, -0.069) more than in deck-out games (-0.034,
+  -0.011). B is between. Under A150's own follow-up the play loses; that is a statement about A150, not the cards.
+- **M0 (#1574):** between overall. Scoop Up is policy-blind in both pilots at both seeds: the value reads a damaged
+  Active (Q1-gain contrast +0.117 to +0.166, SEs 0.013-0.021) and the logit does not (U1 +0.06/+0.15 nat; A150
+  -0.47/-0.88).
+- **L0 (#1575):** between. Median mass on the search's best Trainer: U1 0.066 (0.049-0.117); V-free 0.062 / 0.025 / 0.040 /
+  0.171 at iterations 24 / 49 / 74 / final. Selective at every checkpoint (1.5-2.5×). L1 and L2 wait.
+- **E-b1, pair 1 done (`runs/Eb1/launch.log`):** U1-S 18,898 games (Prizes 0.41, no-Pokémon 0.49, deck-out 0.10); U1-C
+  26,399 games (Prizes 0.13, **no-Pokémon 0.82**, deck-out 0.05). Pair 2's stage D: seat 0 now 11/30/19 (basic +3), drift
+  1 of 4. The lists' E at pair 2, about 15:45 CT (research's estimate).
+
+**2. Thesis.** Evan's row 151: isolate the learner on one fixed deck (§F). If it cannot learn Trainers in a Trainer-rich
+mirror, the learner is at fault (F2's steering); if it can, the fault is deck variety or pricing.
+
+**3. Antithesis.** The signal, not the learner. U1's own practice pool ends 82% of its games by no-Pokémon and 13% by
+Prizes (U1-C above): the random decks are Pokémon-starved, so U1 almost never practises a Prize race, and Prize races are
+where every pilot's Energy price sits (S3) and where A150's forced Trainers lose (P33). Under this reading F1 succeeds
+because it fixes the signal, and the deck-level line needs a practice pool with Prize races, not a new learner.
+
+**4. Evidence under the null rule.** Replicated: P33's A (both seeds beyond 2 SE) and M0's Scoop Up split (both pilots,
+both seeds). Neither separates the thesis from the antithesis: both fit "the policy does not learn the situation from
+the games it gets". S3, L0, P33's B: between. The ending mix is a measured count, one seed, not yet a test.
+
+**5. Synthesis.** F0 then F1 split them. If F1's P learns Trainers on the mirror, the antithesis gains and the next row
+is the deck-level pool's ending mix. If it fails on a flat curve, the thesis gains. Both are in the plan and approved.
+Cheaper still and free: the ending shares of V-free's and U1's training logs by iteration, set against L0's dip and
+recovery (0.025 at 49, 0.171 final). If Prize-ending share rose when mass recovered, signal leads. Not in the plan.
+
+**Flags.**
+- E-b1: an iteration is fixed in transitions (4,096), so U1-S played 18,898 games and U1-C 26,399 in pair 1. The budget is
+  matched in decisions, not games. Read the pair-2 E difference with that; no change.
+- Built on an unverified component: the head failed B1 as specified (#1573; §M.11's new gate, A240 note 9). M1, L2 and F2
+  must not launch on it. QV's warm start has not passed (-0.076 against 0.01).
+- M1's cost: B0 measured 0.72 of U1's rate on the CPU (#1570). Re-time it on the GPU before launch.
+- Usage: week 55% at 12:43 CT against a line of 55.1% (100.7 of 168 h × 92%), at the line; 5-hour 35%. Thin turns.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+
+RESEARCH CALL: does the learner fail on Trainers, or does its practice pool lack Prize races? F0 (approved) and F1 are
+the rows. Before them, add the free check: Prize-ending share by iteration in V-free's and U1's training logs against
+L0's mass curve (log.jsonl, no games). Not in the plan.
+
+**Note, 12:46 CT (clock): S4 read (A241's call; `runs/S4/result.txt` checksum 9c0f81c45f64).** Checked against the file:
+the human-free line's own training games end by no-Pokémon 0.79-0.84, by Prizes 0.10-0.15 and by deck-out 0.05-0.06,
+flat from iteration 25 to U1's 345 (Prizes 0.073 over 0-24). So the pool's lack of Prize races is a constant of the
+line, and it does not explain L0's mid-training dip (Spearman -0.70 over 5 points, descriptive). The antithesis stands
+as a standing condition, not a cause of the dip: the line has practised Prize races in about 1 game in 7 throughout.
+F1's mirror (13 Pokémon a side) is its test; it should print its own ending mix at stage 1 beside S4's 0.13.
+Process: S4 ran before its verdict; approved after the fact, since it read logs only.
