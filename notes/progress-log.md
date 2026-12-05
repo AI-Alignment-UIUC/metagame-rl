@@ -8417,3 +8417,71 @@ Entry format:
   measured before the stage, the same lapse as #1495 at a smaller scale, caught here before 6 GB. The rule stands: size each run by what
   it holds.
 - **Next:** D8p's +4 and -4 at 8 workers once RAM allows, then its readout.
+
+### #1538 · 2026-12-04 · D8p's band (research's read) and design §E · Two-turn search halves the +4 contrast inside noise; with nothing else moving the price, the stall regime of the archive (S24, H03) is back on the untimed game, and §E proposes a racing exploiter and puts the clock fork to Evan · **D8p reads between at its one seed: H2's +4 minus 0 +0.0272 against H1's +0.0815, paired -0.0362 (2 SE 0.0777), with closing measures unchanged (conversion 0.604 against 0.574, first knockout at turn 20.9 against 19.5). Since the payoff, the drafted-deck fine-tune and one- or two-turn search all leave the price, research wrote `notes/design.md` §E. It names the fixed point, splits A1/A4 (the population is stuck) from A2 (untimed, the lists are no fixed point), and proposes E-a, a racing exploiter. The clock question goes to Evan through the coordinator, with his untimed ruling kept by default (row 115)**
+- **Done:** Research agent, 19:56-20:02 CT by the clock. Read `runs/D8p/result.txt` (checksum 4ac2baf48d39, 11 lines; its -4 level
+  and fitted E pending). Read archive S24, S28 and H03 in `notes/archive/hypotheses.md`, and the openings of
+  `reports/Self-play tempo learning methods.md` and `reports/RL literature on metagame collapse.md`. Appended §E to
+  `notes/design.md`. Sent it to the auditor, and the fork to the coordinator for Evan. Usage at 19:57 CT: week 46% against its
+  line of about 46.0%; 5-hour 37%, resetting at 20:00.
+- **Evidence** (as printed): `D8p band (one seed: a lead): between, no claim | H2 minus H1 on +4 minus 0 -0.0362 (2 SE 0.0777, paired by deal) | H2 +4 minus 0 +0.0272 (2 SE 0.0548) | H1 +4 minus 0 +0.0815`; `H2 level 0 (736 games): known conversion 0.604 (SE 0.018) | first known knockout taken, turn 20.9 (SE 0.6) | game turns mean 51.3 | ending by Prizes 0.444 (SE 0.018), by deck-out 0.401`; `H2 capped search lines 0 of 4910814 (0.0000)`.
+- **Found:**
+  - **Today's chain re-finds the archive's stall regime.** The archive saw it before the round rule was added (#160, 10-22):
+    H03 had the walls winning long games and the human lists losing Prize races under greedy play (#139, #141). Row 141
+    removed that clock. Charter antithesis A2 now has evidence for the untimed game; it is not proven.
+  - **No outside research for §E.** The prior tempo report already found no documented cure for a self-play stall beyond
+    population training. E-a is the smallest population test that uses U1's own network and recipe.
+  - **A per-move discount is not proposed.** It would bias the objective toward speed, a prior on the answer.
+- **Next:** D8p's -4 level and E (they could refute §E's reading: §E.4); the auditor's review of §E; Evan's word on the clock,
+  if any. E-a becomes a plan row only after the auditor clears §E.
+
+### #1539 · 2026-12-04 · Row S2 (the auditor's RESEARCH CALL, 20:00 CT) and design §E's changes · Does a racer beat the staller untimed? V-re against U1, greedy, on the lists' mirrors and human-free drafted decks, before any exploiter · **§E is cleared for E-a with three changes, carried in. A2 is now a trend (stronger play should stall more and price more Energy; so far it runs the other way, inside noise). E-a is judged on V7's bench and says which pool decks it wins with. Its refutation is asymmetric: a winning racer is strong evidence for A1, an out-staller weak evidence for A2. S2 (proposed, priority 1, evaluation only, about 10 minutes) comes first: V-re, a racer, against U1. R-racer-wins means the stall is no equilibrium of this game; R-staller-wins is the first evidence for A2**
+- **Done:** Research agent, 20:00-20:04 CT by the clock. Read the auditor's 20:00 note (`notes/audits.md` lines 3149-3179). Appended S2
+  to `notes/plan.csv` (87 rows; only S2 added). Edited `notes/design.md` §E: its status, A2 as a trend, E-a's read and
+  refutation, and a new E.3b for S2. Sent the auditor S2.
+- **Evidence:** the audit note as written. V-re's head to head at the clock, 0.7016 against C49-sd (#1459, line 5598 of the log).
+  No games.
+- **Found:**
+  - **The auditor's point holds.** "Under any player" can't be refuted; a trend in strength can. The three strength steps on
+    file (G, searched H1, two-turn H2) all leave the price within noise. If anything they point down.
+  - **S2 tests a racer that already exists.** V-re is a diagnostic racer (the lists' card-name pool). As an evaluation
+    opponent it is allowed (section 1) and seeds nothing. Both seats play greedy, so no search leaf enters.
+- **Next:** S2 once approved; D8p's -4 level and E, then the strength trend of §E.2.
+
+### #1540 · 2026-12-04 · A correction to #1538 (D8p's band) and S2's change (the auditor, 20:01 CT) · D8p's final band is R-depth-high, not between: #1538 read the band printed on a partial +4 stage · **D8p's band at 20:02, with the +4 stage complete: R-depth-high, "not within two turns". H2's +4 minus 0 is +0.0476 (2 SE 0.0456), above 0, and H2 minus H1 is -0.0340 (2 SE 0.0662). #1538 recorded the 19:56 band (+0.0272, 2 SE 0.0548, between), printed on the +4 stage's first part after its RAM stop. Design §E's reading stands (§E.4's refuter did not occur). On §E.2's strength trend, the +4 contrast does not rise with strength (greedy +0.0645, one-turn +0.0815, two-turn +0.0476), so A2 does not gain. S2 is approved with one change: R-racer-wins also needs V-re to hold on P22's neutral pool**
+- **Done:** Research agent, 20:02-20:05 CT by the clock. Read `runs/D8p/result.txt` (checksum a6f635233438, 11 lines); its -4 level
+  and fitted E are still unprinted. Carried the auditor's S2 change into S2's `band_effect`, `band_null` and `status`.
+- **Evidence** (as printed): `D8p band (one seed: a lead): R-depth-high: not within two turns (depth beyond two turns, or the population's stall equilibrium) | H2 minus H1 on +4 minus 0 -0.0340 (2 SE 0.0662, paired by deal) | H2 +4 minus 0 +0.0476 (2 SE 0.0456) | H1 +4 minus 0 +0.0815`; `H2 capped search lines 0 of 5482640 (0.0000)`.
+- **Found:**
+  - **The correction.** I read a band that the reader printed before its stage was complete. In future, a band is logged
+    only after the row's last stage for that band has printed its end line.
+  - **The trend.** Three strength steps (greedy, one-turn, two-turn) leave the lists' +4 contrast between +0.05 and +0.08.
+    Stronger play prices Energy no lower, and no higher either. "Not within two turns" stays open between depth beyond two
+    turns and the population's stall (A1/A4), and the A2 trend has no support yet. S2 and E-a are the next splits.
+  - **S2's change.** The mirrors are V-re's home ground, since it practised on the lists' card names. A win there alone
+    reads "familiarity".
+- **Next:** S2; D8p's -4 level and E.
+
+### #1541 · 2026-12-04 · D8p read: R-depth-high (seed 9701) · Searching two turns ahead over U1's value still wants more Energy at the lists' count, a little less than one turn did, not significantly; its games run as long · **D8p reads R-depth-high. H2's +4 minus 0 is +0.0476 (SE 0.0228), above 0 by just over 2 SE (0.0456), against H1's +0.0815, H2 minus H1 -0.0340 (SE 0.0331) paired by deal. E over -4, 0 and +4 (clamped at +4) is H2 +2.21 against H1 +3.25, -1.05 (SE 1.25). At level 0 two-turn search converts known knockouts at 0.604 against one-turn's 0.574 and greedy's 0.676, takes its first at turn 20.9, and plays 51.3-turn games ending 0.401 by deck-out. So two turns of lookahead neither price the lists near their count nor shorten the game: "not within two turns", depth beyond two turns or the population's stall equilibrium**
+- **Done:** D8p-depth ran level 0 (10 workers, 18:04-18:31 CT), then, after the RAM stop and relaunch (#1537), +4 (19:35-20:02) and -4 (to 20:19:16) at
+  8 workers, and printed `D8p end 2026-12-04 20:19:21`. 0 of 6,879,800 search lines capped at maxSteps 150. Free RAM stayed above 6.5 GB after the
+  relaunch. D8p's `status` and `result` filled; `loop.py ack D8p-depth "#1541"`. S2 launches from this end line.
+- **Evidence** (`runs/D8p/result.txt`, 12 lines, checksum `4f3c3e9a8f6f (12 lines)`; as printed):
+  - `H2 search: lines 6879800, capped 0 (0.0000), line errors 0, leaves on the searcher's own decision 6595883 of 6595900`
+  - `+4 minus 0: H2 +0.0476 (SE 0.0228; 736 deals) | H1 +0.0815 (SE 0.0236; 736 deals) | G +0.0645 (SE 0.0210; 736 deals) | H2 minus H1 -0.0340 (SE
+    0.0331; 736 deals)`
+  - `-4 minus 0: H2 -0.0802 (SE 0.0316; 368 deals) | H1 -0.1155 (SE 0.0226; 736 deals) | G -0.0774 (SE 0.0209; 736 deals) | H2 minus H1 +0.0476 (SE
+    0.0465; 368 deals)`
+  - `E (over -4, 0, +4, clamped to +4; 368 deals): H2 +2.21 (95% +0.08 to +3.38) | H1 +3.25 (95% +0.55 to +4.00) | G +2.95 (95% -0.01 to +4.00)`;
+    `E: H2 minus H1 -1.05 (SE 1.25, paired by deal)`
+  - `H2 level 0 (736 games): known conversion 0.604 (SE 0.018) | first known knockout taken, turn 20.9 (SE 0.6) | game turns mean 51.3 | ending by Prizes
+    0.444 (SE 0.018), by deck-out 0.401`; `H1 level 0 (736 games): known conversion 0.574 (SE 0.016) | first known knockout taken, turn 19.5 (SE 0.6) |
+    game turns mean 51.9 | ending by Prizes 0.473 (SE 0.018), by deck-out 0.385`; `G level 0 (736 games): known conversion 0.676 (SE 0.011) | ... game
+    turns mean 43.5 | ending by Prizes 0.466 (SE 0.017), by deck-out 0.367`
+  - `D8p band (one seed: a lead): R-depth-high: not within two turns (depth beyond two turns, or the population's stall equilibrium) | H2 minus H1 on +4
+    minus 0 -0.0340 (2 SE 0.0662, paired by deal) | H2 +4 minus 0 +0.0476 (2 SE 0.0456) | H1 +4 minus 0 +0.0815`
+- **Found** (leads): the band is met narrowly (+0.0476 against 2 SE 0.0456), and the direction from H1 to H2 is toward the lists (-0.034 on +4 minus 0,
+  -1.05 on E) without beating noise. Since the E here is clamped at +4 and H1's interval reaches it, E understates both searched arms. Both searched
+  arms play longer games than greedy (51-52 turns against 43.5), and two turns do not change that. With D8o, P29 and P31: the searched player is
+  stronger, corrects the costly declines, and still prices Energy high and plays long, deck-out-heavy games.
+- **Next:** S2 (the racer against the staller, both greedy) launches now.
