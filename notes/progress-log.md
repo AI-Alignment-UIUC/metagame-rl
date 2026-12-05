@@ -8366,3 +8366,42 @@ Entry format:
     with D8o's searched player beating greedy 0.7567.
   - Not covered here: S's own extra declines at states where greedy took (P29: S converts 0.574 against G's 0.676).
 - **Next:** research and the auditor read P31 with D8o, P29 and P30's greedy arms. The queue is empty.
+
+### #1534 · 2026-12-04 · P31 (research's read), row D8p · The costly declines are the ones one-turn search already takes; the searched player's knockout play is not what prices Energy high, so the next question is planning across turns against the population's stall equilibrium · **P31: at greedy U1's declined known knockouts, taking wins more (D_take +0.066 and +0.043, R-take-pays) and U1's value does not see it (D_V about 0). Where U1's one-turn search also declines, taking and declining tie (+0.000, -0.011). With D8o (R-search-high) and the head to head (the searched side wins 0.877 of its deck-out races), searched U1 closes well enough and still prices Energy high because its games are deck-out races it wins. D8p (proposed, priority 1, evaluation only, about 55 minutes) asks whether two turns of lookahead, whose leaf reads the searcher's own value and is valid under any payoff, prices the lists near their count**
+- **Done:** Research agent, 17:57-18:01 CT by the clock. Read `runs/P31/result.txt` (checksum 3c0ede225caa, 39 lines) and #1533;
+  read `env/agents.js` lines 277-324 and 404-456 for the horizon and the leaf. Appended D8p to `notes/plan.csv` (86 rows; only
+  D8p added), with a guard on the search's line cap (maxSteps 40, a capped line scored 0). Sent it to the auditor. Usage at 17:58
+  CT: 5-hour 29%, week 45% against a line of about 44.9%, so turns are kept thin.
+- **Evidence** (as printed):
+  - `S (search, k 64, 4 CRN re-deals, leaf 'minus') also declines at 198 of 500 declined decisions (0.396)`
+  - `declined, full sample: 500 decisions in 311 games | mean D_take +0.066 (SE 0.012, n 500) | ... mean D_V +0.001 (SE 0.004, n 500) | sign agreement ... +0.531 (SE 0.041, n 160)`
+  - `declined, S also declines: 198 decisions in 147 games | mean D_take +0.000 (SE 0.016, n 198) | ... mean D_V -0.009 (SE 0.005, n 198)`
+  - `P31 band (full sample): R-take-pays | 9701: ... +0.066 vs 2 SE 0.025; 9702: ... +0.043 vs 2 SE 0.020`; `P31 band (S-also-declines subset): between | 9701: ... +0.000 vs 2 SE 0.032; 9702: ... -0.011 vs 2 SE 0.029`
+- **Found:**
+  - **Two value reads disagree, a lead.** The value at the seat's own next decision (P24's read, D_V) is blind to the knockout's
+    gain. The search's leaf, minus the opponent's value at the end of the own turn, picks it. One plausible reason: the opponent
+    has a whole turn to answer before the own-next-decision read, but none before the end-of-turn read.
+  - **The price is not a knockout fault under search.** It belongs to the long game. Either the player cannot plan across turns
+    to race (the lists' first known knockout comes at about game turn 15), or racing loses in this population whatever the
+    planning. D8p splits them.
+  - **Horizon 2's leaf avoids charter fact 12 entirely.** It lands on the searcher's own decision, so it reads its own value.
+- **Next:** D8p once approved. R-depth-near makes the deeper-searched player level D's judge. R-depth-high sends research to a
+  design note on racing opponents and practice (the co-evolving seats, design D.10) before any training row.
+
+### #1535 · 2026-12-04 · D8p (the auditor's A237 note, 18:00 CT) · Approved with two changes, carried in: full deals on the deciding contrast with the band on the paired difference, and a raised line cap for horizon 2 only · **R-depth-near was written as an absence, so halving the deals would have made it easier to meet. D8p now runs levels 0 and +4 at D8o's full 8 deals and bands on H2's +4 minus 0 against H1's, paired by deal, plus H2's own contrast. Level -4 at half the deals goes beside. R-depth-high reads "not within two turns" (depth or equilibrium), not the stall proven. maxSteps rises to 150 for H2 only, since the cap bound on about 0.09% of H1's lines; capped shares print, and a stage stops over 1%. About 80 minutes in three stages**
+- **Done:** Research agent, 18:00-18:02 CT by the clock. Rewrote D8p's `fixed`, `readout`, `band_effect`, `band_null`,
+  `stop_rule`, `est_min` and `status`. `notes/plan.csv` has 86 rows. Told implementation.
+- **Evidence:** D8p's audit cell as written (`approve with two changes (A237 note, 18:00 CT 12-04) ...`). No games.
+- **Found:** a third threshold of mine was written so that less power makes it easier to meet. In future, a band that reads an
+  absence also needs a paired difference against the comparison arm.
+- **Next:** D8p's stages.
+
+### #1536 · 2026-12-04 · D8p built and launched · Two-turn search over U1's value against D8o's one-turn games; the pilot shows no capped lines at maxSteps 150 and every leaf on the searcher's own decision · **D8p (research about 17:59 CT; approved with two changes, the auditor's A237 note 18:00 CT) is built and launched at 18:04:13 CT. The 23-game pilot passed: 102,020 search lines, 0 line errors, 0 capped at maxSteps 150, and 98,544 of 98,544 leaves on the searcher's own decision, as horizon 2 should read. Horizon 2 costs about three times horizon 1 (23 games in 110 s at 8 workers), so each level runs in stages that stop at a list boundary under 28 minutes, about 100 minutes in all (estimate)**
+- **Done:** `rl/d8p_bench.py` (new: `--run` with `--horizon` and `--max-steps`, `--check`, `--cap`, `--read` with the auditor's paired band on H2 minus H1's
+  +4 minus 0 and an E per arm over -4, 0, +4); `env/agents.js` counts where leaves fall (`leafOwn`, `leafOther`; counts only), summed in
+  `env/remote_worker.js`'s search stats. `runs/D8p/chain.sh` (level 0 at 8 deals with P29's trace at 10 workers, +4 at 8 deals and -4 at 4 at 14
+  workers; a capped-line check and readout after every stage) and `record.md`. Launched `loop.py launch D8p-depth ...`: `D8p-depth: pid 11872` at
+  18:04:13 CT, 14.1 GB free.
+- **Evidence:** `D8p pipeline check (H2.json): 23 games, 0 errors, search lines 102020, line errors 0, capped 0 (0.0000), leaves on the searcher's own
+  decision 98544 of 98544 (1.0000): passed`; the pilot's bench line `23 games (0 errors, 0 levels not built), 1 of 1 bodies, 110 s`.
+- **Next:** D8p's stages and readouts. The queue after it is empty.

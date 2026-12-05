@@ -1258,7 +1258,7 @@ async function games(cmd) {
       for (const [k, v] of Object.entries(s.stats[q])) a[q][k] = (a[q][k] || 0) + v;
     }
     return a;
-  }, { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, seconds: sSeconds,
+  }, { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, seconds: sSeconds, leafOwn: 0, leafOther: 0,   // D8p: where leaves fall
        cands: 0, opt9: 0, opt13: 0, opt17: 0, opt25: 0, leafBoth: 0, leafDiffer: 0,                 // V4's counters (env/agents.js)
        ...(js.score === 'prizes' ? { pCmp: 0, pChosen: 0, pValue: 0, pWorse: 0 } : {}),            // C132's check
        ...(js.lineOpponent ? { oppActs: 0, oppBad: 0 } : {}) }) : null;                            // C132b's check

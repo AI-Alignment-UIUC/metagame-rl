@@ -453,6 +453,8 @@ class PolicySearchAgent {
       ask.forEach((l, i) => {
         if (turned(l)) {
           const own = l.t.playerId === probs[l.pi].me;
+          this.stats.leafOwn = (this.stats.leafOwn || 0) + (own ? 1 : 0);          // plan row D8p: where the leaf falls (counts only)
+          this.stats.leafOther = (this.stats.leafOther || 0) + (own ? 0 : 1);
           l.score = own ? ev[i].value : -ev[i].value;
           if (this.leaf === 'seat' && ev[i].valueOther !== undefined) { l.alt = l.score; if (!own) l.score = ev[i].valueOther; }
           byPrizes(l); fin(l);
