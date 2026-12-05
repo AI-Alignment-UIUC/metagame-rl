@@ -188,13 +188,13 @@ def read(folder: Path = None) -> list:
         if not all((s, k) in R for s in (1, 2) for k in CARDS):
             L.append(f"M0 band {pilot}: not read for every card at both seeds; cards read at both: "
                      f"{[k for k in CARDS if all((s, k) in R for s in (1, 2))]}")
-        cnt = lambda fn: sum(all((s, k) in R and fn(R[s, k]) for s in (1, 2)) for k in CARDS)
+        cnt = lambda fn: sum(all((s, k) in R and R[s, k][4] >= MIN_N and fn(R[s, k]) for s in (1, 2)) for k in CARDS)   # a group under 30 is a lead (the row)
         blind = cnt(lambda r: r[2] > 2 * r[3] and r[0] < 0.5)
         reads = cnt(lambda r: r[0] >= 1.0)
         both = cnt(lambda r: abs(r[2]) <= 2 * r[3] and r[0] < 0.5)
         tags = [t for t, v in (("R-policy-blind", blind >= 2), ("R-context-reads", reads >= 2), ("R-both-blind", both >= 2)) if v]
         L.append(f"M0 band {pilot}: " + (" and ".join(tags) if tags else "between, no claim") + f" (cards at both seeds: policy-blind {blind}, "
-                 f"context-reads {reads}, both-blind {both}; 2 of 3 needed)")
+                 f"context-reads {reads}, both-blind {both}; 2 of 3 needed; a card with a group under 30 at a seed is a lead, not counted)")
     return L
 
 

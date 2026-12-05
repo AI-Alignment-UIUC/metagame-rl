@@ -9176,3 +9176,36 @@ Entry format:
     frozen vectors, or a larger held-out set are the obvious next measures; none was run, so as not to fit until something passes.
   - QV's comparison is tilted toward the MLP, which trained on these rollouts for 3 epochs.
 - **Next:** research and the auditor rule on M1's head (as designed, regularised, or §M.6's hybrid). B2 and B3 (plumbing) do not depend on it. M0 is running.
+
+
+### #1574 · 2026-12-05 · M0 read (Evan's row 149, design §M step 1) · Between for both pilots; Scoop Up is policy-blind in both: the value reads the damaged Active and the policy does not · **At decisions where Scoop Up is legal, both U1 and A150 value it clearly more when their own Active is damaged by half its HP or more (Q1-gain contrast +0.166 and +0.164 for U1, +0.117 and +0.130 for A150, SEs 0.013-0.021), while their policies do not move (U1 +0.06 and +0.15 nat; A150 -0.47 and -0.88 nat, the wrong way). Computer Search splits the pilots: A150's policy reads the empty Bench strongly (+4.96 and +5.81 nat) and its value agrees (+0.051, +0.053), U1 reads it little (+0.30 nat, value flat). Bill's small-hand group is too small for a band (A150 17 and 15, a lead: +4.2 and +5.3 nat; U1 46 and 34: +0.91 and +0.72 nat, value flat). Two of three cards are needed, so both bands read between; M1 is keyed to U1's verdict**
+- **Done:** M0's chain ended at 12:09:19 CT (U1 then A150, 2 seeds; stopped at 11:36 for the GPU, relaunched with search batch 8 at 1 worker, #1569 and its
+  record). Two readout fixes after the stages ran, neither touching the cells: (1) each line's bootstrap has its own seed, so an SE no longer depends on
+  which cells exist (11:59); (2) the band rule now leaves out a card with a group under 30 at a seed, as the row says ("printed and read as a lead"):
+  the chain's last readout counted A150's Bill (situation groups 17 and 15) and printed `M0 band A150: R-context-reads`, which the corrected rule reads
+  as between (12:10). \`status\` and \`result\` of M0 in \`notes/plan.csv\`.
+- **Evidence** (as printed by the corrected readout, \`runs/M0/result.txt\`, \`checksum a8f9749644c4 (19 lines)\`; every stage 0 game errors, 0 line errors):
+  - `A150 s1 Scoop Up: situation 543, contrast 925 | logit contrast -0.469 nat (SE 0.228) | Q1-gain contrast +0.1166 (SE 0.0134) | policy mass 0.0007 against 0.0001 | searched-best share 0.1934 against 0.0595`
+  - `A150 s1 Bill: situation 17, contrast 386 (under 30 in a group: a lead) | logit contrast +4.230 nat (SE 1.053) | Q1-gain contrast -0.0067 (SE 0.0019) | policy mass 0.7667 against 0.2274 | searched-best share 0.6471 against 0.2772`
+  - `A150 s1 Computer Search: situation 45, contrast 2452 | logit contrast +4.962 nat (SE 0.624) | Q1-gain contrast +0.0514 (SE 0.0129) | policy mass 0.2890 against 0.0383 | searched-best share 0.5111 against 0.0701`
+  - `A150 s2 Scoop Up: situation 460, contrast 889 | logit contrast -0.880 nat (SE 0.244) | Q1-gain contrast +0.1296 (SE 0.0138) | policy mass 0.0002 against 0.0001 | searched-best share 0.2130 against 0.0641`
+  - `A150 s2 Bill: situation 15, contrast 411 (under 30 in a group: a lead) | logit contrast +5.334 nat (SE 1.472) | Q1-gain contrast -0.0067 (SE 0.0010) | policy mass 0.9310 against 0.2598 | searched-best share 0.4667 against 0.2628`
+  - `A150 s2 Computer Search: situation 50, contrast 2488 | logit contrast +5.808 nat (SE 0.478) | Q1-gain contrast +0.0530 (SE 0.0097) | policy mass 0.2870 against 0.0340 | searched-best share 0.4200 against 0.0615`
+  - `M0 band A150: between, no claim (cards at both seeds: policy-blind 1, context-reads 1, both-blind 0; 2 of 3 needed; a card with a group under 30 at a seed is a lead, not counted)`
+  - `U1 s1 Scoop Up: situation 422, contrast 663 | logit contrast +0.056 nat (SE 0.187) | Q1-gain contrast +0.1658 (SE 0.0185) | policy mass 0.0410 against 0.0291 | searched-best share 0.1469 against 0.0573`
+  - `U1 s1 Bill: situation 46, contrast 536 | logit contrast +0.908 nat (SE 0.337) | Q1-gain contrast -0.0054 (SE 0.0086) | policy mass 0.4662 against 0.1360 | searched-best share 0.6087 against 0.1660`
+  - `U1 s1 Computer Search: situation 64, contrast 1218 | logit contrast +0.300 nat (SE 0.175) | Q1-gain contrast +0.0112 (SE 0.0163) | policy mass 0.2840 against 0.0916 | searched-best share 0.2500 against 0.0476`
+  - `U1 s2 Scoop Up: situation 436, contrast 617 | logit contrast +0.153 nat (SE 0.191) | Q1-gain contrast +0.1636 (SE 0.0209) | policy mass 0.0383 against 0.0272 | searched-best share 0.1491 against 0.0421`
+  - `U1 s2 Bill: situation 34, contrast 605 | logit contrast +0.718 nat (SE 0.263) | Q1-gain contrast +0.0120 (SE 0.0106) | policy mass 0.5023 against 0.1415 | searched-best share 0.4706 against 0.1537`
+  - `U1 s2 Computer Search: situation 58, contrast 1271 | logit contrast +0.317 nat (SE 0.176) | Q1-gain contrast +0.0243 (SE 0.0288) | policy mass 0.2567 against 0.1006 | searched-best share 0.2414 against 0.0496`
+  - `M0 band U1: between, no claim (cards at both seeds: policy-blind 1, context-reads 0, both-blind 1; 2 of 3 needed; a card with a group under 30 at a seed is a lead, not counted)`
+- **Found:**
+  - Scoop Up is Evan's "situationally good" card exactly: both values rate it about 12-17 points of one-turn Q1 higher when the Active is badly damaged,
+    and both policies ignore that (A150's leans away). With P33's B (forced Scoop Up picks of A150's own search level, +0.020 at both seeds) the value's
+    one-turn preference does not turn into games won under the pilot's own follow-up.
+  - A150 reads the board for Computer Search (an empty Bench and no Basic in hand: policy mass 0.29 against 0.03-0.04) and U1 hardly does (0.26-0.28 against
+    0.09-0.10, logit +0.3 nat): the human-free base on the spec's game has learned less of that situation, not more.
+  - U1's searched-best share for Scoop Up when damaged is 0.15 against 0.04-0.06, its policy mass 0.04 against 0.03: the gap §M's head is meant to close
+    is visible on U1, M1's start.
+- **Next:** L0 runs from 12:09:36 (U1 stage 3, then V-free's final and iterations 24, 49, 74). M1's design question (B1's head) is with research and the
+  auditor; M0 adds that U1's policy is blind to at least one situation its value reads.
