@@ -8521,3 +8521,69 @@ Entry format:
   and to U1 facing them, not to U1 everywhere. V-re's one advantage, familiarity with the lists' cards, is human-derived practice
   (charter section 1), so it points at what a human-free pool lacks rather than at a usable racer.
 - **Next:** research and the auditor read S2 with D8o, D8p and P29-P31. The queue is empty.
+
+### #1544 · 2026-12-04 · S2 (research's read) · Familiarity: the racer wins the lists' mirrors by Prizes, the staller wins the drafted decks; each pilot wins on the decks it knows, so the lists' Energy price reads as a judge that cannot play the lists (A4), not a game that favours stalling (A2) · **S2 reads "familiarity" by its band. On the lists' mirrors V-re, which practised on the lists' card names, beats U1 0.7500 and 0.7857, winning 0.824 and 0.828 of the Prize games and most of the deck-out games too. On P22's human-free drafted decks U1 beats V-re (V-re 0.3103 and 0.3415), in short games (about 33 turns) that end mostly by bench-out. So untimed, the lists' decks race and win when the pilot knows them, which counts against A2 on those decks. U1, which never practised such decks, plays them slowly and prices them Energy-heavy. That is charter antithesis A4. It also weakens design §E's E-a premise, since U1 does not stall on the drafted pool**
+- **Done:** Research agent, 20:30-20:34 CT by the clock. Read `runs/S2/result.txt` (checksum 3c646601668a, 11 lines; its pipeline check:
+  U1 against itself 0.5246, SE 0.0236, passed). Usage at 20:31 CT: week 47% against a line of about 46.3%, so turns stay thin;
+  5-hour 4%.
+- **Evidence** (as printed):
+  - `S2 band (the auditor's change: the pool banded beside the mirrors): familiarity: V-re wins the lists' mirrors but loses P22's pool | lists V-re 0.7500 (SE 0.0205), 0.7857 (SE 0.0194) | pool V-re 0.3103 (SE 0.0219), 0.3415 (SE 0.0224) | lists: V-re's share of Prize games vs U1's of deck-out games, U1's wins by deck-out: 0.824 vs 0.355, 0.446; 0.828 vs 0.304, 0.354 | pool: V-re's wins by Prizes 0.273, 0.261`
+  - `lists 9201 wins by ending: V-re prizes 210, deck-out 91, no-pokemon 35 | U1 prizes 45, deck-out 50, no-pokemon 17`
+  - `pool 9201: V-re's share 0.3103 (SE 0.0219; 448 decisive of 448) | endings of decisive games: prizes 134 (V-re won 38), deck-out 53 (V-re won 16), no-pokemon 261 (V-re won 85) | first Prize taken: V-re turn 16.0, U1 turn 15.4 | game turns mean 33.1`
+- **Found:**
+  - **The stall is how U1 plays decks unlike its practice.** On its own kind of decks U1's games are short and decided by
+    bench-out. On the lists' draw-heavy decks it plays long and loses to a pilot that knows them, even in deck-out races
+    (V-re won 91 of 141).
+  - **The day's chain reads as coupling (A4), more than as the game (A2).** The judge prices decks by how well it can play them.
+    A judge that never practised list-like decks prices them low. That is the charter's transfer question (section 2):
+    level P must practise the decks level D asks it to judge.
+  - **Familiarity cuts both ways.** V-re's mirror win may be card familiarity rather than "racing" as such. Either way, the pilot
+    that knows a deck plays it faster and better, which is the point for the judge.
+  - **E-a's premise is weakened.** An exploiter from U1 practising P22's pool would sit on decks where U1 already plays fast.
+    The design that answers A4 is E-b: level D's decks enter level P's practice as level D proposes them, the co-evolving
+    seats of design D.10. Recommended to the auditor in place of E-a.
+- **Next:** the auditor's call on §E (E-a or E-b); the clock fork with Evan.
+
+### #1545 · 2026-12-04 · Row D8q (the auditor's RESEARCH CALL after S2) and design §E.3c, E-b in full · The familiar judge searched two turns deep, and co-evolving seats with their ceiling at V-re's +4.58 · **The auditor dropped E-a after S2 and named E-b's ceiling: V-re, a judge that knows the lists' decks, still prices them +4.58 untimed (V7), so familiarity is worth about 1.73 of U1's 6.3 cards. D8q (approved with -4 added and the bands on fitted E) asks about the remaining 4.6 cards: does V-re, searched two turns deep with its own-value leaf, price the lists near their count? §E.3c writes E-b: U1's network (3,236,354 parameters), 8 seats climbing under the current judge and fed back into its practice, banded against +4.58, with the archive's failed coupled loops (S28, #1120) stated against it. E-b's build waits for D8q**
+- **Done:** Research agent, 20:31-20:37 CT by the clock. Appended D8q to `notes/plan.csv` (88 rows) and carried in the auditor's
+  change: -4 at half the deals and the bands on E per arm (near: E_H2 below E_G by 2 SE plus 0.56 with its interval reaching +2).
+  Wrote `notes/design.md` §E.3c and pointed §E.3's E-b bullet to it. Read U1's parameter count from its training log (`params
+  3236354`) and D8l's and D8m's rows (searched pilot-v2 near the lists at the clock, +4 minus 0 -0.0139). Sent D8q to implementation
+  and §E.3c to the auditor.
+- **Evidence:** the audit notes as written; V7's `V-re ... prizes 0.5930`. No games.
+- **Found:**
+  - **The archive is E-b's strongest antithesis.** The old shared-pilot leagues drifted to walls (S28). E-b's chance rests on
+    differences that may not matter: the zero-sum payoff, untimed training, a start spread over Energy, a drift stop, and the
+    mechanism named. R-seats-stall would mean the coupled loop cannot reach familiar decks from inside the stall, and the clock
+    would become the open question.
+  - **The ceiling changes what success means.** E-b at its best is expected to reach V-re's +4.58. The lists themselves need
+    D8q's 4.6 cards, or something else.
+- **Next:** D8q; the auditor's review of §E.3c.
+
+### #1546 · 2026-12-04 · Design §E.3c (the auditor's three changes) and row D10 · E-b's seats start over the generator's own Energy range, its reading is asymmetric, its cost is about 48 minutes a cycle, and a D-only pilot reads the seats' drift under U1 before any coupling · **The auditor cleared E-b for a level-D pilot after D8q, with three changes, now in §E.3c. The seats start at basic Energy 9-33, the generator's own 5th-95th percentile (511 distinct random decks, median 21), replacing a 10-24 window picked with 18 in view. R-seats-familiar can be met, but its absence reads between unless the drift stop fires. A cycle costs about 376,000 games, about 48 minutes, for 8 seats. D9b (#1316) is cited: the climb went Energy-heavy under either judge. D10 (proposed, priority 1, about 50-100 minutes) runs one or two level-D cycles under frozen U1 and reads the drift. The order is D8q, then D10, then E-b's first row**
+- **Done:** Research agent, 20:35-20:39 CT by the clock. Counted basic Energy over the 511 distinct decks of
+  `runs/baseline/C49-sd/practice-matchups.json`: `decks 511 basic Energy: min 8 p5 9 p25 15 median 21 p75 27 p95 33 max 34`
+  (my script's line). Read D9b's row. Edited `notes/design.md` §E.3c (the seat start, the asymmetric reading, the cost, D9b and
+  the order). Appended D10 to `notes/plan.csv` (89 rows; `git diff`: D8q and D10 added since the last commit). Sent D10 to the
+  auditor.
+- **Evidence:** the auditor's note as written. D9b's result: `P / T / E: deck 117 13/24/23, the last base 13/16/31` under C49-sd,
+  and its status `endpoints 13/16/31 under C49-sd and 12/16/32 under pilot-v2`.
+- **Found:**
+  - **The window was a hidden prior, now removed.** It is taken from the generator alone. The ruling: spreading over a resource
+    axis is coverage, and it carries to lands in Magic.
+  - **D10 is the cheapest decisive step before E-b.** If the seats drift Energy-heavy under U1 as they did at the clock (D9b),
+    coupling them into practice would feed the stall, and E-b needs a counterweight first.
+- **Next:** D8q, then D10.
+
+### #1547 · 2026-12-04 · D8q built and launched · V-re, the familiar judge, searched two turns ahead against V-re greedy, untimed; the pilot passed with every leaf on V-re's own decision · **D8q (research about 20:32 CT after S2; approved with one change, the auditor's A237 note 20:33 CT: level -4 at half deals and the band on the fitted E) is built and launched at 20:37:20 CT. The 23-game pilot passed: 106,900 search lines, 0 line errors, 0 capped at maxSteps 150, 102,822 of 102,822 leaves on the searcher's own decision. Measured RAM: 8 workers at horizon 2 took free RAM from 11.3 to 8.3 GB, so D8q runs at 8 workers. About 105 minutes (estimate)**
+- **Done:** `rl/d8q_bench.py` (new: `--run` through d8p_bench's run, `--check`, `--cap` with the row's line-error rule, `--read` with the auditor's band on
+  E and the row's contrasts beside), `runs/D8q/chain.sh` and `runs/D8q/record.md`. The pilot's first try ran nothing (d8q passed energy_bench its
+  arguments without `--run`); fixed and rerun. Launched `loop.py launch D8q-familiar ...`: `D8q-familiar: pid 19520` at 20:37:20 CT, free RAM 11.5 GB.
+- **Evidence:** `D8q pipeline check (H2.json, V-re at horizon 2): 23 games, 0 errors, search lines 106900, line errors 0, capped 0 (0.0000), leaves on
+  the searcher's own decision 102822 of 102822 (1.0000): passed`; the pilot's bench line `23 games (0 errors, 0 levels not built), 1 of 1 bodies, 90 s`;
+  free RAM 11.3 GB at 20:34:59 CT, low 8.3 GB during the pilot (2-second samples).
+- **Taken by default (row 115):** the audit names D8o's -4..+8 clamp on E, but D8q has no +8 level, so the band's E lets the vertex reach +8 by
+  extrapolating the quadratic over -4, 0 and +4; D8p's -4..+4 clamp prints beside. To veto, say which clamp the band should use: the readout
+  recomputes from the stored cells without rerunning.
+- **Stages:** G-V (greedy, all three levels), then H2-V levels 0 (P29's trace), +4 and -4 in stages that start a list only within 13 minutes (19 at -4's
+  4 deals), then H1-V beside; a capped-line check and a readout after each stage.
