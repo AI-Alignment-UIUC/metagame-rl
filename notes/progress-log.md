@@ -9352,3 +9352,13 @@ Entry format:
   the empty folders removed; another session's `massbuf-smoke.json` already sat in that tree and was left alone. U1's E_self at the grid's edge means the
   bench list is no fixed point under U1 in the mirror: F1's E_self band needs this reference, and the grid may need +10 and +12 to read a vertex.
 - **Next:** F0's checks 2-6 and the combined band; then F1 (P against G from scratch on the mirror), approved.
+
+
+### #1583 · 2026-12-05 · Evan's Pause (relayed by the coordinator, about 13:01 CT) · Every GPU job stopped with a save or suspended; nothing launches until his go · **Evan: "Pause everything I'm going to use the GPU now", then "Don't wait". `runs/GPU-PAUSE` appeared at 13:01:40. F0's checks stopped at a body boundary with their cells saved (its chain waits on the file). E-b1's level-D stage has no pause hook: implementation's attempt to stop it (`taskkill /T` on pid 32336) was denied by the permission classifier and not retried; the coordinator then suspended that stage's processes at 13:02:38 (NtSuspendProcess, `runs/Eb1/SUSPENDED`). GPU at 13:03:04: 6,158 MiB, 23% (the suspended stage holds its memory, no compute). F1 stays unlaunched**
+- **Done:** E-b1's and F0's `status` in `notes/plan.csv` start with PAUSED and the times. Replied to the coordinator with each job's state and the GPU reading.
+- **Evidence** (as printed): F0 `checks.log`: `GPU-PAUSE: saved, stopping at a body boundary` (after `P33 U1 A s1: body 4 done`, 13:01:40); E-b1 `run.log`:
+  `D10 stage time: saved before seat 3's confirmation`, `2026-12-05 13:00:11 list: already complete`; the stage's deadline 13:25:09 CT (its command line).
+- **Found:** E-b1's level-D stage holds the GPU until its 25-minute deadline because only the chain checks `runs/GPU-PAUSE`, between stages; a pause hook inside
+  `rl/d10_bench.py`'s cycle (save and exit at the next seat boundary, as its deadline does) would make it pause on its own. On resume after 13:25:09 the stage
+  meets its deadline at once, saves and exits 6, and the chain continues.
+- **Next:** on Evan's go: resume E-b1's suspended processes (or restart from its save), F0's chain resumes by itself; then F0's band, and F1's timing pilot and launch.
