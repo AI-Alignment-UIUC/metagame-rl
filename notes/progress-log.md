@@ -8688,3 +8688,28 @@ Entry format:
   running stage keeps the old code; the stage that ends cycle 2 runs the new.
 - **Found** (a lead): with every seat given 4 more Pokémon the matrix flipped, the higher-Energy seats now leading and the games longer, so cycle
   2's prices are taken against a field where Energy pays. Cycle 2 runs slower (13.4 minutes for seat 0 against about 10), about 01:55 CT to its band.
+
+### #1555 · 2026-12-05 · D10 read: no claim from the start decks (heavy by Trainers, spread by Energy), R-drift-spread from the cycle-1 decks · Under U1 the climb takes Trainers out of every seat for Pokémon, not Energy, and the highest-Energy seat ends on top · **D10 ran 2 cycles (960,160 games, 163.9 minutes of games) and stopped at 02:03:41 CT. From the start decks the auditor's bands both hold, so no claim: every seat's Trainers fell by more than 4 (by 7 to 12; R-drift-heavy's Trainer test), while basic Energy rose in only 2 of 8 seats (+2 each, seats 0 and 1) and the low seats stayed under 20 (11, 14, 16; R-drift-spread). From the cycle-1 decks it reads R-drift-spread (Energy 2 up, 6 same; Trainers down more than 4 in 1 of 8). The swaps went to Pokémon (P +5 to +12 per seat), and after cycle 2 the seat that started at 33 basic Energy, now 15/9/36, leads the matrix (0.729) while the 9-Energy seat trails (0.184)**
+- **Done:** D10-seats ran cycle 1 (22:49-00:08 CT) and cycle 2 (00:08-02:03 CT), every seat's k 4 batch confirmed and applied in both cycles, matrices after
+  each, and printed `D10 end 2026-12-05 02:03:41`. No cut games in any list, confirmation or matrix; free RAM above 6 GB after the 22:41 restart.
+  D10's `status` and `result` filled; `loop.py ack D10-seats "#1555"`.
+- **Evidence** (`runs/D10/result.txt`, checksum `a703d8d674dd (60 lines)`; as printed):
+  - `seat 0 (start basic 9): start 4/45/11 (basic 9, special 2) | now 9/37/14 (basic 11, special 3) | change P +5, T -8, basic +2`; `seat 1 (start basic 12):
+    start 8/37/15 (basic 12, special 3) | now 13/30/17 (basic 14, special 3) | change P +5, T -7, basic +2`; `seat 2 ... now 13/26/21 (basic 16, special 5) |
+    change P +8, T -8, basic +0`; `seat 3 ... now 9/25/26 (basic 19, special 7) | change P +7, T -7, basic +0`; `seat 4 ... now 12/24/24 (basic 23, special 1) |
+    change P +8, T -8, basic +0`; `seat 5 ... now 9/23/28 (basic 26, special 2) | change P +8, T -8, basic +0`; `seat 6 ... now 10/17/33 (basic 30, special 3) |
+    change P +8, T -8, basic +0`; `seat 7 (start basic 33): start 3/21/36 (basic 33, special 3) | now 15/9/36 (basic 33, special 3) | change P +12, T -12, basic +0`
+  - `cycle 2: 480080 games, 99.6 minutes of games (the cost the auditor asked measured)`
+  - `matrix c2: seats by mean win share 7 (0.729), 5 (0.671), 6 (0.618), 3 (0.604), 4 (0.464), 2 (0.423), 1 (0.307), 0 (0.184)`
+  - `after cycle 2: D10 band (the auditor's, by seats, from each seat's start; one seed, one judge: a lead): no claim: both hold | basic Energy change by seat
+    +2, +2, +0, +0, +0, +0, +0, +0: 2 up, 0 down, 6 same | the low seats (start 16 or fewer) now 11, 14, 16 | Trainer change by seat -8, -7, -8, -7, -8, -8,
+    -8, -12: 8 down by more than 4 | seats' median basic Energy 21.0 at the reference, 21.0 now || D10 band (the auditor's, by seats, from the cycle-1 decks;
+    one seed, one judge: a lead): R-drift-spread: under U1 the population keeps fast decks; E-b's coupling can proceed | basic Energy change by seat +2, +2,
+    +0, +0, +0, +0, +0, +0: 2 up, 0 down, 6 same | the low seats (start 16 or fewer) now 11, 14, 16 | Trainer change by seat -4, -3, -4, -3, -4, -4, -4, -8: 1
+    down by more than 4`
+- **Found** (a lead, one seed, one judge): the climb did not add basic Energy to the seats that started high, but it took Trainers out of every
+  seat (7 to 12) and put Pokémon in, and the matrix's order flipped from the low-Energy seats on top at the start (seat 0, 0.717) to the
+  high-Energy ones after the climb (seat 7, 0.729). Under U1, Energy-rich, Trainer-poor decks win once they have Pokémon, which is the stall's
+  shape from the deck side. The swaps were capped at k 4 a cycle and spent on Pokémon first, so two cycles may be short for Energy to move.
+  A cycle cost 64 then 100 minutes of games as games lengthened (15-26 turns at the start, 33-36 after cycle 1).
+- **Next:** research and the auditor read D10 for E-b (whether coupling waits for a counterweight). The queue is empty.
