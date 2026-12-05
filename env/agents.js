@@ -148,6 +148,29 @@ class HeuristicAgent {
   }
 }
 
+// T-bot (plan row F0, evaluation only): at its own main-phase decisions with no prompt open it plays the first legal Trainer;
+// otherwise, and in prompts, it is HeuristicAgent. stats: its attack decisions (chosen key 'attack|..' or 'pass') and how many
+// of those had a Trainer play legal (must be 0, by construction).
+class TBotAgent extends HeuristicAgent {
+  constructor() { super(); this.stats = { attackDecisions: 0, attackWithTrainer: 0, trainerPlays: 0 }; }
+  async act(batch) {
+    const base = await super.act(batch);
+    return batch.map((b, i) => {
+      if (b.env.game.decision().prompt) return base[i];
+      const options = b.env.current.options;
+      const t = b.legal.findIndex((a, k) => options[k].key.startsWith('trainer|'));
+      const pick = t >= 0 ? b.legal[t] : base[i].action;
+      const key = options[b.legal.indexOf(pick)].key;
+      if (key.startsWith('trainer|')) this.stats.trainerPlays++;
+      if (key.startsWith('attack|') || key === 'pass') {
+        this.stats.attackDecisions++;
+        if (b.legal.some((a, k) => options[k].key.startsWith('trainer|'))) this.stats.attackWithTrainer++;
+      }
+      return { action: pick, logp: 0, value: 0 };
+    });
+  }
+}
+
 function turnScore(key, state) {
   const me = state.players[state.activePlayer], opp = state.players[1 - state.activePlayer];
   const [verb, a, t] = key.split('|');
@@ -237,7 +260,7 @@ class SimpleBotAgent {
   forget(game) { this.ais.delete(game); }
 }
 
-module.exports = { OnnxAgent, OnnxTokenAgent, RandomAgent, HeuristicAgent, SimpleBotAgent, sampleMasked };
+module.exports = { OnnxAgent, OnnxTokenAgent, RandomAgent, HeuristicAgent, TBotAgent, SimpleBotAgent, sampleMasked };
 
 // The heuristic's choice at a decision (env/tools/puzzles.js), and searchScore: a game's score for `me`, 1 / 0 for a
 // finished game, otherwise 0.5 plus prize and damage differences (env/tools/test_search.js's stub pilot).

@@ -1,6 +1,6 @@
 // P33 (plan row P33, rl/p33_bench.py; opt-in through cmd.p33Branch in env/remote_worker.js games(), off: nothing runs; evaluation
 // only, the game's moves are untouched). Evan's rows 147-148: under the pilot's own follow-up, does playing a held Trainer pay?
-// cmd.p33Branch = { mode: 'A' | 'B' | 'turns', pri, pPri, pOther, dets, selDets, seed, k, maxSteps, [max], [check] }:
+// cmd.p33Branch = { mode: 'A' | 'B' | 'A2' (F0's A') | 'turns', pri, pPri, pOther, dets, selDets, seed, k, maxSteps, [max], [check] }:
 //   pri: a card's base name taken first ('Bill' in A, 'Scoop Up' in B); pPri, pOther: the coins, the share kept of the eligible decisions
 //   where a play of pri is legal and of the rest; dets: evaluation re-deals; selDets, k, maxSteps: B's search; max: most decisions a worker
 //   keeps; check = n: the pipeline check on the first n kept decisions.
@@ -9,6 +9,7 @@
 // before the attack).
 // A: eligible = the seat's main-phase decisions (no prompt, two or more options) where the policy attacks or passes (ends its turn) and a
 //   Trainer play is legal; forced: one key per distinct legal Trainer card, the policy's best-ranked key of that card.
+// A2 (plan row F0's A'): eligible = the seat's main-phase decisions where the policy played a Trainer; forced: its best-ranked non-Trainer move.
 // B: eligible = the seat's main-phase decisions with two or more options and a Trainer play legal (P27's catch). play() searches each at
 //   the true state as P27 did (PolicySearchAgent over the pilot, k 64 so every legal option is a candidate, selDets CRN re-deals, lines
 //   greedy to the end of the turn, the default leaf). A B decision is one where the search picks a Trainer play the policy did not
@@ -50,6 +51,7 @@ function p33Branch(cmd, enc, bySeed) {
     const trKeys = s.t.legal.map(a => opts[a].key).filter(k => k.startsWith('trainer|'));
     if (!trKeys.length) return;
     if (mode === 'A' && !(chosen === 'pass' || chosen.startsWith('attack|'))) return;
+    if (mode === 'A2' && !chosen.startsWith('trainer|')) return;              // F0's A': only where the pilot played a Trainer
     const stratum = trKeys.some(k => baseOf(cardOf(k)) === pb.pri) ? 'pri' : 'other';
     eligible[stratum]++;
     const coin = new Rng((pb.seed ^ 0x33c0ffee ^ Math.imul(s.job.seed, 0x9e3779b1) ^ Math.imul(g.steps + 1, 0x85ebca6b)) >>> 0).float();
@@ -58,7 +60,12 @@ function p33Branch(cmd, enc, bySeed) {
     const lp = answer.topLp && answer.top && answer.topLp.length === answer.top.length ? answer.topLp : null;
     const mass = {};                       // the policy's probability on each Trainer card, summed over its keys (its top 64)
     if (lp) rank.forEach((k, i) => { const c = cardOf(k); if (c) mass[c] = +((mass[c] || 0) + Math.exp(lp[i])).toFixed(6); });
-    const forced = mode === 'A' ? [...new Set(trKeys.map(cardOf))].map(c => rank.find(k => cardOf(k) === c) || trKeys.find(k => cardOf(k) === c)) : [];
+    let forced = mode === 'A' ? [...new Set(trKeys.map(cardOf))].map(c => rank.find(k => cardOf(k) === c) || trKeys.find(k => cardOf(k) === c)) : [];
+    if (mode === 'A2') {                    // F0's A': the pilot's best-ranked non-Trainer move instead of the Trainer it played
+      const alt = rank.find(k => !k.startsWith('trainer|')) || s.t.legal.map(a => opts[a].key).find(k => !k.startsWith('trainer|'));
+      if (!alt) return;
+      forced = [alt];
+    }
     kept.push({ seed: s.job.seed, seat, turn: g.state.turn, step: g.steps, stratum, chosen, forced, mass, game: g.clone(), decklists: s.env.decklists,
                 show: s.env.showOpponentDecklist });
   };

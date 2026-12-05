@@ -81,16 +81,20 @@ def run(a) -> int:
                 from rl.swap_bench import hold
                 hold(print)
             t0 = time.time()
-            b = spec["bodies"][bi]
-            decks, jobs = [b] + [spec["lists"][o] for o in b["fields"]["lists"]], []
-            for oi, o in enumerate(b["fields"]["lists"]):
-                for d in range(DEAL_N):
-                    jobs.append({"i": 0, "j": 1 + oi, "iSeat": 1 + d % 2, "seed": gs * 1000003 + ((bi * 2 + 0) * 40 + oi) * DEALS + d})   # P27's deals
+            if a.bench == "mirror":                  # plan row F0, check 6: Haymaker against itself, 8 chunks of the mirror deals
+                from rl.f0_common import SEED0, mirror_jobs
+                decks, jobs = mirror_jobs(a.chunk, seed0=SEED0 + a.seed - 1, first=bi * a.chunk)
+            else:
+                b = spec["bodies"][bi]
+                decks, jobs = [b] + [spec["lists"][o] for o in b["fields"]["lists"]], []
+                for oi, o in enumerate(b["fields"]["lists"]):
+                    for d in range(DEAL_N):
+                        jobs.append({"i": 0, "j": 1 + oi, "iSeat": 1 + d % 2, "seed": gs * 1000003 + ((bi * 2 + 0) * 40 + oi) * DEALS + d})   # P27's deals
             replies = []
             for shards in shards_for(jobs, workers, keyed=True):
                 msgs = [{"cmd": "games", "encoding": "tokens", "decks": decks, "jobs": s, "greedy": True, "concurrency": 64, "valueAtTurn": 0,
                          "history": history_of(models), "chain": chain_of(models), "canon": canon_of(models), "roundTurns": 0,
-                         "trainerSearch": {"p": p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi, "only": list(CARDS), "features": True, "batch": a.batch}}
+                         "trainerSearch": {"p": p, "k": 64, "dets": 4, "maxSteps": 40, "seed": a.seed * 100 + bi, **({} if a.all_trainers else {"only": list(CARDS)}), "features": True, "batch": a.batch}}
                         for s in shards]
                 replies += rp.collect(msgs, models, a.device)
             res = [x for rep in replies for x in rep["results"]]
@@ -202,7 +206,10 @@ def main(argv=None) -> None:
     """The command line (see the module's docstring)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true")
-    ap.add_argument("--pilot", choices=("A150", "U1"), default="A150")
+    ap.add_argument("--pilot", choices=("A150", "U1", "V-re"), default="A150")
+    ap.add_argument("--bench", choices=("v7", "mirror"), default="v7", help="v7: P27's games; mirror: F0's Haymaker mirror")
+    ap.add_argument("--chunk", type=int, default=125, help="mirror deals a chunk (8 chunks)")
+    ap.add_argument("--all-trainers", action="store_true", help="every Trainer-legal decision qualifies (F0 check 6: selectivity too)")
     ap.add_argument("--seed", type=int, choices=(1, 2), default=1)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--device", choices=("cuda", "cpu"), default="cuda")

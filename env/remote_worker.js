@@ -35,7 +35,7 @@ const { Encoder } = require('./encode.js');
 const { TokenEncoder, PRIZE_GLOB } = require('./tokens.js');
 const { Runner, packRollout } = require('./runner.js');
 const { archivedDecks } = require('./decks.js');
-const { SimpleBotAgent, PolicySearchAgent } = require('./agents.js');
+const { SimpleBotAgent, TBotAgent, PolicySearchAgent } =require('./agents.js');
 const { trainerCheck } = require('./trainer_check.js');
 const { stateDump } = require('./state_dump.js');
 const { trainerSearch } = require('./trainer_search.js');
@@ -996,7 +996,8 @@ async function games(cmd) {
   const plainJobs = js ? cmd.jobs.filter(j => !j.search) : cmd.jobs;
   // A job with bot: "simplebot" has deck j played by SimpleBot instead of a model (pilots with memory, which have no
   // ONNX export, against SimpleBot; log #76).
-  const bots = { simplebot: () => new SimpleBotAgent() };
+  // F0: "tbot" (T-bot, env/agents.js) beside it; a job with botI has deck i (not j) played by that bot.
+  const bots = { simplebot: () => new SimpleBotAgent(), tbot: () => new TBotAgent() };
   const nextJob = () => {
     if (k >= plainJobs.length) return null;
     const job = plainJobs[k++];
@@ -1005,9 +1006,10 @@ async function games(cmd) {
     const rec = !!cmd.out && job.rec !== false;
     const seat = i => {
       if (job.lsearch && ls) return lsName(cmd.slots ? cmd.slots[i] : 0, rec);   // C138: a searched game, both seats
-      if (!job.bot || i !== job.j) return pilot(i, rec);
-      if (!agents['bot:' + job.bot]) agents['bot:' + job.bot] = bots[job.bot]();
-      return 'bot:' + job.bot;
+      const bn = job.bot && i === job.j ? job.bot : job.botI && i === job.i ? job.botI : null;
+      if (!bn) return pilot(i, rec);
+      if (!agents['bot:' + bn]) agents['bot:' + bn] = bots[bn]();
+      return 'bot:' + bn;
     };
     return { deckA: a.cards, deckB: b.cards, deckName: a.name, deckBName: b.name, seed: job.seed,
              seats: { 1: seat(ia), 2: seat(ib) },
@@ -1038,8 +1040,25 @@ async function games(cmd) {
     dmS.masked++; dmS.removed += s.t.legal.length - keep.length;
     return dm.dry ? null : keep;
   };
+  // trainerMask (F0, evaluation only; opt-in { deck: 0 | 1 }, off: nothing changes): the seat holding that job deck (deck 0 is job.i,
+  // at seat iSeat) is offered only its non-Trainer legal options whenever one exists; plays counts that seat's chosen 'trainer|' options.
+  const tm = cmd.trainerMask || null;
+  const tmS = tm ? { asked: 0, masked: 0, empty: 0, plays: 0 } : null;
+  const tmJobs = tm ? new Map(cmd.jobs.map(j => [j.seed, j])) : null;
+  const tmSeat = s => { const j = tmJobs.get(s.job.seed); return tm.deck === 0 ? j.iSeat : 3 - j.iSeat; };
+  const tmMask = !tm ? dmMask : s => {
+    const base = dmMask ? dmMask(s) : null, legal = base || s.t.legal;
+    if (s.t.playerId !== tmSeat(s)) return base;
+    tmS.asked++;
+    const opts = s.env.current.options;
+    const keep = legal.filter(a => !opts[a].key.startsWith('trainer|'));
+    if (keep.length === legal.length) return base;
+    if (!keep.length) { tmS.empty++; return base; }
+    tmS.masked++;
+    return keep;
+  };
   const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: cmd.deckoutWin ?? 1,
-                                   maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0, mask: dmMask });
+                                   maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0, mask: tmMask });
   // Searched games (log #148): both seats of deck i's model slot played by PolicySearchAgent (k candidates from the slot's
   // top k, dets re-dealt copies each, lines greedy to the end of the turn, scored by the slot's value), in a second Runner
   // run alongside the plain one (a Runner waits for every agent's answer each step, so a search's many line requests
@@ -1234,9 +1253,13 @@ async function games(cmd) {
   const onDecB = !kbr ? onDecK : (s, answer, k) => { if (onDecK) onDecK(s, answer, k); kbr.onDecision(s, answer); };
   const p33 = cmd.p33Branch ? p33Branch(cmd, enc, bySeed) : null;      // P33 (env/p33_branch.js): chained after P31's
   const onDecP33 = !p33 ? onDecB : (s, answer, k) => { if (onDecB) onDecB(s, answer, k); p33.onDecision(s, answer); };
+  const onDecT2 = !tm ? onDecP33 : (s, answer, k) => {       // F0: the masked seat's chosen Trainer plays (must be 0)
+    if (onDecP33) onDecP33(s, answer, k);
+    if (s.t.playerId === tmSeat(s) && s.env.current.options[answer.action].key.startsWith('trainer|')) tmS.plays++;
+  };
   const onDecSearch = (s, answer, k) => { if (cmd.deckTrace) onDecT(s, answer, k); if (kt) kt.onDecision(s, answer); };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP33 }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecP33 });
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT2 }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT2 });
   const trainerSearchOut = tsr ? await tsr.search(RemotePilot, PolicySearchAgent) : null;
   const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
   const csBranch = csb ? await csb.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
@@ -1269,6 +1292,8 @@ async function games(cmd) {
   return { ok: true, games: results.length, seconds: (Date.now() - t0) / 1000, results,
            ...(cmd.out ? { out: cmd.out, transitions: out.rec.action.length } : {}), ...(js ? { searchStats } : {}),
            ...(dmS ? { drawMask: dmS } : {}),                                                   // C206's counters
+           ...(tmS ? { trainerMask: tmS } : {}),                                                // F0's counters
+           ...(agents['bot:tbot'] ? { tbotStats: agents['bot:tbot'].stats } : {}),              // F0: T-bot's counts
            ...(ls ? { loopSearch: Object.entries(agents).filter(([n]) => n.startsWith('ls')).reduce((a, [, x]) => ({
              decisions: a.decisions + x.stats.decisions, searched: a.searched + x.stats.searched,
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,

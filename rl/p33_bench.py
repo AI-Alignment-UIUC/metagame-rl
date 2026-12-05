@@ -32,8 +32,8 @@ from rl.p28_bench import split
 ROOT = Path(__file__).resolve().parent.parent
 P33 = ROOT / "runs/P33"
 DETS, SEL_DETS = 8, 2
-PRI = {"A": "Bill", "B": "Scoop Up", "turns": ""}
-COINS = {"A": (None, None), "B": (None, None), "turns": (0.0, 0.0)}   # (pPri, pOther): set from the smoke's eligible counts before launch
+PRI = {"A": "Bill", "B": "Scoop Up", "A2": "", "turns": ""}
+COINS = {"A": (None, None), "B": (None, None), "A2": (None, None), "turns": (0.0, 0.0)}   # (pPri, pOther): set from the smoke's eligible counts before launch
 Q_PICK = 1.0                                       # B: the share kept of the search's picks of a card other than PRI["B"] (set before launch)
 SALT = 0x33
 CHECK_N = 20
@@ -106,7 +106,11 @@ def run(a) -> None:
                 from rl.swap_bench import hold
                 hold(print)
             t0 = time.time()
-            decks, jobs, _ = body_jobs(spec, bi, gs)
+            if a.bench == "mirror":                 # plan row F0: Haymaker against itself, the 8 'bodies' are 8 chunks of the mirror deals
+                from rl.f0_common import SEED0, mirror_jobs
+                decks, jobs = mirror_jobs(a.chunk, seed0=SEED0 + a.seed - 1, first=bi * a.chunk)
+            else:
+                decks, jobs, _ = body_jobs(spec, bi, gs)
             pb = {"mode": a.mode, "pri": PRI[a.mode], "pPri": pp, "pOther": po, "dets": DETS, "selDets": SEL_DETS,
                   "seed": (gs * 31 + SALT) & 0xFFFFFFFF, "k": 64, "maxSteps": 40, "qPick": a.q_pick if a.q_pick is not None else Q_PICK,
                   **({"max": a.max} if a.max else {})}
@@ -117,6 +121,9 @@ def run(a) -> None:
             assert games == len(jobs)
             cell["games"] += games
             cell["game_errors"] += sum(bool(x.get("error")) for rep in replies for x in rep["results"])
+            for x in (x for rep in replies for x in rep["results"]):      # F0 check 5: the games' endings (a cut has none)
+                e = x.get("ending") or ("cut" if x.get("winner") not in (1, 2) else "none")
+                cell.setdefault("endings", {})[e] = cell.setdefault("endings", {}).get(e, 0) + 1
             for rep in replies:
                 h = rep["p33Branch"]
                 cell["rows"] += [{"b": bi, **r} for r in h["rows"]]
@@ -151,16 +158,20 @@ def check(a) -> int:
     """The pipeline check on one worker, body 0's first 60 games, sample A, every eligible decision kept until 20: with no re-deal, the
     chosen move continued on a plain clone reproduces the replay's winner and ending. Returns 1 on any failure."""
     spec = json.loads((D8 / "spec.json").read_text(encoding="utf-8"))
-    models, rp, _, extra = setup("A150", 1, a.device)
+    models, rp, _, extra = setup(a.pilot, 1, a.device)
     try:
-        decks, jobs, _ = body_jobs(spec, 0, SEEDS[1])
-        pb = {"mode": "A", "pri": "Bill", "pPri": 1.0, "pOther": 1.0, "dets": DETS, "selDets": SEL_DETS, "seed": 31 + SALT, "max": CHECK_N,
+        if a.bench == "mirror":                     # F0 build check 4: A' on the mirror
+            from rl.f0_common import mirror_jobs
+            decks, jobs = mirror_jobs(60)
+        else:
+            decks, jobs, _ = body_jobs(spec, 0, SEEDS[1])
+        pb = {"mode": a.mode, "pri": PRI[a.mode], "pPri": 1.0, "pOther": 1.0, "dets": DETS, "selDets": SEL_DETS, "seed": 31 + SALT, "max": CHECK_N,
               "check": CHECK_N}
         rep = rp.collect([command(decks, jobs[:60], extra, pb)], models, a.device)[0]["p33Branch"]
     finally:
         rp.close()
     b, c = rep["check"], rep["count"]
-    print(f"P33 check A150: kept {rep['kept']} decisions in 60 games (eligible {rep['eligible']}), forced branches "
+    print(f"P33 check {a.pilot} mode {a.mode} bench {a.bench}: kept {rep['kept']} decisions in 60 games (eligible {rep['eligible']}), forced branches "
           f"{sum(len(r['branches']) - 1 for r in rep['rows'])}, lines {c['lines']} (errors {c['errors']}, missing {c['missing']}, cuts {c['cuts']})")
     print(f"(a) {b['n']} decisions continued on a plain clone: {b['match']} reproduce the replay's winner and ending, {b['errors']} errors; mismatches {b['bad']}")
     ok = b["n"] >= CHECK_N and b["match"] == b["n"]
@@ -182,7 +193,7 @@ def units(cell: dict) -> list:
                 continue
             dq = [f["q"][d] - b0["q"][d] for d in ok]
             half = lambda lo, hi: np.mean([x for d, x in zip(ok, dq) if lo <= d < hi]) if any(lo <= d < hi for d in ok) else np.nan
-            U.append({"game": r["seed"], "card": base(f["card"]), "w": 1.0 / (p[r["stratum"]] * (r.get("q2") or 1.0)), "mass": r["mass"].get(f["card"]),
+            U.append({"game": r["seed"], "card": base(f["card"] or (r["chosen"].split("|")[1] if r["chosen"].startswith("trainer|") else "")), "w": 1.0 / (p[r["stratum"]] * (r.get("q2") or 1.0)), "mass": r["mass"].get(f["card"]),
                       "D": float(np.mean(dq)), "DV": float(np.mean([f["v"][d] - b0["v"][d] for d in ok])), "h1": half(0, 4), "h2": half(4, 8),
                       "pairs": [(b0["end"][d], f["q"][d] - b0["q"][d]) for d in ok],
                       "do": [(b0["end"][d] == "deck-out", f["end"][d] == "deck-out", b0["end"][d] == "deck-out" and b0["q"][d] == 0,
@@ -297,8 +308,10 @@ def main(argv=None) -> None:
     """The command line (see the module's docstring)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true")
-    ap.add_argument("--mode", choices=("A", "B", "turns"), default="A")
-    ap.add_argument("--pilot", default="A150", choices=("A150", "U1"))
+    ap.add_argument("--mode", choices=("A", "B", "A2", "turns"), default="A")
+    ap.add_argument("--pilot", default="A150", choices=("A150", "U1", "V-re"))
+    ap.add_argument("--bench", choices=("v7", "mirror"), default="v7", help="v7: P33's games; mirror: F0's Haymaker mirror (rl/f0_common.py)")
+    ap.add_argument("--chunk", type=int, default=125, help="mirror deals a chunk (8 chunks)")
     ap.add_argument("--seed", type=int, choices=(1, 2), default=1)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--device", default="cuda")
