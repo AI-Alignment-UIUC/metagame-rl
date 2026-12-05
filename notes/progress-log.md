@@ -8778,3 +8778,24 @@ Entry format:
     Stage D's first stage ends about 10:34 CT, 25 minutes after the start.
 - **Next:** E-b1's stage readouts (`runs/Eb1/launch.log`; drift checks after pairs 1 and 2; the futility stop and the lists' E at
   pair 2, about 12:40 CT, an estimate). Implementation or research reads them; the auditor checks the first stage's health.
+
+### #1559 · 2026-12-05 · E-b1, housekeeping · Implementation session start: build committed, two acks cleared, pair 1's stage D read · **The fresh implementation session (10:25 CT) committed the E-b1 build and the notes the 12-04/05 agents left uncommitted (`49388ec`; the charter diff touches §2 and §4 only, Evan's row 141, not §1), and cleared both open acks. E-b1's first stage D ended at 10:30:54 CT: only seat 0 moved (P +1, T -3, basic Energy +1), the drift check reads 0 of 4. No other row can launch**
+- **Done:**
+  - Commit `49388ec`: `rl/eb1_bench.py` (new), `rl/d10_bench.py`, `README.md`, `notes/` (audits, charter, design, evan-requests,
+    plan, progress-log), `research_notes/handover.md`. Not pushed (pushes wait for Evan).
+  - `py notes/scripts/loop.py ack P24-hold "#1502"` printed `P24-hold: logged in #1502`; `py notes/scripts/loop.py ack P7b-bounded
+    "#1478"` printed `P7b-bounded: logged in #1478`. Both ran from this interactive session; rounds were denied `loop.py ack` 12-01 to 12-03.
+  - A background watcher on `runs/Eb1/launch.log`, `notes/plan.csv`, `runs/GPU-PAUSE` and pid 38040.
+- **Evidence** (as printed, `runs/Eb1/launch.log`):
+  - `E-b1 pair 1 stage D stage done (exit 6) 2026-12-05 10:30:54, free RAM 15.9 GB`
+  - `seat 0 (D10 seat 0): start 9/37/14 (basic 11, special 3) | now 10/34/16 (basic 12, special 4) | change P +1, T -3, basic +1`
+  - `seat 1 (D10 seat 2): start 13/26/21 (basic 16, special 5) | now 13/26/21 (basic 16, special 5) | change P +0, T +0, basic +0`
+  - `seat 2 (D10 seat 5): start 9/23/28 (basic 26, special 2) | now 9/23/28 (basic 26, special 2) | change P +0, T +0, basic +0`
+  - `seat 3 (D10 seat 7): start 15/9/36 (basic 33, special 3) | now 15/9/36 (basic 33, special 3) | change P +0, T +0, basic +0`
+  - `E-b1 drift check after level-D cycle 2 (pair 0): basic Energy change from the start by seat +1, +0, +0, +0: 0 of 4 up 2 or more`
+  - pid 38040 alive at 10:34 CT (`Get-Process`: sh, started 10:08:47). Usage at 10:34 CT (`usage-latest.json`, t 1796488454):
+    5-hour 3%, week 51%, reset in 69.4 h (58.7% of the week elapsed).
+- **Found:** "exit 6" ends a stage D stage at its 25-minute deadline (the cycle continues next stage), as I read the chain; three of
+  four seats made no accepted swap in that stage. Open rows: P19 gated (#1508), P5/P14/P16 held, P8/P9 wait for a P7 follow-up.
+- **Next:** E-b1's stage P (U1-S then U1-C, 24-iteration halves) and the drift check after pair 1; the futility stop and the lists'
+  E at pair 2 (about 12:40 CT, the row's estimate).
