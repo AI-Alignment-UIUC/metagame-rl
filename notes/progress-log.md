@@ -8618,3 +8618,31 @@ Entry format:
   list or a confirmation; the 60-minute rule for a second cycle removed; the readout prints draws and cuts apart. `runs/D10/record.md` updated.
 - **Evidence:** `import ok 0.5` (the default unchanged); D10's empty readout runs. The chain (25-minute stages, a readout after each) was already
   so; the waiter still launches it at D8q's end.
+
+### #1551 · 2026-12-04 · D8q read: between (seed 9701) · V-re, the familiar judge, prices the lists' Energy the same greedy or searched two turns ahead, both about 2 cards above the lists, and its search passes up more knockouts · **D8q reads between, no claim. On the -4..+4 clamp the fitted price is +2.00 for V-re at horizon 2 (95% +0.00 to +4.00) against +2.09 greedy (95% +0.86 to +3.22), -0.09 (SE 1.01) paired by deal, far inside the auditor's 2 SE plus 0.56 (2.57), with H2-V's interval reaching 0, so neither band is met. The +4 contrast is flat for both (H2-V +0.0299, SE 0.0224; G-V +0.0122, SE 0.0228). At level 0, two-turn search converts fewer known knockouts than greedy (0.464 against 0.676), takes its first at turn 19.7 against 14.3, and plays 48.6-turn games against 41.5. H1-V, beside, ends 0.727 of its games by deck-out, the stalling lean its minus leaf predicts under V-re's paid-0 payoff (fact 12)**
+- **Done:** D8q-familiar ran G-V (to 20:44:14), H2-V levels 0, +4 and -4 (to 21:59:43) and H1-V beside (to 22:32:37 CT), and printed `D8q end 2026-12-04
+  22:32:45`. 0 of 7,224,716 H2-V search lines capped at maxSteps 150; H1-V 1,613 of 5,444,069 (0.0003). After the 20:42 restart at 6 workers in the
+  traced stages, free RAM stayed above 6.5 GB. The band's E was first unread, my bug: the fit wanted every arm, H1-V included, at all three levels;
+  fixed at 22:00 CT to fit H2-V and G-V alone, with H1-V beside (`67c409c`). D8q's `status` and `result` filled; `loop.py ack D8q-familiar "#1551"`.
+- **Evidence** (`runs/D8q/result.txt`, checksum `9995291d759f (16 lines)`; as printed):
+  - `H2-V search: lines 7224716, capped 0 (0.0000), line errors 0, leaves on the searcher's own decision 6933063 of 6933065`
+  - `+4 minus 0: H2-V +0.0299 (SE 0.0224; 736 deals) | G-V +0.0122 (SE 0.0228; 736 deals) | H1-V +0.0625 (SE 0.0211; 736 deals) | H2-V minus G-V +0.0177 (SE
+    0.0318; 736 deals)`
+  - `-4 minus 0: H2-V -0.0462 (SE 0.0311; 368 deals) | G-V -0.1257 (SE 0.0218; 736 deals) | H1-V -0.1060 (SE 0.0297; 368 deals) | H2-V minus G-V +0.1019 (SE
+    0.0425; 368 deals)`
+  - `E (clamped to -4..+4 as D8p's; the band's (the auditor, 20:39 CT); 368 deals): H2-V +2.00 (95% +0.00 to +4.00) | G-V +2.09 (95% +0.86 to +3.22) | E H2-V
+    minus G-V -0.09 (SE 1.01, paired by deal)`; `E beside (clamped to -4..+4 as D8p's; the band's (the auditor, 20:39 CT); all three arms, 368 deals): H1-V +3.12
+    (95% +1.50 to +4.00)`
+  - `E (the vertex let run to +8, past +4 extrapolated from three levels; beside; 368 deals): H2-V +5.00 (95% +0.60 to +6.96) | G-V +2.23 (95% +0.94 to +5.21) |
+    E H2-V minus G-V +2.77 (SE 1.90, paired by deal)`
+  - `H2-V level 0 (736 games): known conversion 0.464 (SE 0.016) | first known knockout taken, turn 19.7 (SE 0.6) | game turns mean 48.6 | ending by Prizes 0.490
+    (SE 0.019), by deck-out 0.359`; `G-V level 0 (736 games): known conversion 0.676 (SE 0.010) | first known knockout taken, turn 14.3 (SE 0.3) | game turns mean
+    41.5 | ending by Prizes 0.596 (SE 0.018), by deck-out 0.242`; `H1-V level 0 (736 games): known conversion 0.617 (SE 0.017) | first known knockout taken, turn
+    16.9 (SE 0.5) | game turns mean 37.8 | ending by Prizes 0.126 (SE 0.012), by deck-out 0.727`
+  - `D8q band (the auditor's, on E clamped to -4..+4; one seed: a lead): between, no claim | E H2-V minus G-V -0.09 (2 SE plus 0.56 = 2.57) | E H2-V's 95%
+    interval low end +0.00 (against +2)`
+- **Found** (leads): on this bench greedy V-re's fitted price is +2.09, well below V7's +4.58 on its own bench. So D8d's 4 lists at seed 9701 sit
+  nearer V-re's count than V7's 8, and the 1.73 cards of familiarity the row cited are bench-dependent. Two-turn search over V-re's own value does
+  not move the price but slows V-re's closing, as it did U1's in D8p (0.604 against greedy's 0.676 there; 0.464 here). The H2-V vertex let run to +8
+  is +5.00 with a wide interval, and the auditor ruled it extrapolation.
+- **Next:** D10 launches from this end line (its repricing-time pilot first).
