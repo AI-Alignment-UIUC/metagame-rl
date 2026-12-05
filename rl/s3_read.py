@@ -4,6 +4,8 @@ E_noDO is E fitted on M_noDO(k) = 0.5 + m_prizes + m_no-pokemon (deck-outs score
 counterfactual game without deck-outs (those games would have ended another way).
 
   .venv/Scripts/python -m rl.s3_read        writes runs/S3/result.txt
+  .venv/Scripts/python -m rl.s3_read --pilots U1-S=runs/Eb1/S/p2 U1-C=runs/Eb1/C/p2 --check U1-S=+5.12 --out runs/Eb1/s3-p2.txt
+                                           the split beside E on other bench cells (E-b1, A240 note 5): no band, the reader check on the given E
 """
 import numpy as np
 
@@ -80,21 +82,30 @@ def band(res: dict) -> str:
     return "between, no claim"
 
 
-def main() -> None:
-    """Reader check, then the split per pilot; writes runs/S3/result.txt."""
+def main(argv=None) -> None:
+    """Reader check, then the split per pilot; writes runs/S3/result.txt (or --out for --pilots, with no band)."""
+    import argparse
     from rl.outcome_head import emit
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pilots", nargs="+", help="NAME=FOLDER of V7-format cells (s1.json, s2.json)")
+    ap.add_argument("--check", nargs="*", default=[], help="NAME=E: the printed pooled E the reader must reproduce within 0.05")
+    ap.add_argument("--out", help="the result file (with --pilots)")
+    a = ap.parse_args(argv)
+    pilots = {k: ROOT / v for k, v in (x.split("=", 1) for x in a.pilots)} if a.pilots else PILOTS
+    checks = {k: float(v) for k, v in (x.split("=", 1) for x in a.check)} if a.pilots else CHECKS
+    out_path = ROOT / a.out if a.out else ROOT / "runs/S3/result.txt"
     rng = np.random.default_rng(0)
-    data = {n: rows(p) for n, p in PILOTS.items()}
+    data = {n: rows(p) for n, p in pilots.items()}
     L = ["S3 (no games): the untimed E split by how the stored games ended; E_noDO is a descriptive rescoring (deck-outs scored as "
          "draws), not the counterfactual game without deck-outs"]
     miss = False
-    for n, want in CHECKS.items():
+    for n, want in checks.items():
         e = paired(cells(data[n]), cells(data[n]))[0]
         L.append(f"S3 reader check {n}: V7's reader on M(k) pooled E {e:+.2f} against printed {want:+.2f}: "
                  + ("ok" if abs(e - want) <= 0.05 else "MISSES by more than 0.05"))
         miss |= abs(e - want) > 0.05
     if miss:
-        emit(L + ["S3: reader check missed; no split printed"], ROOT / "runs/S3/result.txt")
+        emit(L + ["S3: reader check missed; no split printed"], out_path)
         return
     sets = {"s1": (1,), "s2": (2,), "pooled": SEEDS}
     for n, rs in data.items():
@@ -103,10 +114,10 @@ def main() -> None:
                  + ("; STOP RULE: over 1%" if k > 0.01 * len(rs) else ""))
         out, res = pilot_lines(n, sets, rs, rng)
         L += out
-        if n in CHECKS:
+        if n in checks and not a.pilots:
             tag = "" if n == "U1" else " (beside, no claim from it alone)"
             L.append(f"{n} band{tag}: {band(res)}; A/A allowance {AA}")
-    emit(L, ROOT / "runs/S3/result.txt")
+    emit(L, out_path)
 
 
 if __name__ == "__main__":
