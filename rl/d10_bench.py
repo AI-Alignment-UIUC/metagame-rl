@@ -346,9 +346,11 @@ def seat_cycle(a, st: dict, s: int, c: int) -> dict:
     return rec
 
 
-def bands(st: dict, card: dict) -> tuple:
-    """The auditor's bands on the seats' changes from their start: sign counts across the 8 seats."""
-    sh = [(shape(card, x["start"]), shape(card, x["base"])) for x in st["seats"]]
+def bands(st: dict, card: dict, ref: list = None, what: str = "from each seat's start") -> tuple:
+    """The auditor's bands on the seats' changes from a reference (default each seat's start deck; A239: after cycle 2 also from the
+    cycle-1 decks): sign counts across the 8 seats."""
+    ref = ref or [x["start"] for x in st["seats"]]
+    sh = [(shape(card, r), shape(card, x["base"])) for r, x in zip(ref, st["seats"])]
     dE = [b["basic"] - a["basic"] for a, b in sh]
     dT = [b["T"] - a["T"] for a, b in sh]
     up, down = sum(v > 0 for v in dE), sum(v < 0 for v in dE)
@@ -359,10 +361,10 @@ def bands(st: dict, card: dict) -> tuple:
     band = ("no claim: both hold" if heavy and spread else
             "R-drift-heavy: under U1 the climb goes Energy-heavy, so coupling would feed the stall" if heavy else
             "R-drift-spread: under U1 the population keeps fast decks; E-b's coupling can proceed" if spread else "between, no claim")
-    line = (f"D10 band (the auditor's, by seats; one seed, one judge: a lead): {band} | basic Energy change by seat {', '.join(f'{v:+d}' for v in dE)}: "
+    line = (f"D10 band (the auditor's, by seats, {what}; one seed, one judge: a lead): {band} | basic Energy change by seat {', '.join(f'{v:+d}' for v in dE)}: "
             f"{up} up, {down} down, {8 - up - down} same | the low seats (start 16 or fewer) now {', '.join(map(str, low))} | Trainer change by seat "
             f"{', '.join(f'{v:+d}' for v in dT)}: {tdown} down by more than 4 | seats' median basic Energy {statistics.median(a['basic'] for a, _ in sh)} at the "
-            f"start, {statistics.median(b['basic'] for _, b in sh)} now")
+            f"reference, {statistics.median(b['basic'] for _, b in sh)} now")
     return heavy, line
 
 
@@ -395,6 +397,9 @@ def cycle(a) -> None:
     stage_end(a, st, f"cycle {c}'s matrix", margin=600)
     matrix(f"c{c}", a.matrix_workers)
     heavy, line = bands(st, card)
+    if c >= 2:                                                       # A239: also from the decks the last cycle began with (the cycle-1 decks)
+        _, prev = bands(st, card, [r["base"] for r in sorted(cur["recs"], key=lambda r: r["seat"])], f"from the cycle-{c - 1} decks")
+        line = line + " || " + prev
     secs = sum(r["list_seconds"] + r["confirm_seconds"] for r in cur["recs"])
     games = sum(r["games"] + r["confirm_games"] for r in cur["recs"])
     st["cycles"].append({"cycle": c, "recs": cur["recs"], "games": games, "game_seconds": secs, "band": line, "heavy": heavy})

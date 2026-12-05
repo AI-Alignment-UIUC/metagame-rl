@@ -8677,3 +8677,14 @@ Entry format:
 - **Found** (a lead, before any climb): under U1, among these rules-only decks, fewer basic Energy mostly wins, the reverse of the climb
   direction D9b found under C49-sd and pilot-v2 at the clock, though the seats differ in more than Energy (seat 5 has one Pokemon).
 - **Next:** cycle 1 in 25-minute stages, a readout after each; the bands after cycle 1.
+
+### #1554 · 2026-12-05 · D10 after cycle 1: R-drift-spread met vacuously (the auditor's A239); cycle 2's band reads from the cycle-1 decks too · Every seat spent its 4 swaps on Pokémon, so Energy could not move; cycle 2 is the band to act on · **D10's cycle 1 ended at 00:08:01 CT (480,080 games, 64.3 minutes of games) with basic Energy unchanged in all 8 seats and Trainers -4 in each, which prints R-drift-spread. The auditor (A239) rules it vacuous: the generator's decks are Pokémon-starved, every seat's k 4 batch went to Pokémon, and Energy could not show drift. So "E-b's coupling can proceed" is not read from it. The band to act on is cycle 2's, now printed both from the start decks and from the cycle-1 decks. Cycle 2 has begun moving Energy: seat 0 went 8/41/11 to 9/37/14 (basic 9 to 11)**
+- **Evidence** (`runs/D10/result.txt`, checksum `af162fb006d9 (40 lines)`; as printed): `cycle 1: 480080 games, 64.3 minutes of games (the cost the auditor
+  asked measured)`; `matrix c1: seats by mean win share 3 (0.634), 6 (0.633), 5 (0.595), 2 (0.591), 4 (0.520), 7 (0.495), 1 (0.314), 0 (0.219)` (start basic
+  Energy 19, 30, 26, 16, 23, 33, 12, 9 in that order; at the start the order was 0 (0.717) first, 7 (0.006) last); games now 33-36 turns against 15-26.
+  `D10 cycle 2 seat 0: 8/41/11 (basic 9, special 2) -> 9/37/14 (basic 11, special 3); 13 swaps clear the rule, k 4 applied; list 50000 games 676 s,
+  confirmations 10010 games 129 s`.
+- **Done:** `rl/d10_bench.py`'s bands take a reference; after cycle 2 the band prints from the start decks and from the cycle-1 decks (A239). The
+  running stage keeps the old code; the stage that ends cycle 2 runs the new.
+- **Found** (a lead): with every seat given 4 more Pokémon the matrix flipped, the higher-Energy seats now leading and the games longer, so cycle
+  2's prices are taken against a field where Energy pays. Cycle 2 runs slower (13.4 minutes for seat 0 against about 10), about 01:55 CT to its band.
