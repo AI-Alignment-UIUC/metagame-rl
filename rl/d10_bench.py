@@ -47,6 +47,7 @@ def untimed():
     import rl.price_bench as pb
     bb.CLOCK = 0
     pb.CLOCK = 0
+    pb.CUT_SCORE = None                 # the auditor (20:48 CT): a game cut at MAX_STEPS left out and counted, a real draw 0.5 (T4 condition 2)
 
 
 def load() -> dict:
@@ -147,10 +148,45 @@ def time_pilot(workers: int) -> None:
                                        chunk=400, pilot=U1, deadline=0))
     c = json.loads((d / "list.json").read_text(encoding="utf-8"))
     half = sum(v == 0.5 for y in c["y"] for v in y if v is not None)
+    cuts = c.get("cuts", 0)
     rate = c["games"] / max(c["seconds"], 1e-9)
     per_cycle = 8 * (BLOCKS * 8 + 10010) / rate / 60
-    print(f"D10 time: seat 0's list, 400 blocks at {workers} workers: {c['games']} games, {c['errors']} errors, draws or cuts {half}, {c['seconds']:.0f} s, "
+    print(f"D10 time: seat 0's list, 400 blocks at {workers} workers: {c['games']} games, {c['errors']} errors, draws {half}, MAX_STEPS cuts {cuts} (left out), {c['seconds']:.0f} s, "
           f"{rate:.1f} games a second | a cycle (8 seats x (50,000 list + 10,010 confirmation games)) at this rate: about {per_cycle:.0f} minutes (estimate)", flush=True)
+
+
+def confirm(base: list, deck: list, field: list, game_seed: int, workers: int) -> dict:
+    """climb_bench.confirm's games (the step's deck against the base, each against the same field on the same deals), with a game cut at
+    MAX_STEPS left out of the paired difference and counted (the auditor, 20:48 CT); a real draw scores 0.5."""
+    from rl import limits
+    from rl.climb_bench import DEALS
+    from rl.gpu_matrix import GpuMatrix, load_policy
+    from rl.remote import RemotePool
+    from rl.swap_bench import hold
+    F = len(field)
+    decks = field + [{"name": "base", "cards": base}, {"name": "step", "cards": deck}]
+    workers = limits.cap_workers(workers)
+    limits.apply("cuda", workers)
+    model, _ = load_policy(U1, "cuda")
+    hold(print)
+    rp = RemotePool(workers)
+    rp.pace = 0.25
+    try:
+        gm = GpuMatrix.attach(model, rp, workers, device="cuda")
+        gm.play(decks, math.ceil(DEALS * 12 / F), game_seed, pairs=[(F + q, f) for q in (0, 1) for f in range(F)], pair_keys=[f for _ in (0, 1) for f in range(F)],
+                round_turns=0)
+    finally:
+        rp.close()
+    by = collections.defaultdict(dict)
+    errors = cuts = 0
+    for r in gm.results:
+        errors += bool(r.get("error"))
+        cuts += (not r.get("error")) and r["winner"] == -1
+        if not r.get("error") and r["winner"] != -1:
+            by[(r["j"], r["seed"])][r["i"] - F] = 1.0 if r["winner"] == r["iSeat"] else 0.0 if r["winner"] in (1, 2) else 0.5
+    d = np.array([v[1] - v[0] for v in by.values() if 0 in v and 1 in v])
+    return {"seed": game_seed, "gain": float(d.mean()), "se": float(d.std(ddof=1) / math.sqrt(len(d))), "deals": int(len(d)),
+            "games": len(gm.results), "errors": errors, "cuts": int(cuts), "seconds": gm.last.get("seconds")}
 
 
 def matrix(tag: str, workers: int) -> None:
@@ -235,7 +271,7 @@ def stage_end(a, st: dict, what: str, margin: float = 180) -> None:
 def seat_cycle(a, st: dict, s: int, c: int) -> dict:
     """D9's cycle (rl/climb_bench.py cycle) for seat s against the other seats as they stood at the cycle's start."""
     from rl import price_bench
-    from rl.climb_bench import apply, confirm, tools
+    from rl.climb_bench import apply, tools
     from rl.cycle_bench import batch_of, fit_chunked
     pool, legal, card, *_ = tools()
     cur, seat = st["current"], st["seats"][s]
@@ -258,15 +294,16 @@ def seat_cycle(a, st: dict, s: int, c: int) -> dict:
     plac = float(np.mean(np.abs(t) > 2))
     B = batch_of(spec, [F], card)
     order = [i for i in np.argsort(-np.nan_to_num(B["shrunk"], nan=-9)) if not np.isnan(B["shrunk"][i])]
-    half = sum(v == 0.5 for y in cell["y"] for v in y if v is not None)
+    half = sum(v == 0.5 for y in cell["y"] for v in y if v is not None)          # real draws (cuts are left out)
+    cuts = cell.get("cuts", 0)
     base = seat["base"]
     rec = {"cycle": c, "seat": s, "base": base, "cands": len(spec["cands"]), "list_seed": ss["list_seed"], "games": cell["games"], "list_errors": cell["errors"],
-           "half": half, "list_seconds": cell["seconds"], "placebo_share": plac, "tau2": B["tau2"], "batch": B["swaps"],
+           "half": half, "cuts": cuts, "list_seconds": cell["seconds"], "placebo_share": plac, "tau2": B["tau2"], "batch": B["swaps"],
            "top": [spec["cands"][i] for i in order[:TOP]], "k_in": ss["k_in"], "stop": None}
     if cell["errors"] > 0.02 * cell["games"]:
         rec["stop"] = f"game errors over 2% in seat {s}'s list"
-    elif half > 0.01 * cell["games"]:
-        rec["stop"] = f"draws or MAX_STEPS cuts over 1% in seat {s}'s list ({half} of {cell['games']})"
+    elif cuts > 0.01 * cell["games"]:
+        rec["stop"] = f"MAX_STEPS cuts over 1% in seat {s}'s list ({cuts} of {cell['games']})"
     elif plac > 0.15:
         rec["stop"] = f"placebo share {plac:.3f} above 0.15 in seat {s}'s list"
     elif B["swaps"]:
@@ -280,7 +317,7 @@ def seat_cycle(a, st: dict, s: int, c: int) -> dict:
                 deck = apply(base, B["swaps"][:kk])
                 assert legal(deck), "the step's deck is not legal"
                 stage_end(a, st, f"seat {s}'s confirmation")
-                res = confirm(base, deck, [{"name": f"seat {j}", "cards": x} for j, x in enumerate(field) if j != s], seed(st), a.workers, U1)
+                res = confirm(base, deck, [{"name": f"seat {j}", "cards": x} for j, x in enumerate(field) if j != s], seed(st), a.workers)
                 res.update({"k": kk, "pred": float(sum(x["score"] for x in B["swaps"][:kk])),
                             "pred_se": float(math.sqrt(sum(x["se"] ** 2 for x in B["swaps"][:kk])))})
                 res["ratio"] = res["gain"] / res["pred"]
@@ -288,6 +325,9 @@ def seat_cycle(a, st: dict, s: int, c: int) -> dict:
                 save(st)
             if res["errors"] > 0.02 * res["games"]:
                 rec["stop"] = f"game errors over 2% in seat {s}'s confirmation"
+                break
+            if res["cuts"] > 0.01 * res["games"]:
+                rec["stop"] = f"MAX_STEPS cuts over 1% in seat {s}'s confirmation ({res['cuts']} of {res['games']})"
                 break
             if res["gain"] > 2 * res["se"]:
                 rec["applied"] = {"k": kk, "swaps": B["swaps"][:kk]}
@@ -302,6 +342,7 @@ def seat_cycle(a, st: dict, s: int, c: int) -> dict:
     rec["attempts"], rec["k_out"], rec["new"] = ss["attempts"], seat["k"], seat["base"]
     rec["confirm_seconds"] = float(sum(x.get("seconds") or 0 for x in ss["attempts"]))
     rec["confirm_games"] = int(sum(x["games"] for x in ss["attempts"]))
+    rec["confirm_cuts"] = int(sum(x.get("cuts", 0) for x in ss["attempts"]))
     return rec
 
 
@@ -363,8 +404,6 @@ def cycle(a) -> None:
     st["cycle"] += 1
     if heavy and c == 1:
         st["stopped"] = "R-drift-heavy after cycle 1 (the auditor's stop)"
-    elif c == 1 and secs > 3600:
-        st["stopped"] = f"cycle 1's games took {secs / 60:.0f} minutes, more than the row's two 30-minute stages: no second cycle (taken by default)"
     elif c >= 2:
         st["stopped"] = "2 cycles done"
     save(st)
@@ -385,8 +424,9 @@ def read() -> list:
     for cy in st["cycles"]:
         for r in sorted(cy["recs"], key=lambda r: r["seat"]):
             ap = r.get("applied")
-            L.append(f"cycle {cy['cycle']} seat {r['seat']}: {r['cands']} candidates, list {r['games']} games ({r['list_errors']} errors, draws or cuts {r['half']}, "
-                     f"{r['list_seconds']:.0f} s), placebo {r['placebo_share']:.3f}, {len(r['batch'])} swaps clear the rule, k in {r['k_in']} | "
+            L.append(f"cycle {cy['cycle']} seat {r['seat']}: {r['cands']} candidates, list {r['games']} games ({r['list_errors']} errors, draws {r['half']}, MAX_STEPS cuts "
+                     f"{r['cuts']} left out; confirmation cuts {r['confirm_cuts']}; {r['list_seconds']:.0f} s), "
+                     f"placebo {r['placebo_share']:.3f}, {len(r['batch'])} swaps clear the rule, k in {r['k_in']} | "
                      + "; ".join(f"k {t['k']}: {t['gain']:+.4f} (SE {t['se']:.4f}) against {t['pred']:+.4f}, ratio {t['ratio']:.2f}" for t in r["attempts"])
                      + (" | applied: " + "; ".join(f"{w['in']} in for {w['out']}" for w in ap["swaps"]) if ap else " | no step")
                      + f" | {pte(shape(card, r['base']))} -> {pte(shape(card, r['new']))}, k out {r['k_out']}")

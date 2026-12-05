@@ -8610,3 +8610,11 @@ Entry format:
   cycle unless R-drift-heavy or cycle 1's games pass 60 minutes; (5) a list's 0.5 results (draws or cuts) over 1% stop the run, since price_bench
   keeps no winner. To veto any, say which before D8q ends (about 22:20 CT); none changes a game already run.
 - **Next:** D8q runs to about 22:20 CT; D10's repricing-time pilot then prints the rate and projected minutes a cycle before the climb starts.
+
+### #1550 · 2026-12-04 · D10's defaults ruled by the auditor: cut games left out and counted, a second cycle in stages · Defaults 1-3 stand; 4 and 5 changed before any climb game · **The auditor (20:48 CT) kept D10's defaults 1-3 (D9's price list and fit, the whole legal pool at 6,250 blocks in cycle 1, the other 7 seats as a seat's field) and changed two: cycle 2 runs unless R-drift-heavy reads, any cycle over 30 minutes in stages with a readout after each (charter §5.3), and a game cut at MAX_STEPS is left out and counted rather than scored 0.5, real draws staying 0.5, with the 1% stop on cuts (T4 condition 2). Both are built; no climb game has run**
+- **Done:** `rl/price_bench.py`: an opt-in `CUT_SCORE` (0.5 by default, the old scoring, so D6-D9's lists are unchanged); at None a cut game is
+  counted in the cell's `cuts` and left as a missing result, so the fit drops its block as it drops an errored one. `rl/d10_bench.py`: sets it to
+  None; its own copy of climb_bench's confirmation with cut games left out of the paired difference and counted; the stop on cuts over 1% in a
+  list or a confirmation; the 60-minute rule for a second cycle removed; the readout prints draws and cuts apart. `runs/D10/record.md` updated.
+- **Evidence:** `import ok 0.5` (the default unchanged); D10's empty readout runs. The chain (25-minute stages, a readout after each) was already
+  so; the waiter still launches it at D8q's end.

@@ -33,6 +33,7 @@ from rl.outcome_head import emit
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "runs" / "D6"
 BLOCK, PLACEBO, CAND_SEED = 8, 48, 8300                  # games a block; placebo columns; the seed of the candidates' draw
+CUT_SCORE = 0.5                                          # a game cut at MAX_STEPS (winner -1); plan row D10 sets None: left out (its block dropped by the fit) and counted
 NAMED = ("Clefable", "Sponge")                           # the two pairs of P3b whose blocks D4 certified on loop deck 74
 D4_GAIN = {"Clefable": (0.1257, 0.0083), "Sponge": (0.0805, 0.0089)}   # D4 (#1209): mirror minus loop deck, with SE
 
@@ -152,6 +153,8 @@ def run(a) -> None:
                 w = r["winner"]
                 if r.get("error"):
                     cell["errors"] += 1
+                elif w == -1 and CUT_SCORE is None:                       # plan row D10 (opt-in; off: unchanged)
+                    cell["cuts"] = cell.get("cuts", 0) + 1
                 else:
                     y[bi][q] = 1.0 if w == r["iSeat"] else 0.0 if w in (1, 2) else 0.5
                 n += 1
