@@ -9148,3 +9148,31 @@ Entry format:
     0.22-0.23 and Scoop Up 0.03: the human-free base uses its Trainers differently, not less.
   - D_V agrees with D's sign on 0.54-0.59 of the clear units: A150's value reads these forced plays little better than chance.
 - **Next:** for research and the auditor: what Evan's question leads to (the follow-up play, M0's contrasts, which read next). M0 is running, then L0.
+
+### #1573 · 2026-12-05 · M1's build check B1 (design §M.5 step 2) · The offline advantage head fails on held-out R² as specified; the design's fail rule is half measured · **Fitted on U1's stored rollouts (31,570 decisions, 816 trajectories), the §M.3 head's held-out R² on GAE advantages is -0.0401 (SE 0.0230), under §M.5's 0.002, so B1 does not pass as specified. But §M.5's "M1 does not run as designed" needs |r| under 0.05 against P27-style Q1 gains too, which the stored rollouts cannot give (no game states to search), and implementation's pipeline check found the head overfitting rather than blind: in-sample R² 0.137, held-out correlation with the advantages +0.098, part of the negative R² a shift between the held-out and training means. QV's warm-start head reaches a held-out EV of 0.751 against U1's value MLP 0.827 (not within 0.01), the MLP's figure partly in-sample. Whether M1 runs as designed, with a better-regularised head, or as §M.6's hybrid is for research and the auditor**
+- **Done:** `rl/m1_b1.py` (new, 199 lines), built from the spec by a lean-builder (Sonnet), read in full by implementation; it runs the grown network
+  (`rl/m1_build.py`, equal to U1) over the stored states, takes each legal move's final vector (the input to the score MLP), fits the head on the taken
+  moves' GAE advantages (gamma 1, lambda 0.95, from the stored values) with Adam 1e-3 and early stopping on the held-out loss (80/20 by trajectory, seed 0),
+  measures tau from two heads on disjoint halves, and fits QV's Q head so that the sum of pi Q fits the lambda-returns. Outputs `runs/M1/b1.txt`,
+  `b1.json`, `b1_head.pt`, `b1_qhead.pt`. The R² bar and tau are on file, not yet usable while R² is negative.
+- **Evidence** (as printed, `runs/M1/b1.txt`, `checksum e5c9d6e6e037 (7 lines)`):
+  - `B1 data: 31570 transitions, 816 trajectories, 196285 legal-move vectors (U1 rollouts w0-w4); train 24090 transitions / 652 trajectories, held out 7480 / 164 (seed 0)`
+  - `B1 value match: largest |recomputed - stored behaviour value| 7.93e-01`
+  - `B1 head: 66,561 parameters, stopped at epoch 7; held-out R2 on GAE advantages -0.0401 (SE 0.0230, 1,000 bootstrap draws over 164 held-out trajectories); R2 bar -0.0862`
+  - `B1 tau: 0.1259 (sd of A1 - A2 over 47366 legal moves at the held-out decisions; two heads on disjoint halves of the training trajectories)`
+  - `B1 QV: held-out EV of V_Q on lambda-returns 0.7512 against U1's value MLP 0.8269; difference -0.0756; within 0.01: no (Q head stopped at epoch 8)`
+  - `B1 not measured here: the correlation with P27-style Q1 gains at shared states (the stored rollouts keep no game states to search)`
+  - `B1: M1 does not run as designed` (the script's verdict reads R² alone; see above)
+  - Implementation's pipeline check (a scratch script, 11:31 CT, as printed): `alignment: corr(recomputed p(taken), exp(stored logp)) over 31570 decisions
+    with 2+ options: 0.9314; median |diff| 0.0445; recomputed argmax == taken where stored p(taken) > 0.9: 0.9930`; `head R2: in-sample (train) 0.1369;
+    held-out -0.0401; held-out with its mean removed from both -0.0263; corr(pred, A) held-out 0.0982`; `advantage means: train -0.0037, held-out
+    +0.0236; sd train 0.3777; head's mean prediction held-out -0.0220`.
+- **Found:**
+  - The value mismatch (largest 0.79) is not a bug: the stored rollouts are iteration 345's, collected by the policy before that iteration's update, and
+    `model_st3.pt` is the policy after it (the builder: recomputed and stored values correlate 0.98, median |difference| 0.05; the pre-update weights are
+    not on disk). The moves line up: the recomputed first choice is the taken move at 0.993 of the decisions the stored policy was sure of.
+  - The head learns something that does not transfer: R² 0.137 in-sample, held-out correlation +0.098 (weak, about 164 effective trajectories), on a target
+    whose per-decision standard deviation (0.378) is mostly the game's outcome. More data (more than one iteration's rollouts), a ridge baseline on the
+    frozen vectors, or a larger held-out set are the obvious next measures; none was run, so as not to fit until something passes.
+  - QV's comparison is tilted toward the MLP, which trained on these rollouts for 3 epochs.
+- **Next:** research and the auditor rule on M1's head (as designed, regularised, or §M.6's hybrid). B2 and B3 (plumbing) do not depend on it. M0 is running.
