@@ -8983,3 +8983,81 @@ Entry format:
   Computer Search 0.058 of 4631; Professor Oak 0.152 of 4527; Scoop Up 0.000 of 4191; ... Lass 0.000 of 2550; Bill 0.425 of 2079`.
 - **Next:** P33's readout after each stage (A s1 about 11:12 CT, estimate); E-b1's pair 2; then S3's split on E-b1's pair-2 bench files for
   U1-S and U1-C (the auditor, A240 note 5).
+
+### #1567 · 2026-12-05 · L1 and L2 (Evan's row 150, a longer training run with proper exploration) · Two prevention rows from V-free at iteration 24, written from the coordinator's exploration report · **L1 (an entropy floor under plain PPO) and L2 (§M's steering recipe on the grown stack) proposed, priority 1, 16 stages of 30 minutes each, 2 seeds; M1 moved to priority 2 behind them**
+- **Done:** research, 11:10-11:12 CT by the clock. Read `reports/Exploration for card game self play.md` (the coordinator's deep-research
+  round, 11:10 CT; its notes in `research_notes/Exploration for card game self play/`). The report's ranking:
+  - Arm 1: §M's ε 0.1 feeding the per-move head, with the policy pulled toward softmax(log μ + Q/τ). It is the only update whose push
+    escapes the π factor, and it agrees with §M.2 (a).
+  - Arm 2: a per-decision entropy floor under plain PPO, the opposing arm, which works only before collapse.
+  - Arm 3: exploration directed by disagreement among Q heads, later.
+  
+  Both new rows start from V-free at iteration 24 (`runs/P17/Vfree/model_it00024.pt`, about 38,000 games, estimate) on P21's recipe,
+  untimed, the spec's payoff, U1's pool.
+  - Stage-0 gate: iteration 24's median mass on search-preferred Trainer plays at least 0.05.
+  - Readout every stage, led by the lists' E (deal seed 9401 every stage; both seeds at stages 4, 8, 12 and 16, where the bands read)
+    with S3's split beside. Then Trainer play, entropy and the report's selectivity, then strength head to head, then held-out value
+    explained variance.
+  - L1: F (h_min 0.5 nat, Suphx's adaptive rule) against plain C.
+  - L2: X (steering on, gated on the head's R²) against C-h (the same grown network and head, steering off).
+  - Stops: the report's table, plus game errors, cuts, GPU-PAUSE and RAM.
+- **Evidence:** archive check.
+  - #81-#82: `--explore 0.1` was mostly greedy collection (less sampling) and lost 116 Elo.
+  - #115: a draft-level floor cost the pilot 27-33 Elo.
+  - The ledger lists ε-uniform exploration over options and play-level floors as untested (`notes/archive/hypotheses.md` line 578).
+  - Two corrections to the report: `rl/p17_train.py` has no floor option (grep, 11:12 CT), so L1 needs a small build; and the bench is
+    V7's 8 lists in their field, not 24 lists.
+- **Found:** the report reaches the same derivation as §M.2 (a) and adds a counting argument. At ε/L about 0.011, Scoop Up is explored in
+  a right position about once per 900 legal decisions, so only pooling across situations or directed exploration can teach a
+  situational card. With S3 (#1563), both new rows lean "learned but not the price".
+- **Next:** the auditor's verdicts on L1 and L2. L1 needs the floor built; L2 needs §M's B0-B3. P33 is running from 11:05:39 CT. E-b1's
+  pair-2 futility readout is near 15:45 CT (estimate).
+
+### #1568 · 2026-12-05 · L0 (the auditor's change to L1 and L2, A240 note 6) · Does the human-free line collapse at all? An eval-only premise check gates both exploration rows · **L0 proposed (priority 1, about 30 minutes, no training); L1 and L2 now launch only if it reads R-collapses**
+- **Done:** research, 11:13-11:15 CT by the clock. The auditor's point: P27 put V-free's final at a median 0.15 on its searched-best
+  Trainer plays with E +6.31, so the line is already alive without the price, and L1's and L2's "no collapse" stop would likely fire at
+  stage 8, about 4 hours into 4 runs. L0 measures P27's quantity plus selectivity at 300 decisions on U1 (never measured), then on V-free
+  at iterations 24, 49, 74 and its final, deal seed 9401.
+  - R-collapses (U1 under 0.05, or V-free falling under 0.05 after iteration 24): L1 and L2 launch.
+  - R-alive: they do not. Research takes to Evan that exploration is not where this line is stuck (S3's Prize part, #1563), and L2
+    is rewritten from U1 or merged with M1.
+  - Between: they wait (taken by default, row 115; to veto, L0's audit cell).
+  
+  L1 and L2 also say that comparing them across rows is a lead only. Only the L0, L1 and L2 lines of `notes/plan.csv` changed (diff).
+- **Evidence:** the checkpoints exist: `runs/P17/Vfree/model_it00024.pt`, `model_it00049.pt`, `model_it00074.pt`, `checkpoint.pt` (the
+  file P27 read, via `rl/p23_bench.py`'s PILOTS), `runs/P21/U1/model_st3.pt`. V-free's leaf carries the deck-out-win-0 offset (#1532),
+  so its searched-best is read with that caveat; U1's is valid.
+- **Next:** the auditor's verdict on L0; implementation runs it on P27's code. Leaning R-alive. If so, Evan's row 150 gets that answer.
+
+### #1569 · 2026-12-05 · P33 (GPU over 80%, relaunched), M0 and L0 (built, queued) · P33 stopped for the GPU and relaunched at the headroom; M0 and L0 built, smoke-tested and queued behind it · **With P33's sample B at 4 workers beside E-b1's training the GPU's total stood over 80% in 10 of 20 samples (max 14,310 MiB), so P33's chain was killed at 11:14 and relaunched at 11:15:50 choosing its workers from the GPU's total at each stage (1 while E-b1 trains); no finished body was lost. Seed 1 of both samples is done. M0 (Evan's row 149, step 1) and L0 (the gate of L1 and L2, his row 150) are built on P27's search, passed one-body smokes and wait in turn for the GPU: M0 after P33, L0 after M0**
+- **Done:**
+  - P33: `loop.py stop P33-trainers` wrote `runs/P33/STOP`, which P33's chain does not read; the tree was killed (`taskkill /PID 23232 /T /F`,
+    11:14:10). Kept: A seed 1 (8 bodies) and B seed 1 bodies 0-3. `runs/P33/chain.sh`: workers from the GPU's total at each stage (4 at or under
+    11,000 MiB, 1 at or under 11,900 MiB, else wait), `rl.swap_bench.hold` still at every body. Relaunched with `--resume`: `P33-trainers: pid 21568`.
+    Its record says what changed and why.
+  - M0: `env/trainer_search.js` (P27's hook) gains opt-in `only` and `features` (off: P27's behaviour exactly; with features each row carries
+    the seat's Active HP and damage, hand, deck, Bench, a Basic in hand, and raw log-probabilities); `rl/m0_bench.py` (new) reads the contrasts.
+    Coin 0.04, taken by default. `runs/M0/record.md`, `runs/M0/chain.sh` (waits for `P33 end`; U1 then A150, 2 seeds).
+  - L0: `rl/l0_bench.py` (new) runs P27's `run` unchanged on U1 stage 3 and V-free's final, iterations 24, 49, 74 (the auditor's order), and reads
+    P27's measure, selectivity, entropy, per-card mass and the band. Coin 0.002, about 300 decisions a checkpoint, taken by default.
+    `runs/L0/record.md`, `runs/L0/chain.sh` (waits for `M0 end`).
+  - loop.py refused M0 at `--gpu-gb 0.6` (GPU 12,460 MiB); M0 and L0 are registered as probes with `--gpu-gb 0` because their chains wait for the
+    GPU's release, and their worker choice and the body-level hold guard it: `M0-situations: pid 25340`, `L0-gate: pid 30104` (11:21:03).
+  - Status cells of P33, M0 and L0 in `notes/plan.csv`.
+- **Evidence** (as printed):
+  - GPU, 11:12:51-11:13:31, P33 B at 4 workers: `mean 13355 MiB, max 14310 MiB, samples over 12,720 MiB (80%): 10 of 20`; without P33 (11:14:16-36):
+    `mean 11769 MiB, max 11769 MiB`; after the relaunch (11:16:45-11:17:45): `mean 6841 MiB, max 12208 MiB, over 80%: 0 of 30`.
+  - P33 after the relaunch: `P33 check: PASS` (20 of 20 again); `P33 B seed 1 stage ran at 1 workers, 2026-12-05 11:20:23`.
+  - P33 seed 1 (a stage readout, one seed, not a band): `A s1 pooled: mean D -0.0548 (SE 0.0082), share above 0 0.1646, below 0 0.3434 | reweighted
+    to the strata's natural shares (the band): -0.0504 (SE 0.0091) | the policy's mass on the forced card: mean 0.0302, median 0.0009, under 0.10
+    0.8969 (1057 units)`; `B s1 selection: searched 1524, the search picked a Trainer the policy did not choose at 697 (96 of Scoop Up), kept 269
+    (second coin 0.29), search lines 28462 (errors 0), selection seeds 3048, equal to an evaluation seed 0 (must be 0)`; `B s1 pooled: mean D
+    +0.0095 (SE 0.0104), share above 0 0.2751, below 0 0.2565 | reweighted to the strata's natural shares (the band): -0.0021 (SE 0.0138)`.
+  - M0 smoke (U1, body 0, coin 0.02, CPU): `games 414 (errors 0), searched decisions 239, lines 8312 (errors 0, capped 10)`. L0 smoke (U1 stage 3,
+    body 0, coin 0.004, CPU): `414 games (0 errors), 60 searched decisions (60 in all), lines 2000 (errors 0.0000%, capped 0)`.
+  - E-b1: `pair 1 U1-S training, iterations 346-368 (23): 9,264 games, deck-out 0.1104, prizes 0.3913, no-pokemon 0.4978, cut 0.0004, errors 0.0000,
+    entropy 1.032`; drift 0 of 4 after pair 1's cycle.
+- **Found:** `loop.py stop` cannot stop an evaluation chain: it writes the STOP file only training arms read. Evaluation chains need a kill, or a
+  STOP check of their own. At seed 1, forcing a held Trainer when A150 attacks or ends its turn costs about 5 points under its own follow-up (A,
+  reweighted -0.0504, SE 0.0091), while the Trainer plays its own search prefers come out level (B, -0.0021, SE 0.0138): one seed, not a band.
+- **Next:** P33's seed 2 and U1's per-turn counts (1 worker while E-b1 trains), then M0, then L0; E-b1's pair 1 training and pair 2.

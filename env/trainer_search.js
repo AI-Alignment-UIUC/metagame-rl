@@ -8,8 +8,20 @@
 //   { rows: [{ seed, seat, turn, keys (the candidates, the policy's order), legal (the engine's option keys), pi (the policy's
 //     probability on each candidate), scores (per candidate, per re-deal: null where the move did not exist in that copy), chosen
 //     (the index of the option the game's greedy policy played) }], stats: { searches, lines, lineErrors, capped } }
+// M0 (plan row M0, rl/m0_bench.py; opt-in, off: P27's behaviour exactly): ts.only = [card base names]: only decisions where a play of one of
+// them is legal qualify; ts.features = true: each row also carries f, the deciding seat's state (descriptive, evaluation only): Active HP and
+// damage, hand and deck counts, occupied Bench slots, whether a Basic Pokemon is in hand; and lp, the policy's log-probability per candidate.
 'use strict';
 const { unit } = require('./state_dump.js');
+const { C } = require('./engine.js');
+
+const baseOf = name => name.replace(/ [A-Z0-9]{2,3}$/, '');                       // 'Bill BS' -> 'Bill'
+function features(g, seat) {                      // M0's state facts of the deciding seat
+  const me = g.state.players.find(p => p.id === seat), pc = me.active.getPokemonCard();
+  return { hp: pc ? pc.hp || 0 : 0, dmg: me.active.damage, hand: me.hand.cards.length, deck: me.deck.cards.length,
+           bench: me.bench.filter(b => b.pokemons.cards.length > 0).length,
+           basicInHand: me.hand.cards.some(c => c.superType === C.SuperType.POKEMON && c.stage === C.Stage.BASIC) };
+}
 
 function trainerSearch(cmd, enc, bySeed) {
   const ts = cmd.trainerSearch;
@@ -19,11 +31,12 @@ function trainerSearch(cmd, enc, bySeed) {
     if (g.decision().prompt || s.t.legal.length < 2 || s.t.playerId !== bySeed.get(s.job.seed).iSeat) return;
     const opts = s.env.current.options;
     if (!s.t.legal.some(a => opts[a].key.startsWith('trainer|'))) return;
+    if (ts.only && !s.t.legal.some(a => opts[a].key.startsWith('trainer|') && ts.only.includes(baseOf(opts[a].key.split('|')[1])))) return;   // M0
     const n = seen.get(s.job.seed) || 0;
     seen.set(s.job.seed, n + 1);
     if (unit(s.job.seed, n, ts.seed) >= ts.p) return;
     caught.push({ seed: s.job.seed, seat: s.t.playerId, turn: g.state.turn, chosen: opts[answer.action].key,
-                  game: g.clone(), decklists: s.env.decklists, show: s.env.showOpponentDecklist });
+                  game: g.clone(), decklists: s.env.decklists, show: s.env.showOpponentDecklist, ...(ts.features ? { f: features(g, s.t.playerId) } : {}) });
   };
   const search = async (RemotePilot, PolicySearchAgent) => {
     if (!caught.length) return { rows: [], stats: { searches: 0, lines: 0, lineErrors: 0, capped: 0 } };
@@ -51,7 +64,8 @@ function trainerSearch(cmd, enc, bySeed) {
         const lp = new Map(e.order.map((a, q) => [a, e.lp ? e.lp[q] : null]));
         rows.push({ seed: c.seed, seat: c.seat, turn: c.turn, keys: r.cands.map(a => opts[a].key), legal: items[j].legal.map(a => opts[a].key),
           pi: r.cands.map(a => (lp.get(a) === null || lp.get(a) === undefined ? null : +Math.exp(lp.get(a)).toFixed(6))),
-          scores: r.scores, chosen: r.cands.findIndex(a => opts[a].key === c.chosen) });
+          scores: r.scores, chosen: r.cands.findIndex(a => opts[a].key === c.chosen),
+          ...(c.f ? { f: c.f, lp: r.cands.map(a => (lp.get(a) === null || lp.get(a) === undefined ? null : +lp.get(a).toFixed(5))) } : {}) });   // M0: raw log-probabilities
       });
     }
     return { rows, stats: { searches: S.stats.searches, lines: S.stats.lines, lineErrors: S.stats.lineErrors, capped: S.stats.capped } };
