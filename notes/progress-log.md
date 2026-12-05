@@ -9236,3 +9236,15 @@ Entry format:
   - U1, the base of M1, E-b1 and any L1/L2, sits at 0.066 with selectivity 1.58: alive enough that exploration alone is an unlikely lever, in line with
     S3's reading that the price is mostly the Prize race.
 - **Next:** L1 and L2 wait on research and the auditor (between, by the row's default). E-b1's pair 2 is in its level-D stage.
+
+
+### #1576 · 2026-12-05 · Evan's row 151 (relayed by the coordinator) · Deck-level rows held; the fixed-deck player first · **Evan, about 11:35 CT: "I'd say try to focus on designing the RL loop and architecture for the game level player agent that just uses the same deck every time and ensure it learns to use trainers. We can isolate what is going wrong if we do this first" (the coordinator's message to implementation, 12:35 CT). Research is designing it (one fixed Trainer-rich list in a mirror, with §M's attention, Q head and exploration) for the auditor's review. Implementation holds every deck-level row (L1, L2, M1 and any E-b follow-up), keeps E-b1 running until a fixed-deck row needs the GPU, and builds only after the auditor approves the design**
+- **Done:** L1, L2 and M1's \`status\` cells in \`notes/plan.csv\` now start "held 12:36 CT 12-05: Evan's new direction (requests row 151 …)", their earlier
+  status kept after "Before:". Nothing was running for them. Row 151 is not yet in \`notes/evan-requests.md\` (the coordinator, who received the message,
+  writes it); implementation did not add a second copy.
+- **Evidence:** E-b1 at 12:34:49 CT (as printed): \`E-b1 pair 2 stage D stage done (exit 6)\`; \`E-b1 drift check partial, level-D cycle 4 in progress (pair
+  2, 1 of 4 seats done): basic Energy change from the start by seat +3, +0, +0, +0: 1 of 4 up 2 or more\`.
+- **Found:** what this morning's rows give the fixed-deck design: under A150's own play, Trainers forced before attacking lose (P33, #1572), the search's
+  own Trainer picks are level (P33 B), Scoop Up is policy-blind in A150 and U1 (M0, #1574), the offline advantage head on one iteration's rollouts
+  overfits (B1, #1573), and the grown move stack loads and plays as U1 (B0, #1570; \`rl/m1_build.py\`), which a fixed-deck design can reuse.
+- **Next:** build the fixed-deck row once the auditor approves its design (charter §5.8); E-b1's pair 2 readout meanwhile.
