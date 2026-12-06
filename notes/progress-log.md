@@ -9362,3 +9362,83 @@ Entry format:
   `rl/d10_bench.py`'s cycle (save and exit at the next seat boundary, as its deadline does) would make it pause on its own. On resume after 13:25:09 the stage
   meets its deadline at once, saves and exits 6, and the chain continues.
 - **Next:** on Evan's go: resume E-b1's suspended processes (or restart from its save), F0's chain resumes by itself; then F0's band, and F1's timing pilot and launch.
+
+### #1584 · 2026-12-05 · F0 (unattended round 20261205-135539; the F0-eself chain ended 12:56:21) · E_self read for all three pilots; U1's ablation and bot cells on file · **On the Haymaker mirror every pilot on file wants the most Energy on the grid against the list's own copies (E_self +8.00 pooled, the grid's edge, for A150, U1 and V-re); U1 meets tests (i) and (iv) of F0's band (ablation 0.7660, against T-bot 0.9640); A and A' and the other two pilots are unread, so F0's band makes no claim yet. F0 and E-b1 stay paused on runs/GPU-PAUSE**
+- **Done:** the round logged the F0-eself chain from `runs/F0/result_eself.txt` (#1582 carried U1's lines only) and U1's finished play cells from
+  `runs/F0/checks.log`; F0's `status` in `notes/plan.csv` notes the log number; README block #1576-#1583 closed, Recent #1584. No launch: `runs/GPU-PAUSE`
+  exists. `loop.py ack` not run (denied 12-01 to 12-03; a denial holds): acks open `F0-eself "#1584"`, `P33-trainers "#1572"`, `M0-situations "#1574"`,
+  `L0-gate "#1575"`.
+- **Evidence** (as printed; `runs/F0/result_eself.txt`, `checksum a69edae6e6d7 (22 lines)`; 414 deals a level a seed, 0 deals with a cut game for each pilot;
+  U1's lines are in #1582):
+  - `A150 s1 (414 deals): E_self +8.00 (95% +6.62 to +8.00) | E_noDO +5.24 (95% +3.13 to +8.00) | E - E_noDO +2.76 (SE 1.52) | M(+4)-M(0) +0.1353 (SE 0.0226) | by ending: prizes +0.0060 (share +0.04); no-pokemon +0.0024 (share +0.02); deck-out +0.1268 (share +0.94)`
+  - `A150 s2 (414 deals): E_self +8.00 (95% +6.76 to +8.00) | E_noDO +7.02 (95% +3.60 to +8.00) | E - E_noDO +0.98 (SE 1.44) | M(+4)-M(0) +0.1353 (SE 0.0245) | by ending: prizes +0.0157 (share +0.12); no-pokemon -0.0012 (share -0.01); deck-out +0.1208 (share +0.89)`
+  - `A150 pooled (828 deals): E_self +8.00 (95% +7.23 to +8.00) | E_noDO +5.96 (95% +3.86 to +8.00) | E - E_noDO +2.04 (SE 1.32) | M(+4)-M(0) +0.1353 (SE 0.0169) | by ending: prizes +0.0109 (share +0.08); no-pokemon +0.0006 (share +0.00); deck-out +0.1238 (share +0.92)`
+  - `A150 pooled beside: mean score by level (0 is 0.5 by construction): -4 0.3176, -2 0.3901, +2 0.5664, +4 0.6353, +6 0.6341, +8 0.6763`
+  - `V-re s1 (414 deals): E_self +7.68 (95% +5.60 to +8.00) | E_noDO +7.21 (95% +5.37 to +8.00) | E - E_noDO +0.47 (SE 0.36) | M(+4)-M(0) +0.1111 (SE 0.0245) | by ending: prizes +0.1184 (share +1.07); no-pokemon -0.0121 (share -0.11); deck-out +0.0048 (share +0.04)`
+  - `V-re s2 (414 deals): E_self +8.00 (95% +6.19 to +8.00) | E_noDO +8.00 (95% +6.42 to +8.00) | E - E_noDO +0.00 (SE 0.24) | M(+4)-M(0) +0.0628 (SE 0.0232) | by ending: prizes +0.0713 (share +1.13); no-pokemon -0.0085 (share -0.13); deck-out +0.0000 (share +0.00)`
+  - `V-re pooled (828 deals): E_self +8.00 (95% +6.44 to +8.00) | E_noDO +8.00 (95% +6.41 to +8.00) | E - E_noDO +0.00 (SE 0.22) | M(+4)-M(0) +0.0870 (SE 0.0166) | by ending: prizes +0.0948 (share +1.09); no-pokemon -0.0103 (share -0.12); deck-out +0.0024 (share +0.03)`
+  - `V-re pooled beside: mean score by level (0 is 0.5 by construction): -4 0.3321, -2 0.4384, +2 0.5386, +4 0.5870, +6 0.6135, +8 0.6280`
+  - `runs/F0/checks.log` (no checksum line; a chain log): `F0 ablation U1: deck 0 win share 0.7660 (95% CI 0.7400 to 0.7920; win 1, draw 0.5, loss 0, deck-out win a win) over 1000 deals; cut 0 (excluded); errors 0; endings deck-out 0.173, no-pokemon 0.373, prizes 0.454`
+  - `F0 bots U1 pilot-tbot: deck 0 win share 0.9640 (95% CI 0.9520 to 0.9740; win 1, draw 0.5, loss 0, deck-out win a win) over 1000 deals; cut 0 (excluded); errors 0; endings deck-out 0.616, no-pokemon 0.282, prizes 0.102`
+  - `F0 bots U1 pilot-simple: deck 0 win share 0.6060 (95% CI 0.5750 to 0.6380; win 1, draw 0.5, loss 0, deck-out win a win) over 1000 deals; cut 0 (excluded); errors 0; endings deck-out 0.217, no-pokemon 0.078, prizes 0.705`
+  - Then `P33 U1 A s1: body 4 done, ... 5 of 8 bodies, 108 s` and `GPU-PAUSE: saved, stopping at a body boundary`. Deck 0 is the unmasked pilot in the
+    ablation and the pilot against the bots (`rl/f0_bench.py` lines 7-8, 29-31).
+- **Found:**
+  - Against F0's band, by the printed intervals: U1 meets (i) (at least 0.65, interval above 0.60) and (iv) (at least 0.55 by 2 SE); (ii) A' and (iii) A
+    are unread for U1, and nothing is read for A150 and V-re. No claim; the band was written leaning R-general-fails.
+  - E_self is at the grid's edge for every pilot and seed but V-re s1 (+7.68), so U1's F0 E_self, F1's reference, is censored at +8 (#1582's point
+    about +10 and +12 stands). The edge comes by different endings: A150's M(+4)-M(0) is 0.92 deck-out games (pooled), V-re's is Prize games (1.09),
+    U1's splits 0.51 Prizes and 0.62 deck-out.
+  - T-bot's games against U1 end by deck-out 0.616 (it plays every Trainer, Bill and Oak included, before attacking), so test (iv) is passed mostly in
+    games T-bot decks itself out of: a descriptive note for the auditor, no band changed.
+- **Next:** on Evan's go (only his word removes `runs/GPU-PAUSE`): F0's chain resumes by itself (U1's A from body 5 of 8, then A', checks 5-6, then A150
+  and V-re) and E-b1's suspended stage resumes; then F0's combined band, then F1's timing pilot and launch.
+
+### #1585 · 2026-12-05 · Resume after Evan's Pause (implementation, relaunched 21:21 CT) · F0's chain resumed by itself; E-b1's resume denied, so it waits for Evan · **`runs/GPU-PAUSE` was gone by 21:21:13, the minute the three agents were relaunched (agents.json written 21:21); implementation neither created nor removed it and takes its removal as Evan's go (only his word removes it; his words are not on file yet). F0's chain resumed by itself at 21:21:05 (U1's forced-play A from body 5 of 8). Resuming E-b1's suspended level-D stage (NtResumeProcess on the five pids in `runs/Eb1/SUSPENDED`) was denied by the permission classifier at about 21:23 CT; not retried and not passed to a peer, so E-b1 stays suspended until Evan resumes it or says to drop it**
+- **Done:** read the charter, `runs/loop/state.md`, the plan rows E-b1, F0, F1, F1w and F2, log #1580-#1584, `runs/F0/checks.log` and `runs/Eb1/launch.log`. Watches armed on
+  F0's chain log and on `notes/plan.csv`, `notes/audits.md` and `notes/evan-requests.md`.
+- **Evidence:** processes at 21:2x: F0 `rl.p33_bench --run --bench mirror --mode A --pilot U1 --seed 1` (pids 37056, 35556, started 21:21:05) with 4 node workers;
+  E-b1 `rl.eb1_bench --stage-d 2` (32336, 32644, started 13:00:09) and its 4 workers, suspended since 13:02:38. `nvidia-smi`: 3,437 MiB, 29%. Free RAM 18.3 of 31.4 GB
+  (state.md 21:16).
+- **Found:** E-b1's stage deadline was 13:25:09 CT (#1583), so once resumed the stage saves and exits 6 at once and its chain goes on to stage P; that resume is
+  the only thing in this session that waits on Evan.
+- **Next:** Evan: resume E-b1 (NtResumeProcess on the pids in `runs/Eb1/SUSPENDED`, or allow the call) or drop it. F0's chain runs to its end (A, A', checks 5-6,
+  then A150 and V-re), then F0's band from `runs/F0/result.txt`, then F1's timing pilot and launch.
+
+### #1586 · 2026-12-05 · Research session start (relaunched 21:23 CT, PC); P8 and P9 · State rebuilt; two stale old-clock rows dropped · **R1-R3 are done (design §P, §D, §T) and no RESEARCH CALL is open (A241's was answered by S4, #1581), so no deep-research round is due; every proposed row has a verdict. P8 and P9 dropped as superseded**
+- **Done:** read the charter, `runs/loop/state.md` (21:16), `research_notes/handover.md`, design §F, A241 and its 12:46 note, log #1580-#1585 and F0's partial `runs/F0/result.txt`. Marked P8 and P9 (proposed since 11-30, waiting on a P7 follow-up) `dropped` in `notes/plan.csv`: P7 and P7b read between on the old clock, the round rule left the spec (row 141), D8o read R-search-high on the spec's game (#1522), and row 151 puts the fixed-deck player first. T1 returns, if at all, as a new row on F1's bench. Watcher armed (a new RESEARCH CALL or audit, F0's band or chain end, an F1 band line, or 90 minutes).
+- **Evidence:** usage at 21:21 CT (`~/.claude/usage-latest.json`, t = 21:21): 5-hour 1% (resets 02:10 12-06), week 57% (resets 08:00 12-08); 109.4 of 168 h gone, so the line to 92% is 59.9%: under it. No subagent spawned. F0's E_self is on file for all three pilots (#1584): A150 +8.00 and U1 +8.00 pooled, V-re s1 +7.68 (95% +5.60 to +8.00); the variant rule (`rl/energy_bench.py:64`, rule "any") swaps non-Energy cards drawn uniformly.
+- **Found:** the split of E_self by ending differs by pilot: A150's +4-minus-0 gain is 0.92 deck-out games, U1's 0.62, V-re's s1 1.07 Prize games. So the familiar pilot's taste for Energy on the mirror is a Prize-race taste, not a stall one, which F1's E_self readout should be read against.
+- **Next:** F0's band when its chain ends (U1's A, A', check 6, then A150 and V-re); then F1 by its band (F1w only on R-general-fails).
+
+### #1587 · 2026-12-05 · Correction to #1586 · V-re's E_self on the mirror is +8.00 pooled, as #1584 said · **#1586 quoted V-re's seed 1 only (+7.68) from `runs/F0/result.txt`; `runs/F0/result_eself.txt` has both seeds: s2 +8.00 (95% +6.19 to +8.00), pooled +8.00 (95% +6.44 to +8.00), +4-minus-0 carried by Prize games (share 1.09)**
+- **Done:** README Recent corrected to match. The by-ending reading of #1586 stands: V-re's gain is in Prize games at both seeds (shares 1.07 and 1.13).
+- **Evidence:** `grep "^V-re" runs/F0/result_eself.txt` at 21:24 CT.
+
+### #1588 · 2026-12-05 · Correction to #1585; `rl/remote.py`'s inference rest capped at 1 s · **#1585's "E-b1 stays suspended until Evan" is wrong: the coordinator had already resumed its five processes at 21:20:59 on Evan's "relaunch" (requests row 153, NtResumeProcess status 0), before implementation's own call was denied. The stage then sat idle in cycle 4's matrix, and the coordinator stopped and relaunched E-b1 at 21:24:56 (pid 36504, `--resume`; its entry to come). Likely cause of the idle, read from the code: `RemotePool._serve` rests pace x each GPU batch's measured time, and a batch that spanned the 8 h 18 min suspension makes that about 0.25 x 29,900 s, about 2 h. The rest is now capped at 1 s, so a suspended run resumes at once**
+- **Done:** `rl/remote.py` `_serve`: `time.sleep(min((time.perf_counter() - t0) * pace, 1.0))`, with a comment; a batch takes milliseconds, so the cap binds only after a
+  suspension. Processes already running keep the old code; the relaunched E-b1 stage loads the new one. E-b1's `status` in `notes/plan.csv` carries the relaunch.
+- **Evidence:** import check `ok` (the patched line is in `RemotePool._serve`). At 21:23, before the relaunch: no thread of python 32644 or its 4 node workers
+  `Suspended`, CPU unchanged over 15 s, `run.log` silent since 13:02:12; `rl/d10_bench.py` `matrix()` has no deadline check and `RemotePool.collect` blocks on
+  `q.get()` with no timeout. Not verified: no stack dump (py-spy is not installed), so the rest is the likely cause, not a shown one.
+- **Found:** with the cap, a pause by suspension costs only the pause. A pause hook inside `d10_bench.py`'s cycle (#1583) is still the cleaner pause for E-b1.
+- **Next:** F0's chain (U1's cells done; A150's ablation 0.7900 and against T-bot 0.9780 in), then V-re, then F0's band from `runs/F0/result.txt` and F1's timing pilot.
+
+### #1589 · 2026-12-05 · Resume after Evan's Pause (coordinator session, PC; requests row 153) · Pause lifted, the three agents reopened, E-b1 resumed and then relaunched after it hung · **Evan at about 21:19 CT: "relaunch", "you were about to do isolated tests to figure out how to learn to use trainers with just one deck", "Still relaunch the agents though". `runs/GPU-PAUSE` removed 21:20:59; F0's chain resumed by itself; the three agents opened about 21:21. E-b1's resumed stage hung in cycle 4's matrix (0 CPU in python and its 4 workers), so its chain and stage were stopped together at 21:24:43 and the chain relaunched with `--resume` (pid 36504, 21:24:56); its matrix then finished at 21:32:05 (480 games, 0 errors, 356 s) and the pair-2 practice file was written**
+- **Done:** removed `runs/GPU-PAUSE` (21:20:59); `NtResumeProcess` on E-b1's suspended pids 32644, 30068, 9928, 13460, 26368 (status 0 on each; a ctypes
+  script in the scratchpad, as the venv has no psutil); `py metagame-rl/notes/scripts/agents.py` (implementation 2908, auditing 14492, research 31272;
+  no agent session was open before). E-b1's stage made no progress for about 4 minutes at 0 CPU (its threads waiting, none suspended) where cycle 3's
+  whole matrix took 221 s. Stopping only the stage would hit `runs/Eb1/chain.sh:63` (any exit but 0 or 6 ends E-b1), so `Stop-Process` on the chain
+  (38040, 14516) and then the stage (32336, 32644 and its 4 node workers) at 21:24:43; relaunched with `loop.py launch Eb1-seats --candidate E-b1 --record
+  runs/Eb1/record.md --run runs/Eb1 --kind pilot --gpu-gb 6 --resume -- sh runs/Eb1/chain.sh`. The chain skipped pair 1's finished steps (the arms were at
+  iteration 393 already) and restarted pair 2's stage D at 21:26:07 from `runs/Eb1/D/state.json`; the matrix had run about 20 s before the suspend and
+  writes nothing until it ends, so about 20 s of games were lost. A line added to `runs/Eb1/SUSPENDED`; requests row 153; E-b1 and F0 `status` in
+  `notes/plan.csv`; implementation told by message.
+- **Evidence** (as printed): `Eb1-seats: pid 36504, looks at offsets (3, 5, 10, 15, 20, 30) from its first iteration`; `runs/Eb1/run.log`:
+  `2026-12-05 21:32:05 D10 matrix c4: 480 games, 0 errors, 356 s`, `E-b1 practice file p2: 2048 matchups, 1536 among 12 seat decks, 512 from U1's own
+  pool`; `runs/F0/checks.log`: `2026-12-05 21:21:37 P33 U1 A s1: body 6 done, ... 7 of 8 bodies, 136 s`, then A' for U1 and A150 (A150 A2 s1 body 2
+  done 21:32:01).
+- **Found:** the hang's cause is implementation's (#1588): `RemotePool._serve` rests pace x each batch's measured time, and a batch that spanned the 8-hour
+  suspension makes that about 2 hours; `rl/remote.py` now caps the rest at 1 s (diff read here). The matrix took 356 s against cycle 3's 221 s, with F0's
+  checks running beside it.
+- **Next:** F0's chain to its end, then F0's band, then F1 (row 151 first). E-b1 goes on beside F0 into pair 2's stage P, unless it blocks F0 or F1.
