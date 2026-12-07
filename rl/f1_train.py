@@ -29,7 +29,7 @@ def main(argv=None) -> None:
     if keep:
         run = Path(argv[argv.index("--run") + 1])
         (run / "keep").mkdir(parents=True, exist_ok=True)
-        orig_read, calls = train.read_rollout, [0]
+        orig_read, calls = train.read_rollout, [len(list((run / "keep").glob("r*")))]   # a resumed run numbers on, never over the kept files
 
         def read_rollout(path):
             """train.py's reader, keeping a copy of the file first (numbered by read, so no iteration overwrites another)."""

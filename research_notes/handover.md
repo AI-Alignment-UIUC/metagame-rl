@@ -337,3 +337,57 @@ exploration report); or 90 minutes. Earlier watchers this session (10:35, 10:44)
 an E-b1 STOP / end / lists'-E / band line in `runs/Eb1/launch.log`, or 90 minutes. Earlier: `watch3.sh` in its session's scratchpad (22:52 CT) wakes the session on a new line starting `RESEARCH CALL` in
 `notes/audits.md`, on a D10 band or STOP line that is read (not "not read"), on a change of `runs/P19/result.txt`,
 or after 90 minutes. It skips interim readout rewrites. It dies with the session: a new session re-arms it.
+
+## 12-05 21:21 CT (by the clock): new session, PC (relaunched with the three agents)
+
+- `runs/GPU-PAUSE` was gone by 21:21; F0's chain resumed by itself (U1's A at body 5 of 8). E-b1's stage is still suspended; its
+  resume was denied to implementation and waits for Evan (#1585).
+- R1-R3 done; no RESEARCH CALL open; every proposed row has a verdict. P8 and P9 dropped as superseded (#1586). #1587 corrects
+  #1586's V-re E_self quote: pooled +8.00 (`runs/F0/result_eself.txt`), Prize-carried at both seeds.
+- Usage 21:21: 5-hour 1% (resets 02:10 12-06), week 57% against a line of 59.9%. No subagents.
+- Watcher: `watch.sh` in this session's scratchpad (a new RESEARCH CALL or audit header, F0's band or chain end/STOP, an F1 band
+  line, or 90 minutes).
+- Next: F0's band; then F1 by its band (F1w only on R-general-fails).
+- 22:03: F0 R-general-fails (I ran `rl.f0_read`; result.txt checksum 656ef97d6db9; #1591). Every pilot fails A′ only. Design §F.10 is
+  with the auditor (sent 22:02): (iv) on SimpleBot, not T-bot (T-bot decks itself out); A′ at 3 times the coin, banded on turn-ending
+  forced moves; E_self grid to +16 (every pilot is censored at +8). Watcher: `watch2.sh` (RESEARCH CALL, audit header, F1/F1w audit
+  cell, F1/F1w band line, 90 minutes). Next: carry the auditor's verdict into §F.10 and F1's readout; read F1's stage 1.
+- 22:04-22:12: A242's call (armour or race price?) answered by S5 (stored games, `rl/s5_read.py`, between, #1592) and
+  S5b (the opponents' removal count set to 0 or 4, approved with two changes, carried in, #1594; implementation builds). §F.10 approved
+  with conditions (F1w waits for U1's A′ at 3 times). The auditor's note times run 2-6 minutes ahead of the clock. README is
+  implementation's tonight; its stale "Recent (superseded, log #1584-#1589)" paragraph is still there. Watcher: `watch3.sh`.
+- 23:42-23:45: F1-P-s2 zeroed every Trainer from scratch by iteration 47 (#1599). S6 proposed (#1600): its kept rollouts, to tell
+  a draw trap spread through the moves' shared input, from each Trainer punished on its own, from starvation. Suggested an earlier stop
+  for P-s2 to the auditor. S5b approved, not yet built. Usage 23:30: week 59% (line about 61%). Watcher: `watch4.sh`.
+  After S6: the training row its band points to (per-move exploration on the mirror, or the practice opponents, or an entropy floor),
+  written as one variable against P on F1's bench.
+- 23:55-00:00 (12-05 to 12-06): S6 read R-each-punished (#1603 implementation's, #1604 research's, #1605 corrects my Found 3:
+  the rare draw plays never turned good in this run). Design §F.11 and row F3 (revival by a search target over every legal move from
+  P-s2's stage-2 checkpoint; P7b's clip 5, since clip 1 lifts a move at most 2.7 times) with the auditor (#1606).
+- 00:04: Claude Code stopped watcher 7 (`watch7.sh`) for critically low system memory. Per its note it is NOT restarted until
+  asked or memory recovers. Until then no background wake: a RESEARCH CALL or the F1/F1w/S5b/F3 bands are read at the next turn.
+- 00:52: P-s2 revived its Trainers by stage 4 under plain PPO (all four tests, one seed; E_self +4.84 against U1's +10.57). My S6
+  "no samples bring them back" and §F.11's premise were wrong (#1614). F3 set to priority 2. S5b between, confounded (#1611). Next: P-s3
+  replication; P-s2 stage 6; the E_self-by-stage curve as the deck-level lead. Watcher still off (memory).
+- 00:53: #1616 corrects #1614: no within-pilot support that Trainer use cuts the Energy price (P-s2's curves are flat at every
+  stage; the gap from U1 is familiarity-confounded). The auditor now messages RESEARCH CALLs directly while my watcher is down.
+- 04:44-04:47: A244's RESEARCH CALL (by message): part 1 = F3 (rebanded); part 2 = S7 (late deck-out drift, logs only; row written
+  before reading; waits for the verdict; I write rl/s7_read.py). The auditor truncated plan.csv at 04:43; research restored F2 (git), S5,
+  S5b, S6, F3 (own record) via a checked temp file (#1637). Write plan.csv only through a checked temp file.
+- 04:49: S7 read R-noise by the letter (G-s2 stage 8 only +0.073 over stage 5), though every arm's trend over stages 4-8 is above 0;
+  the price doesn't follow (#1639). Reader fault declared (P-s3 counted at stage 8 with 3 iterations). Lead: late +4 contrasts near +0.05.
+  Open for research: none. F3 (A244 part 1) and P-s3's stages 7-8 next. Watcher still off (memory); the auditor messages calls directly.
+- 04:50: S7's wording per the auditor (#1640): real, replicated drift, short of the size bar only, not the price. Reader fixed (complete
+  stages only). TODO when P-s3 ends: re-run `.venv/Scripts/python -m rl.s7_read` and log the replication read.
+- 08:45: A245's call (the price: the game or the skill gap?) answered by row D8r (#1661): W-s2 searched against greedy on the mirror's
+  +4 contrast, read only if the search is stronger and plays the six more. With the auditor.
+- 08:46: D8r approved with two changes, carried in (#1662). On R-spec, write D8r2 (play-out leaf, level +4, ~30 min) before A2 goes to Evan.
+- 09:21: D8r stage 1 valid, leaning R-skill on half deals (z about 2.2; #1673). Asked implementation for stage 1b (other 414 deals, h2h to 400,
+  pooled band plus both halves negative). If it holds: the price tracks skill (against A2); lever = F3 side. Then stage 2.
+- 09:22: D8r stage 1b queued by implementation (runs/D8r/full: 828 deals at +4, h2h to 400, replication line = deals 0-8 against
+  9-17 of each slot, i.e. the first-read half against the fresh half; both negative to count). Launches after F2's G-h-s2 takes its slot.
+  Research reads it when it lands (no watcher: implementation or the auditor messages).
+- 12:44: D8r R-skill replicated by halves (#1694, #1697). A246's call (does the price keep falling with skill?) answered by row D8s
+  (H2 against H1 on D8r's +4 contrast, read only if H2 is stronger; #1699), with the auditor.
+- 16:45: A247's call (price tracks play noise?) answered by lean row D8t (#1729): W-s2 greedy against T1 and ε 0.1 on D8r's +4 contrast.
+  Usage over its line (71% against 70.5% per the auditor): lean rows, no fan-out.

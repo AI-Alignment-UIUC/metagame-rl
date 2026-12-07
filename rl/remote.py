@@ -152,7 +152,9 @@ class RemotePool:
         self._serve_batches(requests, models, device)
         if t0 is not None:                     # the responses are already sent: the workers play on meanwhile
             torch.cuda.synchronize()
-            time.sleep((time.perf_counter() - t0) * pace)
+            # capped at 1 s: a batch takes milliseconds, but a process suspended mid-batch (a pause) would otherwise rest
+            # pace x the whole suspension (E-b1, 12-05: about 2 hours after an 8-hour suspend)
+            time.sleep(min((time.perf_counter() - t0) * pace, 1.0))
 
     @torch.no_grad()
     def _serve_batches(self, requests, models, device):

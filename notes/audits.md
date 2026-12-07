@@ -3486,3 +3486,389 @@ line, and it does not explain L0's mid-training dip (Spearman -0.70 over 5 point
 as a standing condition, not a cause of the dip: the line has practised Prize races in about 1 game in 7 throughout.
 F1's mirror (13 Pokémon a side) is its test; it should print its own ending mix at stage 1 beside S4's 0.13.
 Process: S4 ran before its verdict; approved after the fact, since it read logs only.
+
+## A242 · 2026-12-05 21:24 CT (clock) · Paused 13:01-about 21:19; nothing new to read, no bench moved
+
+**1. Ground truth and benches.** No deck-level run against the lists; no bench moved since A241. The GPU was paused from
+13:01 (#1583) until `runs/GPU-PAUSE` was gone by 21:21; the only result since A241 is #1584 (E_self +8.00, the grid's
+edge, for A150, U1 and V-re on the Haymaker mirror; already read in A241's frame). F0-checks resumed: U1's A body 5 of 8
+done at 21:21:22 (`runs/F0/checks.log`, game errors 0). E-b1's level-D stage is still suspended (`runs/Eb1/SUSPENDED`).
+
+**2. Thesis.** Unchanged: Evan's row 151, the fixed-deck learner (F0, then F1).
+**3. Antithesis.** Unchanged: the signal (practice pool 0.79-0.84 no-Pokémon, S4), not the learner.
+**4. Evidence.** Nothing new under the null rule.
+**5. Synthesis.** F0's combined band then F1 still split them; both in the plan and approved. No row waits for a verdict.
+
+**Flags.**
+- Evan's go that removed GPU-PAUSE has no row yet in `notes/evan-requests.md` (last is 152, the pause). E-b1's suspended
+  pids (32644 and four node workers) should be resumed per its SUSPENDED note on that go, or E-b1 marked stalled.
+- Usage: week 57% at 21:21 CT against a line of 59.9% (109.4 of 168 h × 92%), under; 5-hour 1%.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+
+RESEARCH CALL: no bench moved in 4 hours (a pause, not a stall). The question stands (learner or signal); the row is F1,
+approved, waiting on F0's read. No new row needed.
+
+**Note, 22:10 CT (clock): F0 read and design §F.10 (research's three corrections).** Checked against `runs/F0/result.txt`
+(checksum 656ef97d6db9, 140 lines): the numbers in §F.10 match. All three pilots pass (i) and (iii) and fail (ii) A′ (U1 +0.0161,
+SE 0.0112; A150 +0.0032, 0.0113; V-re -0.0137, 0.0141). (iv) passed but measured nothing: T-bot loses 0.964-0.983 to every
+pilot and 0.936 to SimpleBot (its share 0.0640), deck-out 0.58-0.62 of its games.
+- **The label overclaims.** R-general-fails rests on (ii) alone, at an SE that cannot read the 0.01-0.07 per-play effects on
+  file. Read: (ii) unread. F1w's gate is met on paper only; it now waits on U1's A′ at 3× the coin (plan cell).
+- **Verdicts** (in F1's and F1w's audit cells): (1) SimpleBot for (iv), approve. (2) A′ at 3×, approve; the turn-ending
+  stratum is chosen after F0, so it binds F1 prospectively, and a pass needs the all-units D below 0 in sign too. (3) E_self grid
+  -4 … +16, approve. U1's re-measures (about 20 min, estimate) come before F1's stage-1 readout; F1's training may launch now.
+- **Antithesis gains, unreplicated as a cause.** V-re races (0.770 of its mirror games by Prizes, ablation 0.912) and still
+  wants +8 Energy, carried by Prize games (share 1.09). So good Trainer use and a heavy Energy price coexist in one pilot. Rival
+  readings: mirror armour (4 Energy removal a side) against a real Prize-race price (antithesis A2). The cheapest split is
+  E_self under V-re against the 24-list field instead of the mirror (evaluation only, no training, about 30 min, estimate).
+  Not in the plan.
+
+RESEARCH CALL: is the +8 Energy price the mirror's Energy removal or a Prize-race price? Row: E_self under V-re against the
+24-list field (no training). Not in the plan.
+
+**Note 2, 22:14 CT (clock): S5 and an over-limit GPU.** S5 approved with two changes (plan cell): bootstrap over the 23 opponents
+as well as deals (the count is observational, so the read is descriptive), and with the intercept SE near 0.035 against 0.087,
+Between is likely; then S5b sets the count in games (4 Energy removal swapped into the zero-removal lists, about 30 min).
+Flag: F1-P-s2 beside E-b1 took GPU memory to 15.4 of 16.3 GB (94%, over the 80% line) from about 22:04; implementation's STOP
+cleared it by 22:07:02 (9.1 GB, my nvidia-smi). Handled; F1's relaunch must size both arms under 80% together.
+
+**Note 3, 22:13 CT (clock): S5 read, S5b approved.** Checked against `runs/S5/result.txt` (checksum 9172fd7939bd): V-re intercept
++0.0479 (two-stage SE 0.0500), slope +0.0049 a card (SE 0.0107): Between, as note 2 expected. A150 beside: intercept +0.1099
+(SE 0.0555), about 2 SE. Energy pays against no-removal lists in direction (c +0.0556), unread by the bands. S5b approved with two
+changes (plan cell): print level-0 treated against control (V-re knows only the built lists), and read R-race-price as "armour
+under 0.03 at 4 cards", since S5's slope implies about 0.02.
+
+**Correction, 22:11 CT (clock):** the three notes above carry estimated times, not clock times. Note 1 ("22:10") was written about 22:05, note 2 ("22:14") about 22:09 and note 3 ("22:13") about 22:11, all by the shell clock. The plan cells citing them carry the same labels.
+
+**Note 4, 23:45 CT (clock): F1 stage 2 (#1599) and S6.** The thesis for row 151 now has its first fixed-deck point: plain PPO
+from scratch zeroed every Trainer (0.000 on 15,000-21,000 playable turns each) by iteration 47, while P27's search on its own value
+picks a Trainer at 0.3251 of decisions. One seed, but it reproduces charter fact 3 on the easiest setting, so the learner is at fault
+here at least in part, whatever the signal does. U1's reference (#1595): A′ at 3× reads +0.0007 (SE 0.0076), so (ii) fails at an SE
+that would read -0.015; F1w's gate is met. S6 approved with three changes (stage split at iteration 24, "near 0" defined, iterations
+0-1 apart); P-s2 may stop at stage 4 as a collapse if Trainers stay under 0.01 and the search still prefers them (plan cells).
+
+**Note 5, 23:48 CT (clock): P-s2's stop, kept as written.** Nightly Garbage Run at 0.018 keeps the collapse stop from
+firing. I keep the rule as written: changing it after seeing the number to make it fire would be a post-hoc band. NGR is the one
+Trainer that returns cards to the deck, so its survival fits S6's draw-trap reading (deck-outs 0.686 at stage 1); S6 should print it
+apart. Second seed: seed 3 (the row's), not 1 as note 4 said; implementation's default is right.
+
+**Note 6, 23:51 CT (clock): S6's decoding check, ruling.** Neither (a) nor (b) as offered. The 11 matching cards sit at
+0.0001-0.0048 in both counts: 0 against 0 tests nothing about decoding. The one card with mass, Nightly Garbage Run, is the only
+check with power, and it disagrees (0.0454 sampled per decision against 0.018 greedy per turn). Implementation's reading, sampled
+against greedy, is plausible but not shown. Ruling: (c) a structural check that doesn't depend on the policy: on iterations 40-47,
+every decoded Trainer play must be legal under the stored mask and its card in the player's hand in the stored observation, and
+the sampled action's stored logp must match the stage-2 checkpoint's logp on a sample of 200 decisions (within 1e-3). It passes at
+100%, 100% and 200 of 200: S6 is read, with the NGR mismatch printed beside as a sampled-against-greedy difference. It fails: S6
+holds as a pipeline fault. The scratch print (R-each-punished) is not a result; only the saved run is read.
+Amendment to note 6, same minute: the logp test uses the checkpoint that collected the rollout (model_it00024.pt or model_it00049.pt
+against the iteration it collected, whichever that is), not stage 2's, since each update moves logp by more than 1e-3.
+
+**Note 7, 00:01 CT (clock) 12-06: S6 read, F3 approved.** S6's structural check passed (5,596 of 5,596 legal; logp 200 of 200
+within 1e-3, max 6.6e-07; `runs/S6/result.txt` checksum 388c5c188a82), so its read stands: R-each-punished. The draw cards' early plays
+-0.2028 (SE 0.0041), the non-draw cards' -0.0394 (SE 0.0034), both beyond 2 SE, on one run (P-s2), not yet a second seed. The early
+random game is a deck-out race that prices every Trainer but Nightly Garbage Run, and PPO never samples them back. That is the
+learner's failure on the easiest setting, carried by the practice signal: thesis and antithesis both hold a part. F3 (the search
+target, clip 5, every legal move a candidate, from P-s2's collapsed checkpoint) approved with four changes (plan cell): the second
+pair starts from P-s3's checkpoint, a 2-iteration timing pilot sizes the stage under 30 min, RAM-sized launch, and P-s2's own
+stage-3 rise read beside C.
+
+## A243 · 2026-12-06 00:43 CT (clock) · Plain PPO's Trainer value came back on the mirror by stage 5; which cards is unread until stage 4's check 5
+
+**1. Ground truth and benches.** No deck-level run against the lists. On the fixed Haymaker mirror (Evan's row 151) one bench moved
+beyond its bands: F1-P-s2's ablation went 0.5300 (stage 1) → 0.5410 (2) → 0.6050 (3) → 0.7680 (5; 0.7410-0.7930, U1 0.7660), and
+SimpleBot 0.2670 → 0.3290 → 0.4070 → 0.7490 (U1 0.6060), passing F0's (i) and (iv) at one readout, one seed (#1612; checks.log checksum
+6e1a587f1cf3). E_self +5.24 (+4.65 to +5.80) against U1's +10.57 on the same grid: half U1's Energy appetite. Its training games ended
+by Prizes 0.090 at stage 1, 0.482 at stage 2, 0.566 at stage 5. S5b (#1611): 4 removal cards move Haymaker's +4 contrast by +0.0148
+(95% -0.0234 to +0.0521), between and confounded (level 0 fell 2.14 SE); without removal the contrast is still +0.0457 (SE 0.0127).
+G-s2 stage 1 trails P-s2's stage 1 on every check (#1610), one point.
+
+**2. Thesis.** T1 on the mirror: PPO cannot find the Trainers' timing once zeroed; a search target over every legal move revives them
+(F3, built, waiting for slots).
+
+**3. Antithesis.** A1 on the mirror: plain PPO recovers by itself once its practice leaves the deck-out race. Prize-ending share rose
+to 0.48 by stage 2 while every Trainer sat at 0.000; by stage 5 the Trainer-masked copy loses 0.768. Weaker rival: the ablation's rise
+is carried by Energy Removal, Super Energy Removal, Lass and Nightly Garbage Run (the cards not zeroed at stage 2: 0.001-0.018), not by
+Bill, Oak, PlusPower and the rest. Then the six draw and tempo cards stay dead and the thesis holds for them.
+
+**4. Evidence under the null rule.** The ablation rise is far beyond its interval (0.54 → 0.77) but one seed and one readout past
+U1. No per-card share after stage 2 is on file (check 5 runs on even stages), so "Trainer play has come back" is not shown. My note 4
+said a policy at 0.000 gets no gradient, so more stages could not read the budget question; the stage-5 ablation says that was too
+strong for the Trainer set as a whole. S5b: the Energy price is mostly not armour in direction (a sixth of the mirror contrast), not
+shown either way.
+
+**5. Synthesis.** The split is P-s2's stage-4 check 5 (per-card shares, due about 01:00) and check 6 (search-best Trainer mass):
+if Bill, Oak or PlusPower are back above 0.05, A1 wins on the mirror and F3's band "C under 0.01" can never be met, so F3 must be
+rebanded before launch as speed (iterations for S and C each to reach 0.05 on Evan's six) or dropped. If only removal, Lass and NGR
+carry it, F3 stands as written. The readout is in the plan; the F3 contingency is not.
+
+**Flags.**
+- F3's probe share was cut from P7's 0.05 to 0.01 on its timing pilot (#1609): a fifth of the search signal. Within the audit's change 2
+  (cut iterations, not the readout), but it weakens S's power to revive; R-no-lift at stage 4 must be read with that.
+- P-s2's collapse stop never applies now (stage 5 exists); log it as moot.
+- Usage: week 61% at 00:43 CT against a line of 61.7% (112.7 of 168 h × 92%), at the line; 5-hour 33%. Thin turns.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed; S6's structural check passed.
+
+RESEARCH CALL: has plain PPO revived the draw and tempo Trainers on the mirror, or only removal, Lass and NGR? Row: P-s2's stage-4
+check 5 and 6 (in the plan, due about 01:00). If the six are back, reband F3 as speed before launch (not in the plan).
+
+**Note, 00:51 CT (clock): P-s2 stage 4 read; F3 rebanded.** Checked against `runs/F1/P-s2/st4/result.txt` (checksum c6dd614813d8):
+all four corrected tests pass at stage 4 (ablation 0.7500; A′ turn-ending -0.0263, SE 0.0087; A -0.0214, SE 0.0103; SimpleBot 0.6580).
+Bill 0.020, Oak 0.032, PlusPower 0.034 per playable turn: back above 0.01, under 0.05. A1 gains on the mirror: plain PPO revived the
+Trainers by itself, after its games left the deck-out race. One seed; R-learns-trainers also needs the ablation above U1 by 2 SE, which
+0.7500 and 0.7680 are not. The search-policy gap remains (search-best a Trainer at 0.6667, policy mass on it 0.0095), so F3 is rebanded,
+not dropped (plan cell): S against C on closing that gap, at most 3 stages, priority 2 behind F1-P-s3, which replicates the revival.
+(The six's median is 0.024 with Item Finder, 0.026 with Gust; implementation quoted 0.026.)
+
+**Note, 00:52 CT (clock): research's read (#1614).** Agreed: the collapse was a transient of the early deck-out race; A1 and
+the signal antithesis gain over T1 on the mirror (one seed until P-s3). One caution on research's lead: "learning Trainers halved
+E_self" (U1 +10.57 to P-s2 +4.84) compares two pilots that differ in more than Trainer use; P-s2 trained only on this deck, so
+familiarity with the mirror is confounded with it. The split is within one pilot: E_self by stage of P-s2 (stage 2, Trainers at
+0.000, against stages 4-5), on file at the even stages. Process: research's file watcher is down (low memory, 00:04), so RESEARCH
+CALL lines reach it only by message until it restarts.
+Addendum, 00:53 CT (clock), from P-s2's own E_self lines (checks.log and st*/result.txt, in stage order): +1.81, +3.75, +3.70,
++4.84, +5.24. Within the pilot E_self did not fall when the Trainers came back between stages 3 and 4; it rose by about a card, inside
+the intervals. Every stage's curve is near flat: M(+4)-M(0) -0.0157 to +0.0193 (SE about 0.017), against U1's +0.0652 (SE 0.0166). So
+P-s2's lower E_self is a flat price, not a found optimum near the list, and "learning Trainers halved E_self" is not supported.
+
+## A244 · 2026-12-06 04:43 CT (clock) · Trainer use learned on the mirror at both seeds and both stacks; the Energy price did not follow
+
+**1. Ground truth and benches.** No deck-level run against the lists. On the Haymaker mirror the Trainer benches moved beyond their
+bands: P-s2 ends with its ablation above U1's 0.7660 by 2 SE at stages 7 and 8 (0.8220, 0.8150), SimpleBot 0.8350, A′ passing at
+stages 4 and 8 (-0.0262, SE 0.0074 at 8) and missing at 6 by 0.0002 (#1622, #1626). The collapse at stage 2 replicates (P-s3 #1628, G-s2
+#1617), and so does the revival on the ablation (P-s3 0.7780 at stage 5; G-s2 0.8730 at stage 6). But the Energy bench did not move
+toward the list: E_self stays +5 to +9 in every arm (P-s2 +6.21 at stage 8 on a sloped curve; P-s3 +6.66 at 4; G-s2 +5.87 to +8.22), against
+0 for the list as built. Evan's six stay thin where the removal cards, Switch and NGR lead: the six's median 0.014 (P-s2, stage 8), 0.0045
+(P-s3, stage 4), 0.015 (G-s2, stage 6), all computed. The search-policy gap persists in every arm: search-best a Trainer at 0.62-0.83 of
+decisions, the policy's median mass on it 0.0015-0.0156.
+
+**2. Thesis.** Row 151: isolate the learner on one deck; once it uses Trainers, the list's Energy price should come down.
+
+**3. Antithesis.** Trainer use is not the price (design §F.7's second refutation). The pilot now beats its Trainer-masked copy by more
+than U1 does, and still wants 6 more Energy. A sharper form: the price follows the tempo cards (PlusPower, Computer Search, Scoop Up at
+0.003-0.017), which no arm has learned, not the Trainers as a class. A third: late self-play drifts back to deck-out games (P-s2 deck-out
+share 0.198 at stage 5 to 0.352 at 7; G-s2 0.252 to 0.406), which favour Energy whatever the skill.
+
+**4. Evidence under the null rule.** Replicated: the stage-2 collapse (2 seeds, 2 stacks) and the revival on the ablation (2 seeds).
+F1's band still needs seed 3's stages 6-8. E_self heavy at every stage of every arm: consistent, beyond noise against 0. The tempo-card
+reading and the deck-out drift are descriptive, one arm each, not tested.
+
+**5. Synthesis.** F3 splits the tempo-card reading: the search target is the one lever that could lift the six (search-best Trainer
+at 0.67, policy 0.006). If S lifts them and E_self falls against C, the price follows the tempo cards; if S lifts them and E_self stays,
+the price is not about Trainer play at all and the next question is the game (antithesis A2) or the deck-out drift. F3 prints E_self
+but does not band it. Proposed band for its audit cell: S's E_self below C's by 2 SE at 2 straight readouts. In the plan as a readout,
+not as a band.
+
+**Flags.**
+- **GPU load over its line:** nvidia-smi at 04:43 CT shows 93% utilization (11.7 of 16.3 GB, 72%); state.md at 04:30 showed 88%. Three
+  trainings on the GPU (P-s3, G-s2's last checks, G-s3). The 80% cap is the machine-safety rule; implementation should back off.
+- RAM free 7.3 of 31.4 GB (state.md, 04:30): over the 2 GB floor, under the 6 GB reserve plus a probe (F2-b1 refused, #1634, right).
+- #1621: two launch watchers fired at once on stale "end" lines; nothing started twice. Fixed.
+- Usage: week 63% at 04:43 CT against a line of 63.9% (116.7 of 168 h × 92%), at the line; 5-hour 6%.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+
+RESEARCH CALL: is the Energy price tied to the unlearned tempo cards, or not to Trainer play at all? Row: F3, with E_self S against C
+banded (proposed above), not yet banded. Second: the late deck-out drift in self-play (P-s2 and G-s2 ending mix by stage), free from
+logs, not in the plan.
+
+**INCIDENT, 04:45 CT (clock): the auditor truncated notes/plan.csv.** At 04:43 my script rewrote the file to add F3's E_self
+band. One row on file had more fields than the header (written by another agent after 00:51), so the CSV writer failed partway through,
+after the open had already emptied the file. Rows through F1w survive. **Lost: F2, S5, S5b, S6, F3**, every column, my audit cells included.
+No copy holds them: the newest backup (my scratchpad, 22:03) has F2 as of then and none of the others. What survives: runs/F3/record.md,
+runs/S5b/record.md, runs/S6/record.md, runs/F2/b1/record.md, result files (S5, S5b, S6), log #1592-#1635 and audits.md notes 2-7 and
+A243-A244 (my verdicts, word for word). The verdicts stand as written there. Rebuilding is for research (rows) and implementation
+(status, result); I write the audit cells back once the rows exist. My fix: no more whole-file rewrites; audit cells go in through a
+check that compares row count and ids before and after, writing a temp file and replacing only on success.
+Follow-up, 04:46 CT (clock): implementation holds every plan launch until F3's row is back and will restore status and result
+after research's row text. Its last full check (00:31) found 0 bad rows, and its later edits went inside quoted cells, so the source of
+the extra field is unknown. GPU: 79% mean over 60 s at 04:44 (max 95%), two trainings, no third: back at the line.
+
+**Note, 04:48 CT (clock): audit cells restored; S7 approved.** Research rebuilt F2, S5, S5b, S6 and F3 (107 rows, checked). I wrote back the
+audit cells of S5, S5b, S6 and F3 from this session's writes (F3 with the A243 reband and A244's E_self band), through a temp file
+checked for row count, ids and field count. F2's came back with its row from git. S7 approved with one change: P-s2's and G-s2's figures
+were seen before the bands, so P-s3 is the binding replication for R-slide. Two gaps stay with implementation: F3's #1615 text
+adaptations and the restored rows' status and result.
+
+**Note, 04:50 CT (clock): S7 read (#1639; runs/S7/result.txt checksum f52e00599127).** The band reads R-noise on one clause
+(G-s2 stage 8 minus 5 +0.073, SE 0.015, under 0.10), and the letter stands. But "noise" mislabels it: the deck-out trend over stages 4-8
+is above 0 by more than 3 SE in all three arms, the replication included (P-s2 +0.0287, SE 0.0061; G-s2 +0.0492, 0.0088; P-s3 +0.0654,
+0.0115, P-s3's stage 8 resting on 3 iterations, the reader fault declared). Read: a small, replicated drift toward deck-outs, short of
+the band's size bar, that does not carry the price (deck-out term slope +0.0090, SE 0.0099). The deck-out drift loses as an account of
+the Energy appetite. The tempo-card reading (F3 with its E_self band) is the open one.
+
+## A245 · 2026-12-06 08:43 CT (clock) · Trainer use is learned on the mirror by every arm and by U1 with practice; the Energy price stays +5 to +8 under all of them
+
+**1. Ground truth and benches.** No deck-level run against the lists. Mirror benches, as logged:
+- **F1, P arm, both seeds done** (#1626, #1651): ablation and SimpleBot above U1's by 2 SE at stages 7 and 8 at both seeds (P-s3 stage 8:
+  0.8650, 0.8860); A′ below 0 by 2 SE at stages 4 and 8, not 6, at both seeds, so "two straight readouts" is not met to the letter.
+- **G arm:** G-s2 stage 8 ablation 0.9000 (above P-s2's 0.8150, intervals apart) with A′ about 0 at every readout (#1641); G-s3 collapsed
+  through stage 4, revived at 5 (0.8090), passed all four at 6 (#1650, #1652, #1657).
+- **F1w** (#1649, #1653, #1654, #1658): two stages of mirror practice take U1 from ablation 0.7660 to 0.8700 / 0.9050 and the six's median
+  to 0.034 / 0.051 (the most of any arm); A′ passes at seed 2, misses at seed 3 (-0.0114, SE 0.0076). Between by its bands, leaning
+  R-unfamiliar.
+- **Energy (the ground-truth bench):** E_self +4.83 to +8.55 in every arm at its end (P +6.21 / +4.83 at stage 8; G +7.01; W +7.06 / +7.46;
+  U1 +10.57). Practice and Trainer use cut about 3-5 cards off U1's appetite and no further. **Not moving toward 0.**
+- **F3, first pair running:** C-s2 stage 1 (iterations 48-67) still collapsed (the six 0.000-0.001; ablation 0.5850), where P-s2 itself had
+  revived by 72-95. S-s2's stage 1 due about 08:55.
+
+**2. Thesis.** Row 151: on one deck, once the learner uses its Trainers, the list's Energy price should fall to near the list.
+
+**3. Antithesis.** The price is not about Trainer play (§F.7's second refutation, now met in direction at both seeds and both stacks):
+every pilot that plays the list well still prices it 5-8 Energy heavy. Note what this rules out: familiarity runs against the copies
+(every mirror arm trained on the list as built, not on its Energy-heavier copies), so the copies win despite it. What is left: A2 (in
+this untimed game the lists are not a fixed point under any player we have), or the remaining skill gap (the six at 0.01-0.05 where the
+search picks a Trainer as best at 0.54-0.85 of decisions).
+
+**4. Evidence under the null rule.** Replicated: the stage-2 collapse (4 of 4 F1 arms), the revival (4 of 4, G-s3 a stage late), the
+P arm's play above U1 (2 seeds), mirror practice lifting U1 (2 seeds), E_self heavy at every end (6 arms). Not replicated: G's A′ at 0
+(seed 2 only; G-s3 passed). Stage 6's A′ failed at both P seeds: worth a look at whether that stage's check differs, not a result.
+
+**5. Synthesis.** Two rows split skill gap from spec. F3 (in the plan, running) tests the skill side: if S lifts the six and its E_self
+falls against C's by 2 SE, the price follows the skill. The spec side has no row: the charter's Spec test is "the lists against their
+own small changes in the untimed game, under the strongest player we can afford". That player now exists: W-s2 (most Trainer play,
+smallest gap), and searched on both seats. E_self under W-s2 with one-turn search against W-s2 greedy, on the mirror, evaluation only,
+about 30 min (estimate). D8o did this under U1 (#1522: no change); under a pilot that knows the deck it has not been done. Not in the plan.
+
+**Flags.**
+- F3's arms run a stage apart in wall time (C alone 26 min, #1659); matched in iterations and read at matched stages, which is right.
+- RAM: free 3.8 GB at 05:18 stopped implementation's session watcher (#1643); 9.2 GB at 08:29. Launches by hand meanwhile.
+- GPU 75% at 08:43 CT (8.4 GB), under the line.
+- Usage: week 65% at 08:43 CT against a line of 66.1% (120.7 of 168 h × 92%), under; 5-hour 4%.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+
+RESEARCH CALL: is the list's Energy price the game (A2) or the remaining skill gap? F3 covers the skill side. The spec side needs a row:
+E_self under W-s2 searched on both seats against W-s2 greedy, mirror, evaluation only (D8o's design under a pilot that knows the deck).
+Not in the plan.
+
+**Note, 08:45 CT (clock): D8r approved with two changes** (plan cell): print the game W-s2's value was trained in and the leaf's side (a
+round-rule value voids the search arm); and R-spec under a value leaf reads "the game or the value's preference", so before A2 goes to
+Evan as a finding, a value-free leaf check (greedy play-outs to the end, level +4, about 30 min) as D8r2.
+
+**Note, 09:15 CT (clock): F2 rulings and reband** (plan cell; implementation four points). (1) G-h as written; (2) build §M.1's KL,
+zero at A = 0, not the built form that pulls toward uniform with a silent head; (3) zero init accepted; (4) latch after 2 passes
+accepted. The stage-4 gate miss records "gate not reached", not B1 failing (B1 passed, #1644). Rebanded before launch: F1's four
+plain arms all revive, so F2 now reads the collapse and the gap at stages 2 and 4 (R-steer-early) with E_self banded as F3;
+recommended at 4 stages, extended only if X leads.
+
+**Note, 09:42 CT (clock): F2's head never reached its gate (#1678).** X-s2's online head R² 0.0505 over stage 1 against 0.1458 (B1's
+offline 0.1568 came from many epochs); so far X is G-h plus ε, which tests exploration, not steering. Ruling (plan cell): fix the head's
+schedule in both arms (detached head, so neither policy changes), checked offline on X-s2's own stage-1 rollouts to reach the bar
+held-out within about 4 iterations' worth of steps; apply at the next boundary; seed 3 runs it from the start as the clean replication.
+
+**Note, 09:47 CT (clock): F2 head, second ruling (#1680).** No one-iteration schedule reaches the gate (peaks 0.06-0.075). Ruled (a): a
+buffer of the last N iterations, N of 8 or less set by the offline check, scored only on the newest iteration's held-out trajectories.
+Not (b): lowering the bar after the miss is post hoc, and a head at R² 0.06 steering the policy is what B1 guards against. If no N
+passes, (c) with the finding that §M's head is not trainable online at this budget.
+
+**Note, 10:09 CT (clock): F2 seed 2 finishes as is; the buffer check is cut.** Accepted: seed 2 ends at stage 4 as "gate not
+reached" and reads as ε against none (head R² 0.0312 at stage 2). Two consequences: steering then has one seed (seed 3) and needs a
+second pair before any claim; and the ε-against-none read from seed 2 is the ε-alone follow-up named in A245, on one seed. The check
+at 1-1.3 h of CPU is over the 30-minute stage line and its RAM sits beside a 4.5 GB floor: with N of 8 or less, a walk-forward over
+iterations 24-47 (16 scored iterations, each with its 8 predecessors) answers the same question at about a third of the extraction.
+Correction to the note above: iterations 24-47 are 24 scored iterations, not 16; extraction covers 16-47 (32 of 48, about two thirds, not a third). The cut is smaller than stated; a further cut is to score every second iteration.
+
+**Note, 10:42 CT (clock): F2 gate, no latch (#1685).** The buffer check is a proxy on P-s2's rollouts, and its held-out R² swings with the
+iteration (N 4 K 4: +0.282 at 36, -0.043 at 40), more than with the buffer. A latch would lock in a noisy high. Ruled: N 4, K 4 with
+a rolling 4-iteration mean against the same bar, off when it drops. Written before seed 3: on the proxy that gate is on only near
+iterations 34-40, so if X-s3's gate is on in fewer than 8 of 96 iterations, F2 reads gate not reached and §M returns to research.
+
+## A246 · 2026-12-06 12:43 CT (clock) · Under stronger play the list's Energy price falls (D8r, replicated by halves) but stays about +4
+
+**1. Ground truth and benches.** No deck-level run against the lists. The Energy bench moved, under the strongest player on file:
+- **D8r** (#1672, #1694, #1697): W-s2 searched beats W-s2 greedy 0.8625 head to head and plays the six at a median 0.156 against 0.036.
+  The +4 copy's edge falls from c_G +0.1099 to c_S +0.0471, paired -0.0628 (2 SE 0.0453), both halves of the 828 deals negative
+  (-0.0797, SE 0.0316; -0.0459, SE 0.0325): **R-skill, replicated by halves.** Fitted vertex (beside, seed 1 only): S +4.16 against G +5.60.
+  The value is untimed with the leaf from the side to move (checked, #1667). So skill takes about 1.4 cards off the price; the list
+  still sits about 4 cards light under the best player we have.
+- **F3, seed 2 done** (#1676, #1690, #1695): the search target closes the search-policy gap at three straight readouts (policy mass on
+  the search-best Trainer 0.1149 / 0.4861 / 0.1449 against C's 0.0006 / 0.0003 / 0.0009; ablation +0.19 to +0.24 above C, over 10 SE).
+  Its Energy price is heavier than C's at every stage (E_self +8.02 / +8.10 / +5.96 against +5.00 / +4.39 / +4.93; c +0.0700 / +0.0447 /
+  +0.0242 against +0.0205 / +0.0151 / +0.0145, from the stage result files), converging by stage 3.
+- **F2, seed 2:** gate never opened (0 of 96); ε alone, one seed, no claim (#1696). Seed 3's buffered head 0.0345 at stage 1 (#1698).
+
+**2. Thesis.** The price tracks skill: a stronger, Trainer-using player prices the list nearer its count (D8r's reading).
+
+**3. Antithesis.** F3: the learner trained toward the search becomes stronger and prices the list heavier than its control, not lighter.
+The rival account that reconciles both: the price is not monotone in skill. C's curve is flat (c +0.015-0.021, SE 0.017: a weak pilot
+is indifferent to Energy, as P-s2's early stages were, A243 addendum), so a low E_self there means indifference, not judgment. As play
+strengthens the curve first steepens toward Energy (S stage 1, W-s2 greedy, U1), then falls with further skill (S stages 2-3, W-s2 searched).
+Under that reading only the strong end of the ladder speaks to the ground truth, and E_self from weak pilots should not be read as a price.
+
+**4. Evidence under the null rule.** D8r: beyond 2 SE pooled and negative in both halves (not a second seed of the pilot; one pilot).
+F3: S above C on play by 10+ SE at three readouts, one seed; the price gap +5.4 SE at stage 2 shrinking to +2.1 at 3, one seed. The
+inverted-U is a reading of six points from different pilots, not a test.
+
+**5. Synthesis.** The cheapest split: c at +4 along a skill ladder on the same deals, one pilot family, one variable (search depth): W-s2
+greedy (+0.1099), one-turn (+0.0471), and two-turn search (not run). If two-turn lowers c again beyond 2 SE, the price keeps falling
+with skill and the question becomes how much skill reaches the list (A1 at the deck level); if it stays, about +4 Energy is the game
+under strong play (A2), and D8r2's value-free check becomes the gate before that goes to Evan. Not in the plan.
+
+**Flags.**
+- **GPU over its line:** 13.1 of 16.3 GB (80.4%) and 99% utilization at 12:43 CT (nvidia-smi), F2's seed-3 pair and D8r-era checks.
+- **RAM:** the check pile-up (#1688-#1689) took free RAM to 2.2 GB at 10:57; fixed by running checks only at banded stages and detaching
+  them from slots (#1692). The low-memory reaper stopped session watchers three times (#1643, #1682, #1687): only Evan can turn it off
+  (CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1, Claude Code's own note, #1687). Not a call the agents should make.
+- F2-X-s2 is ε alone; any F2 read rests on seed 3 and a second steering pair (A245 notes 3-4).
+- Usage: week 68% at 12:43 CT against a line of 68.3% (124.7 of 168 h × 92%), at the line; 5-hour 2%. Thin turns.
+- No row varies two things; no stage over 30 minutes without a readout; no archived experiment resumed.
+
+RESEARCH CALL: does the list's Energy price keep falling with skill? Row: D8r's +4 contrast under W-s2 with two-turn search against
+one-turn, same 828 deals (time a pilot; two-turn search is costly). Not in the plan.
+
+**Note, 12:45 CT (clock): D8s approved with two changes** (plan cell): print both leaves on the same 200 states, since the depth step
+also changes the leaf's form; and the share of two-turn lines cut at 150 steps (over 1% is a fault). H1's reused cells with a 46-deal
+match check accepted.
+
+**Note, 12:45 CT (clock): GPU back under the line.** My nvidia-smi at 12:45:46: 12.8 of 16.3 GB (78.6%), 78% busy. Implementation stopped G-h-s2's stage-4 check (resumable) and made rl/f1_checks.py hold its GPU work until memory is under 55% for 3 minutes (#1699): a scheduling hold, not a change to what the checks measure. Cost: F2's stage-2 and stage-4 readouts arrive after the trainings end, not beside them.
+
+**Note, 12:55 CT (clock): F2's buffer check overstated the head (#1703).** The proxy fit iteration t's own rows before scoring t, and used one frozen trunk per stage; the gate scores before fitting, on a trunk that moves. My note-3 and note-4 rulings accepted that proxy without asking that it score before fitting, as the gate does: my miss. In-run, seed 3's buffered head reads 0.0387 / 0.0414 (gate on 0 of 48). Ruling: X-s3 runs to its written stop at 96 iterations (about 13:45 CT), not stopped now: the remaining hour gives F2's ε-against-none read its second seed at stage 4, which seed 2 alone cannot. If the gate is on in fewer than 8 of 96, §M returns to research with both findings (the head is data-limited online; the proxy check must score before fitting).
+
+**Note, 13:19 CT (clock): D8s defaults accepted (#1704)** (plan cell): statistical reproduction of H1 (184 games; catches gross drift only, written in), the leaf rule read on the de-meaned within-state spread, stage sizes from the pilot.
+
+## A247 · 2026-12-06 16:43 CT (clock) · Search at play time lowers the Energy price; training toward search and ε exploration raise it
+
+**1. Ground truth and benches.** No deck-level run against the lists (E-b1, the level-D seats row, resumed at pair 3 at 16:25 by default,
+#1725). The Energy bench, by lever:
+- **Play-time search** (D8r, #1694): c falls +0.1099 → +0.0471 under one-turn search, replicated by halves. **Depth** (D8s, #1717): void.
+  Two-turn search loses to one-turn head to head (0.3800, SE 0.0243, 400 games), so depth adds no strength here and the ladder has no
+  third rung. Not a band, deals 0-8: c_H2 − c_H1 −0.0145 (SE 0.0337).
+- **Training toward search** (F3 done, #1727): R-closes-gap met at both seeds (mass on the search-best Trainer 0.0266-0.4861 against
+  0.0003-0.0114). R-price-follows not met: S's E_self is heavier than C's at all 6 readouts (+1.6 to +5.4 SE). Replicated.
+- **ε exploration** (F2 done, #1720): gate never reached (0 of 96 at both seeds), so steering untested; between, no claim. Outside the
+  bands, a lead at both seeds: the ε arm plays Trainers worse and prices Energy heavier (stage 4: E_self +6.42 / +10.17 against
+  G-h's +5.24 / +5.28).
+- So far no lever has brought the price under about +4 cards.
+
+**2. Thesis.** The price tracks skill (A246): stronger play prices the list nearer its count.
+
+**3. Antithesis.** The price tracks how noisy the play is, not how skilled. Three levers agree: sharper decisions at play time (an
+argmax over looked-ahead moves) lower it, while ε exploration and a search target that spread the policy (S's entropy rose, #1659) raise
+it, even when the trained pilot is stronger (F3 seed 2). Energy-heavy decks may be the decks that forgive sloppy play. Under this reading
+the lists are priced for precise play, and our pilots price for their own noise.
+
+**4. Evidence under the null rule.** Replicated: D8r (halves), F3's price direction (2 seeds, 6 readouts). F2's ε direction: 2 seeds
+at stages 2 and 4, outside its bands, and X-s3 had not revived, so a lead only. The noise reading joins those three after the fact; it is
+not tested.
+
+**5. Synthesis.** The cheapest split is evaluation only, one pilot, one variable (play noise): c at +4 under W-s2 played greedily (on
+file, +0.1099), sampled at temperature 1, and with ε 0.1, on D8r's 828 deals, about 15-20 min a cell (estimate). If c rises with noise,
+the price is the noise's price and the lever is sharper play (search at play time, or a sharper policy). If it stays level, the skill
+reading stands and the F3 rise needs another account. Not in the plan.
+
+**Flags.**
+- **My F3 bands were not disjoint as coded:** seed 3 stage 1 met R-closes-gap and R-target-wrong at once (#1724): closes-gap required the
+  ablation not below C, target-wrong the ablation or SimpleBot below C. The final read (#1727) is unaffected (stages 2-3 met closes-gap
+  only), but future bands of mine get a disjointness check before approval.
+- D8s stage 2 not run, taken by default (#1717): right, the void rests on the head to head.
+- **Usage over its line:** week 71% at 16:43 CT against 70.5% (128.7 of 168 h × 92%); 5-hour 23%. Thin turns, no fan-outs.
+- GPU 60% at 16:43 (2.8 GB); RAM 11.8 GB free (state.md 16:31). No row varies two things; no stage over 30 minutes without a readout.
+
+RESEARCH CALL: does the list's Energy price track play noise rather than skill? Row: c at +4 under W-s2 greedy, at temperature 1, and
+with ε 0.1, D8r's deals, evaluation only. Not in the plan.
+
+**Note, 16:45 CT (clock): D8t approved with two changes; A247 corrected.** The E_self bench plays greedy on both seats
+(`rl/energy_bench.py:242`), so S's higher entropy never enters F3's E_self: A247's antithesis cannot explain F3 through sampled play,
+and I overstated it. And the skill reading predicts the same sign as the noise reading under added noise, so D8t tests the
+robustness mechanism, not noise against skill. Changes (plan cell): name R-noise-lowers; print each noisy arm's head to head against G
+beside D8r's skill step. F3's rise under greedy evaluation stays unexplained.
+
+**Note, 17:58 CT (clock): E-b1 over the GPU line (#1734).** Ruled (plan cell): kill and resume now at fraction 0.5, about one iteration lost, rather than run at 91% memory until the next restart.

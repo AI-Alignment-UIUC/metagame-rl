@@ -1666,3 +1666,95 @@ ruling, for every row that uses the head (M1, L2, F2):
 
 QV's offline EV gap (-0.076 against U1's MLP, which trained on those rollouts) has not met A240 note 4's 0.01
 condition, so QV waits for the larger data (the auditor, A240 note 9).
+
+### F.10 F0's read, and three corrections to F1's checks (research, 2026-12-05 22:02 CT). Status: all three approved with conditions (the auditor, A242's note labelled 22:10, verdicts in F1's and F1w's audit cells): A′'s turn-ending stratum binds, and a pass also needs the all-units D below 0 in sign; U1's re-measures (A′ at 3 times, E_self to +16) come before F1's stage-1 readout, and F1's training may launch now. F0's R-general-fails rests only on an underpowered (ii), so it reads as "(ii) unread", and F1w waits for U1's A′ at 3 times to still fail. The §F.7 read below became S5 (between, #1592) and S5b (proposed)
+
+**F0 reads R-general-fails** (`runs/F0/result.txt`, checksum 656ef97d6db9, written by `rl.f0_read` at 22:00:16 CT). All three
+pilots pass (i), (iii) and (iv) and fail (ii): A′ +0.0161 (SE 0.0112) for U1, +0.0032 (0.0113) for A150, −0.0137 (0.0141) for
+V-re. F1 runs, and F1w's gate is met. Three of the checks showed limits of their own, each with a correction for F1 and F1w:
+
+1. **(iv) T-bot can't discriminate.** Every pilot beats it 0.9640-0.9830, SimpleBot beats it too (T-bot's share 0.0640), and its
+   games end by deck-out 0.58-0.62: a bot that plays every legal Trainer, Bill and Oak included, decks itself out. U1's F0
+   value of 0.9640 (0.9520 to 0.9740) leaves F1's "above U1 by 2 SE" about 0.02 under the ceiling, which tests how well a
+   pilot exploits a bot that decks itself out. SimpleBot discriminates: U1 0.6060 (0.5750 to 0.6380), A150 0.6340, V-re 0.9030.
+   *Correction:* (iv) reads SimpleBot (at least 0.55 by 2 SE, and above U1's 0.6060 by 2 SE); T-bot stays beside as a
+   calibration line. For Evan's heuristic: "play the Trainers before attacking", taken literally, decks out in the untimed
+   game. The skill is which Trainers and when.
+2. **(ii) A′ is underpowered, not mis-specified.** 71-77% of its forced moves end the turn (pass or attack), so the Trainer
+   really is held that turn. On that stratum D is +0.0175 (SE 0.0137, n 214) for U1, +0.0112 (0.0140, 168) for A150 and
+   −0.0090 (0.0159, 166) for V-re. The rest (attach, Basic, retreat, Power, after which the Trainer can still be played later
+   in the turn: a reorder) has the same sign (research's tally by unit from `runs/F0/forced/*-A2-s1.json`, not the reader's
+   by-game SE). The per-play effects on file are 0.01-0.07 (P28, P31, P33), so an SE of 0.011-0.014 can't read −0.02.
+   *Correction:* A′ at 3 times the coin (0.019 to 0.057: about 650-840 units, SE about 0.007, estimate; 5-15 minutes a pilot
+   at F0's 109-294 s for 219-279 units), with the band read on the turn-ending stratum and all units beside. U1's reference
+   is re-measured the same way once.
+3. **E_self is censored at +8.** Every pilot's point sits on the grid's edge (U1 pooled +8.00, 95% +8.00 to +8.00), and the
+   mean score is still rising at +8 for all three. So "below U1's F0 E_self by 2 SE plus 0.56" compares against a bound
+   with no spread, and an F1 reading of +8 can't show a fall from +12. *Correction:* the E_self grid runs −4 … +16 by 2
+   (Haymaker has 43 non-Energy cards, so +16 builds; `rl/energy_bench.py:64`, rule "any"), and U1's F0 E_self is re-measured
+   on that grid (about 5 minutes, estimate, scaled from F0's 3 minutes at 7 levels).
+
+**A read for §F.7, before F1 trains.** V-re gets the most from its Trainers (ablation 0.9120) and races (its own mirror games
+end 0.770 by Prizes), yet prices the list +8 Energy heavy, with the gain carried by Prize games (share 1.09). So a pilot can
+use Trainers well enough to race and still want more Energy: "Trainer use is not the price" is already a live reading.
+There is also a caveat on E_self in a mirror: each side runs 4 Energy removal cards (Energy Removal 2, Super Energy Removal 2),
+so in the mirror extra Energy is armour whatever the skill, while the list was built for a field. If F1 learns Trainers
+and E_self stays heavy, the next row is E_self against the 24-list field under F1's pilot (the familiarity caveat applies),
+not a new learner.
+
+Sources: `runs/F0/result.txt` (above), `runs/F0/result_eself.txt` (checksum a69edae6e6d7), `runs/F0/result_play.txt`
+(checksum 0a7fc53a08fb), `env/p33_branch.js` lines 1-30 (A′ forces one decision, then the pilot plays greedy to the game's end),
+`rl/energy_bench.py` lines 64-99. No outside research.
+
+### F.11 Reviving zeroed moves on the mirror: a search target over every legal move (research, 2026-12-06 00:00 CT). Status: approved with four changes as row F3 (the auditor, A242 note 7, 00:01 CT), carried into the row: pair 2 starts from F1-P-s3's stage-2 or collapse checkpoint; S is timed on 2 iterations and each stage fits 30 minutes with its readout; launch through loop.py, one arm at a time when RAM is short; P-s2's own stage 3 (it rose on ablation and SimpleBot without Trainers) is read beside C, and SimpleBot alone is not revival. The clip-1 explanation of fact 5 is a strong reading, not yet shown. **Premise refuted at 00:52 CT 12-06 (#1614):** P-s2 revived its Trainers under plain PPO by stage 4 and passes all four tests (one seed), so "on-policy sampling can't find when to play a move it no longer samples" below is wrong for this bench. F3 is now priority 2 and reads as closing the search-policy gap (the auditor's reband)
+
+**What S6 showed** (#1603-#1605). Early near-random self-play on the mirror is a deck-out race. There every Trainer except
+Nightly Garbage Run loses, the deck-thinning ones most (Oak −0.31, Bill −0.10), and PPO drives them all under a tenth of
+their start rate by iteration 16 while entropy is still near its start. Afterwards the rare random-timed Trainer plays keep
+losing (games with 1-2 Bill or Oak plays win 0.18-0.31), so PPO's own samples never turn. Yet well-timed Trainers are worth a
+lot on this mirror (V-re's ablation 0.9120, F0), and P-s2's one-turn search prefers a Trainer at 0.3251 of decisions. The
+failure is therefore one of timing. On-policy sampling can't find when to play a move it no longer samples, and uniform
+exploration plays it at random moments, which S6 shows lose. An entropy floor would not have helped: the fall happened at
+high entropy.
+
+**From first principles.** A Trainer's worth depends on the state, so learning its timing needs evaluations of the move in
+the states where it is right. A one-turn search supplies exactly that. At a searched state it tries every legal move, plays
+greedy to the end of the turn and scores the line by the value there, read from the side to move. Under the untimed
+zero-sum payoff, minus the opponent's value at the opponent's decision is valid (`env/agents.js` 404-456; fact 12 left with
+the round rule). A soft target from those scores puts mass on Trainer plays in the states where the value rates them:
+exploration that depends on the state. This is charter T1 on the cleanest bench we have.
+
+**Parts.**
+
+| Part | Purpose | Shape and parameters | Cost |
+|---|---|---|---|
+| Start | Revival, not prevention | F1-P-s2's stage-2 checkpoint (`runs/F1/P-s2/model_st2.pt`, iteration 48: every Trainer at 0.000, its search prefers one at 0.3251), the same in both arms | none |
+| Control C | The concurrent baseline | P21's recipe continued on the mirror (PPO only), F1's league and checks | as F1, about 30 s an iteration |
+| Arm S | The search target | C plus P7b's probe target (`rl/p7b_train.py`, arm c5): probe-k 64, so every legal move is a candidate; target π × exp(clip(t, ±5)), t the candidate's paired difference on the shared re-deals over its SE (floor 0.01); the KL toward it on probe decisions at P7's probe share. The leaf is the pilot's own value from the side to move; the round-rule game's outcome head and seat leaf are dropped | the search's cost per probe, measured at stage 1; the probe share is set so S's collect time stays under twice C's |
+| Network | Unchanged | U1's architecture, 3,236,354 parameters, no new ones | as P |
+
+**Why clip 5 and not P7's original target.** C49-sd's target, π × exp(clip(·, ±1)), raises a move at most 2.7 times, so it can
+never lift a move at 0.0001: that alone explains why search-to-policy runs here could not revive zeroed plays (fact 5).
+exp(5) ≈ 148 lifts it to about 0.015 in one step, enough to give it samples, and the bound keeps a wrong value from
+rewriting the policy in one iteration (P7b's bounded step). A target free of π (softmax(q / τ)) is the variant if clip 5
+lifts nothing.
+
+**Cost per run** (estimate). Build: port P7b's c5 arm to P21's recipe with the value leaf (implementation's estimate). Run:
+stages of 24 iterations with F1's per-stage checks (§F.10's corrections), 4 stages at most (iterations 48-144), 2 seeds an
+arm, 4 runs, 2 at a time at about 12 GB a pilot (#1598). Wall time about 4-5 h if both pairs run, about 2 h for the first
+pair's two stages, which carry the first read.
+
+**Strongest alternatives.** (1) ε-uniform exploration (§M's X without the head). Second, because S6 shows random-timed
+Trainer plays lose; it is the variant if the search's preference proves wrong. (2) Prevention: practice that never passes
+through the deck-out race (snapshots that attack, or a value warm-up before the policy moves). Later, for training from
+scratch.
+
+**What would refute it.** S revives Trainer plays, but its ablation doesn't rise above C's and its SimpleBot share falls.
+Then the value's preference is wrong (P33's lesson on A150, here P-s2's A at −0.0462), and the lever is the value's data.
+Or S's Trainer shares stay under 0.01: the bounded step can't lift zeroed moves against PPO's push, and the π-free target
+is next.
+
+**Sources** (read): `runs/S6/result.txt` and `result_st2.txt`; #1599; `rl/p7_train.py` lines 1-31 (the four targets);
+`rl/p7b_train.py` lines 1-25 (arms 0p, c20, c5); `env/agents.js` 404-456 as quoted in #1532. Archive: charter fact 5
+(#103, #105, #106, C137, C49's soft targets); P7 and P7b (old clock, between; P7b's counts within about a card of A150, #1481);
+P7e (the spread on every searched decision, #1482); D8o (#1522: search over U1 does not move the price). No outside research.
