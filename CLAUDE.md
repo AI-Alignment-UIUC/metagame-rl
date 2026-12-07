@@ -1,5 +1,18 @@
 # Notes for Claude
 
+## Start here (relaunch, 2026-11-29)
+
+`notes/charter.md` governs: read it in full at session start. Evan cleared the queue on 2026-11-29
+(`notes/evan-requests.md` row 125). `notes/archive/`, `notes/scripts-archive/` and `runs/archive-2026-11/` hold
+everything before the relaunch (see `notes/archive/README.md`): evidence to cite, never work to resume.
+
+- Experiments are rows of `notes/plan.csv`: one varied setting, bands and a stop rule written before launch,
+  stages of at most 30 minutes, 2 seeds, a concurrent control. Results go into the row as a script printed them.
+- Verify before building: a result rests on a component only after its check passed since the relaunch.
+- New model designs go in `notes/design.md` for the auditor's review before they are built.
+- `rl/metagame.py` and `rl/train.py` are legacy: add no flags to them; new benches are small new modules.
+- The log is volume 2 (`notes/progress-log.md`, from #1171); volume 1 is `notes/archive/progress-log-0001-1170.md`.
+
 ## Progress log and README status
 
 Whenever you finish a todo (a task, a plan step, or anything checked off in a todo list), do
@@ -36,7 +49,7 @@ delete past entries; if one was wrong, add a new entry that corrects it.
   summarizes those 8 bullets. Do the same at any height that reaches 8.
 - **When a milestone finishes:** also mark its heading in the Plan "— ✅ done", as A0 is.
 - **Where things stand:** recompose from the Earlier work bullets plus Recent.
-- **Next:** the next 3–6 todos in order. Build it from the plan (A1.2, A2, …) and the **Next**
+- **Next:** the next 3–6 todos in order. Build it from `notes/plan.csv` and the **Next**
   and **Found** lines of recent log entries. Next is rebuilt each time, not summarized.
 - Set the *Updated* date to today.
 
@@ -50,7 +63,7 @@ delete past entries; if one was wrong, add a new entry that corrects it.
   block summary even if no single entry made it look important.
 - *Lists instead of summaries.* Summaries say what the work adds up to, not a list of events.
 
-Edit these files only; don't commit or push unless asked.
+Commit automatically (Evan, 2026-12-04, requests row 141); push at milestones.
 
 ## Submodule
 
@@ -77,12 +90,15 @@ keep training and eval jobs at about **80% of the machine at most**. `rl/limits.
 
 ## Unattended loop
 
-`notes/scripts/loop.py` (log #176) runs the method while nobody is here. The `metagame-loop` scheduled task keeps a
-supervisor alive that keeps the PC awake and starts a fresh, short `claude -p` round (`notes/round.md`) when a run
-ends or reaches a look, a slot frees, RAM runs low, or 4 hours pass, at most 20 rounds a day (log #232).
+`notes/scripts/loop.py` (log #176) keeps the plan moving while nobody is here. The `metagame-loop` scheduled task
+keeps a supervisor alive that keeps the PC awake and starts a fresh, short `claude -p` round (`notes/round.md`) when a
+run ends or reaches a look, a slot frees, RAM runs low, or 4 hours pass, at most 20 rounds a day (log #232). Since the
+relaunch a round only logs ended runs, applies stop rules and launches plan rows marked `ready` or `approved`; it
+designs nothing.
 
-- Every run starts through `loop.py launch`, in interactive sessions too: it applies the method's launch rules and
-  detaches the run, so it outlives the session that started it.
+- Every run starts through `loop.py launch`, in interactive sessions too: it checks slots, free RAM and GPU memory,
+  wants the row's record (bands and stop rule) written first, and detaches the run, so it outlives the session that
+  started it.
 - An interactive session pauses the rounds by itself (a hook touches `runs/loop/seen`; no round starts within 45
   minutes of it). `loop.py pause [hours]`, `resume`, `disable` and `enable` switch it by hand, never from a round;
   `loop.py state` shows what it sees.
@@ -91,15 +107,13 @@ ends or reaches a look, a slot frees, RAM runs low, or 4 hours pass, at most 20 
 
 ## The three agents
 
-`notes/scripts/agents.py` (log #289, #318) opens Evan's implementation, auditing and research agents, each fresh in its
-own window with a standing brief; they rebuild state from the log, audits, requests and run records. `runs/GPU-PAUSE`
-pauses GPU work while Evan games (nothing new starts; checkpointing arms save and exit at their next iteration).
+`notes/scripts/agents.py` (log #289, #318; briefs rewritten at the relaunch, #1172) opens Evan's implementation,
+auditing and research agents, each fresh in its own window with a standing brief; they rebuild state from the
+charter, the plan, the log, the audits and the requests. `runs/GPU-PAUSE` pauses GPU work while Evan games (nothing
+new starts; checkpointing arms save and exit at their next iteration); only his word creates or removes it.
 
-## Autoresearch loop (`ar/`)
+## Autoresearch loop (`ar/`), archived
 
-`ar/` (log #236; its own local git repo, never pushed, excluded here) is a Karpathy-style loop: an agent edits only
-`ar/train.py`, and `ar/fixed.py` trains it for 5 minutes from the C49-sd start, scores it on the human lists' Trainers
-against basic Energy (M, with a guard against weaker play), and keeps or resets the commit. `ar/drive.py` runs it
-unattended on Evan's plan login; creating `ar/STOP` stops it after the current experiment. Its runs start through
-`ar/fixed.py`, which checks the GPU and its frozen hashes itself, not through `loop.py launch`; keep `loop.py` paused
-while it runs. A change to `ar/fixed.py`, `rl/`, `env/` or the engine build means a new `--setup` and `--calibrate`.
+The 5-minute Karpathy-style loop of log #236 was paused from 10-26 and moved to `runs/archive-2026-11/ar/` at the
+relaunch (its own local git repo; its helper scripts are in `notes/scripts-archive/`). To bring it back, move it to
+`ar/` and redo `fixed.py --setup` and `--calibrate`.

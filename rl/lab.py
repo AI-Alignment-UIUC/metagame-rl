@@ -347,7 +347,7 @@ def puzzle_rates(rows: list) -> dict:
 
 def run_s1(ckpt: Path, tag: str, s: dict) -> dict:
     """Stage 1's pilot competence (notes/plan-rediscovery.md; evaluation only): the Trainer-value panel on the archived
-    lists (each group of Trainers against a copy with that group replaced by basic Energy, notes/scripts/trainer_value.py)
+    lists (each group of Trainers against a copy with that group replaced by basic Energy, notes/scripts-archive/trainer_value.py)
     and the win-this-turn puzzles, greedy; "s1" is the mean of search, disrupt, tempo, Trainer-first and PlusPower."""
     out = LAB / "tmp" / f"s1_{tag}.json"
     if out.exists():
@@ -356,7 +356,7 @@ def run_s1(ckpt: Path, tag: str, s: dict) -> dict:
     tv, onnx, pz = LAB / "tmp" / f"tv_{tag}.json", LAB / "tmp" / f"s1_{tag}.onnx", LAB / "tmp" / f"pz_{tag}.json"
     env = {**os.environ, "PYTHONPATH": "."}
     with open(LAB / "eval.log", "a", encoding="utf-8") as f:
-        rc1 = subprocess.run([PY, "notes/scripts/trainer_value.py", "--decks", "archived", "--players", rel(ckpt),
+        rc1 = subprocess.run([PY, "notes/scripts-archive/trainer_value.py", "--decks", "archived", "--players", rel(ckpt),
                               "--groups", "search", "disrupt", "tempo", "--games", str(s["s1_games"]),
                               "--workers", str(s["workers"]), "--out", rel(tv)], cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
         rc2 = subprocess.run([PY, "-c", "import sys; from rl.gpu_matrix import load_policy; from rl.train import export_policy; "

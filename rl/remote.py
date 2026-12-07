@@ -72,8 +72,10 @@ def unpack_arrays(buf: bytes):
 
 
 class RemotePool:
-    def __init__(self, n: int):
-        self.procs = [subprocess.Popen(["node", str(ROOT / "env" / "remote_worker.js")], cwd=ROOT,
+    def __init__(self, n: int, script: str = "env/remote_worker.js"):
+        # script: the worker to start; a bench may name one that installs log-only hooks and then runs remote_worker.js
+        # (plan row P1's env/tools/goldfish_worker.js). The default is unchanged.
+        self.procs = [subprocess.Popen(["node", str(ROOT / script)], cwd=ROOT,
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) for _ in range(n)]
         self.q = queue.Queue()
         self.mem = {}           # (worker, key) -> memory state of a pilot with memory (token_model memory_step)
@@ -150,7 +152,9 @@ class RemotePool:
         self._serve_batches(requests, models, device)
         if t0 is not None:                     # the responses are already sent: the workers play on meanwhile
             torch.cuda.synchronize()
-            time.sleep((time.perf_counter() - t0) * pace)
+            # capped at 1 s: a batch takes milliseconds, but a process suspended mid-batch (a pause) would otherwise rest
+            # pace x the whole suspension (E-b1, 12-05: about 2 hours after an 8-hour suspend)
+            time.sleep(min((time.perf_counter() - t0) * pace, 1.0))
 
     @torch.no_grad()
     def _serve_batches(self, requests, models, device):
@@ -188,6 +192,9 @@ class RemotePool:
                     logits, value = model(*inputs)
             else:
                 logits, value = model(cat("obs").view(B, -1))
+            other = None                       # V4 (rl/outcome_head.py): a model with an outcome head returns value [B, 2], the
+            if value.dim() == 2:               # mover's own expected points and the other seat's; the workers get both
+                value, other = value[:, 0], value[:, 1].float().cpu().numpy()
             rows, cols, row = [], [], 0
             for _, h, a in group:
                 rows.append(np.repeat(np.arange(h["n"]) + row, np.diff(a["legal_offsets"])))
@@ -219,6 +226,8 @@ class RemotePool:
             for (i, h, _), n in zip(group, ns):
                 sl = slice(start, start + n)
                 extra = [("top", top[sl].reshape(-1)), ("top_lp", top_lp[sl].reshape(-1))] if h.get("topk") else []
+                if other is not None:
+                    extra = extra + [("value_other", other[sl])]
                 self._send(i, RESPONSE, pack_arrays({"id": h["id"], "n": n, **({"k": K} if extra else {})},
                                                     [("action", action[sl]), ("logp", logp[sl]), ("value", value[sl]),
                                                      ("sampled", sampled[sl])] + extra))

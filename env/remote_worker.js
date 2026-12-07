@@ -35,7 +35,11 @@ const { Encoder } = require('./encode.js');
 const { TokenEncoder, PRIZE_GLOB } = require('./tokens.js');
 const { Runner, packRollout } = require('./runner.js');
 const { archivedDecks } = require('./decks.js');
-const { SimpleBotAgent, PolicySearchAgent } = require('./agents.js');
+const { SimpleBotAgent, TBotAgent, PolicySearchAgent } =require('./agents.js');
+const { trainerCheck } = require('./trainer_check.js');
+const { stateDump } = require('./state_dump.js');
+const { trainerSearch } = require('./trainer_search.js');
+const { p33Branch } = require('./p33_branch.js');
 const { Rng } = require('./rng.js');
 const F = require('./framing.js');
 
@@ -144,8 +148,12 @@ class RemotePilot {
 
   evaluate(batch, k = this.k) {
     if (!this.agents.has(k)) this.agents.set(k, new RemoteAgent(this.slot, 'tokens', true, k));
-    return this.agents.get(k).act(batch).then(out => out.map(o => ({
-      order: [o.action, ...(o.top || []).filter(a => a !== o.action)], best: o.action, value: o.value })));
+    return this.agents.get(k).act(batch).then(out => out.map(o => {
+      const order = [o.action, ...(o.top || []).filter(a => a !== o.action)];
+      const lpOf = o.top && o.topLp && o.top.length === o.topLp.length ? new Map(o.top.map((a, i) => [a, o.topLp[i]])) : null;   // P3: lp, in order's order
+      return { order, best: o.action, value: o.value, ...(lpOf ? { lp: order.map(a => lpOf.get(a)) } : {}),
+               ...(o.valueOther !== undefined ? { valueOther: o.valueOther } : {}) };   // V4: the other seat's points, from an outcome head
+    }));
   }
 }
 
@@ -156,9 +164,10 @@ class RemotePilot {
 // per copy the decision's transition index, the moves searched and each copy's score (undefined without cmd.probe).
 function probeCatch(cmd, enc) {
   const probe = cmd.probe || null;
-  if (!probe) return { onDecision: null, search: async () => undefined };
+  if (!probe) return { onDecision: null, search: async () => undefined, leafStats: () => null };
   const prng = new Rng((cmd.seed ^ 0x2545f491) >>> 0);
   const caught = [];
+  let leaf = null;
   const onDecision = (s, answer, k) => {
     if (k < 0 || s.t.legal.length < 2) return;
     const g = s.env.game;
@@ -180,9 +189,14 @@ function probeCatch(cmd, enc) {
     });
     const S = new PolicySearchAgent(new RemotePilot(0, probe.k || 4), enc, { k: probe.k || 4, dets: probe.dets || 4,
       maxSteps: probe.maxSteps || 40, seed: (probe.seed || 0) ^ cmd.seed, crn: true, keepLines: true,
+      // probe.leaf (opt-in; plan row P7): the search's leaf, 'seat' for V4's fix (env/agents.js); without it the default, as before
+      ...(probe.leaf ? { leaf: probe.leaf } : {}),
       followups: (probe.followups && probe.followups.n) || 1 });
     const res = [];
     for (let i = 0; i < items.length; i += 32) res.push(...await S.act(items.slice(i, i + 32)));
+    // probe.leaf (P7): the search's own counts, so a run shows its leaf was used (decisions scored under both leaves, and
+    // those where the old leaf would have chosen another move)
+    if (probe.leaf) leaf = { searches: S.stats.searches, both: S.stats.leafBoth, differ: S.stats.leafDiffer };
     if (probe.log) {                                 // C137 (log only): per probe, the top-1 and best-scored moves by key and the margin
       const mean = s => { const v = (s || []).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       fs.appendFileSync(probe.log, res.map((r, i) => {
@@ -200,7 +214,7 @@ function probeCatch(cmd, enc) {
     }
     return caught.map((c, i) => ({ k: c.k, cands: res[i].cands || null, scores: res[i].scores || null })).filter(p => p.cands);
   };
-  return { onDecision, search };
+  return { onDecision, search, leafStats: () => leaf };
 }
 
 // BENCH-P5 (runs/probe/BENCH/P5/record.md; cmd.ppBranch, off: nothing runs): at the learner's main-phase decisions with a
@@ -400,7 +414,9 @@ async function collect(cmd) {
   const onDecision2 = !tr ? onDecision1 : (s, answer, k) => { if (onDecision1) onDecision1(s, answer, k); tr.onDecision(s, answer, k); };
   const ko = cmd.koMath ? koCatch(cmd) : null;      // C110
   const onDecision = !ko ? onDecision2 : (s, answer, k) => { if (onDecision2) onDecision2(s, answer, k); ko.onDecision(s, answer, k); };
-  const out = await runner.run(nextJob, agents, { record: new Set(['learner']), onDecision });
+  const tc = cmd.trainerCheck ? trainerCheck(cmd, tokens) : null;      // P25 (env/trainer_check.js)
+  const onDecisionT = !tc ? onDecision : (s, answer, k) => { if (onDecision) onDecision(s, answer, k); tc.onDecision(s, answer, k); };
+  const out = await runner.run(nextJob, agents, { record: new Set(['learner']), onDecision: onDecisionT });
   const probes = await pc.search();
   const ppBranch = pp ? await pp.search() : null;
   const trBranch = tr ? await tr.search() : null;
@@ -408,7 +424,543 @@ async function collect(cmd) {
   const results = out.results.map(r => ({ id: r.id, winner: r.winner, ending: r.ending, seats: r.seats, decks: r.decks, steps: r.steps, error: r.error,
                                           ...(cmd.roundTurns ? { turns: r.turns, roundT: r.roundT } : {}) }));
   return { ok: true, out: cmd.out, transitions: out.rec.action.length, games: out.stats.games, seconds: (Date.now() - t0) / 1000, results,
-           ...(probes ? { probes } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}) };
+           ...(probes ? { probes } : {}), ...(pc.leafStats() ? { probeLeaf: pc.leafStats() } : {}), ...(tcounts ? { trainerCounts: tcounts } : {}), ...(ppBranch ? { ppBranch } : {}), ...(trBranch ? { trBranch } : {}), ...(ko ? { koMath: ko.rows } : {}), ...(tc ? { trainerCheck: tc.result() } : {}) };
+}
+
+// P24 (plan row P24, rl/p24_bench.py; cmd.holdBranch = { pThin, pHold, dets, seed, [max], [check] }, off: nothing runs; evaluation
+// only, deck counts only): at the job seat's main-phase decisions with a deck of 7 cards or fewer and both a thinning option
+// (one after which its own deck is smaller, labelled as P23 does) and a non-thinning one legal, a copy of the game is caught
+// (a coin seeded by the game and step keeps pThin of the thinned decisions, where the pilot's choice thins, and pHold of the held
+// ones). play() then plays a_t (the pilot's best thinning option) and a_h (its best other option) on `dets` common re-deals each
+// (the clone with the seat as viewer, one seed per decision and re-deal), greedy on both seats to the end of the game, and reads
+// per line Q (win 1, loss 0, draw or cut 0.5), Q_train (a deck-out win 0.5), the pilot's value at the seat's next asked
+// decision ((v + 1) / 2, the final Q_train if the game ends first) and, on the a_h line, tie: whether the seat's first
+// qualifying main-phase decision of its next turn thins. check = n: the first n caught decisions are also tested (see play()).
+const deckCount = (g, seat) => g.state.players.find(p => p.id === seat).deck.cards.length;
+
+// Each legal option of g's decision played on a clone (the seat's prompts answered 0 within the turn): { thin, keep, errors },
+// the option keys after which the seat's deck is smaller, and the others.
+function thinLabels(g, seat, deck, turn) {
+  const thin = new Set(), keep = new Set();
+  let errors = 0;
+  for (const o of g.decision().options) {
+    try {
+      const g2 = g.clone(), i2 = g2.decision().options.findIndex(x => x.key === o.key);
+      g2.step(i2);
+      for (let n = 0; n < 50 && !g2.done; n++) {
+        const d2 = g2.decision();
+        if (!d2 || !d2.prompt || d2.playerId !== seat || g2.state.turn !== turn) break;
+        g2.step(0);
+      }
+      (deckCount(g2, seat) < deck ? thin : keep).add(o.key);
+    } catch (e) { errors++; }
+  }
+  return { thin, keep, errors };
+}
+
+// What the seat can see of g (zone sizes, its own hand, boards, discards, prize counts) and, apart, the hidden order (its own
+// deck and prizes, the other seat's hand, deck and prizes), both as strings, for the re-deal check.
+function seenAndHidden(g, seat) {
+  const nm = z => z.cards.map(c => c.fullName);
+  const seen = [], hidden = [];
+  for (const p of g.state.players) {
+    seen.push([p.id, p.deck.cards.length, p.hand.cards.length, p.prizes.map(z => z.cards.length), nm(p.discard),
+      [p.active, ...p.bench].map(s => [nm(s.pokemons), nm(s.energies), nm(s.trainers)]), p.id === seat ? nm(p.hand) : null]);
+    hidden.push(nm(p.deck), p.prizes.flatMap(nm), p.id === seat ? [] : nm(p.hand));
+  }
+  return { seen: JSON.stringify(seen), hidden: JSON.stringify(hidden) };
+}
+
+function holdCatch(cmd, bySeed) {
+  const hb = cmd.holdBranch, caught = [], eligible = { thinned: 0, held: 0 };
+  const redeal = (c, r) => (hb.seed ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b) ^ Math.imul(r + 1, 0xc2b2ae35)) >>> 0;
+  const onDecision = (s, answer) => {
+    const g = s.env.game, seat = bySeed.get(s.job.seed).iSeat;
+    if (s.t.playerId !== seat || g.decision().prompt || s.t.legal.length < 2 || !answer.top) return;
+    const deck = deckCount(g, seat), turn = g.state.turn;
+    if (deck > 7) return;
+    const { thin, keep } = thinLabels(g, seat, deck, turn);
+    if (!thin.size || !keep.size) return;
+    const opts = s.env.current.options, chosen = opts[answer.action].key, kind = thin.has(chosen) ? 'thinned' : 'held';
+    eligible[kind]++;
+    const coin = new Rng((hb.seed ^ 0x2545f491 ^ Math.imul(s.job.seed, 0x9e3779b1) ^ Math.imul(g.steps + 1, 0x85ebca6b)) >>> 0).float();
+    if (coin >= (kind === 'thinned' ? hb.pThin : hb.pHold) || (hb.max && caught.length >= hb.max)) return;
+    const rank = answer.top.filter(a => a >= 0).map(a => opts[a].key);
+    const aT = rank.find(k => thin.has(k)), aH = rank.find(k => keep.has(k));
+    if (aT === undefined || aH === undefined) return;
+    caught.push({ seed: s.job.seed, seat, turn, step: g.steps, kind, deck, chosen, aT, aH, game: g.clone(), decklists: s.env.decklists });
+  };
+  // Plays lines [{ c (a caught decision), key, seed (the re-deal's, null: none), tie }] in one batched Runner run; one row per line.
+  const run = async (lines, agents, name, enc) => {
+    const rows = lines.map(() => ({}));
+    let q = 0;
+    const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: 1 });
+    const onDec = (s, answer) => {
+      const L = lines[s.job.tag], g = s.env.game, row = rows[s.job.tag];
+      if (s.t.playerId !== L.c.seat) return;
+      if (row.v === undefined) row.v = (answer.value + 1) / 2;                 // the seat's first asked decision after the option
+      if (L.tie && row.tie === undefined && !g.decision().prompt && g.state.turn > L.c.turn) {
+        if (row.tieTurn === undefined) row.tieTurn = g.state.turn;             // the seat's next turn with a main-phase decision
+        if (g.state.turn === row.tieTurn && s.t.legal.length >= 2 && deckCount(g, L.c.seat) <= 7) {
+          const { thin, keep } = thinLabels(g, L.c.seat, deckCount(g, L.c.seat), g.state.turn);
+          if (thin.size && keep.size) row.tie = thin.has(s.env.current.options[answer.action].key) ? 1 : 0;
+        }
+      }
+    };
+    const out = await runner.run(() => {
+      if (q >= lines.length) return null;
+      const i = q++, L = lines[i];
+      return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, first: L.key,
+               fromGame: () => L.seed === null ? L.c.game.clone() : L.c.game.clone(new Rng(L.seed), L.c.seat) };
+    }, agents, { onDecision: onDec });
+    for (const r of out.results) {
+      const L = lines[r.tag], row = rows[r.tag], w = r.winner, me = L.c.seat;
+      row.w = w; row.ending = r.ending; row.error = r.error || null;
+      row.q = w === me ? 1 : w === 1 || w === 2 ? 0 : 0.5;
+      row.qt = w === me ? (r.ending === 'deck-out' ? 0.5 : 1) : w === 1 || w === 2 ? 0 : 0.5;
+      if (row.v === undefined) row.v = row.qt;                                 // the game ended before the seat was asked
+    }
+    return rows;
+  };
+  // Returns { eligible, caught, rows: [{ seed, seat, turn, kind, deck, aT, aH, q: {t, h}, qt, v (8 values each, null where a line
+  // errored or the option was not on offer in a re-deal), tie (the a_h lines'), errors }], seconds, [check] }. With hb.check the
+  // first hb.check caught decisions also give: (a) per re-deal, whether the seat's seen fields differ from the true state's
+  // (they must not) and whether the hidden order does (it should); (b) the chosen option played on a plain clone through the
+  // Runner against the actual game's winner and ending (finals: seed -> { winner, ending }).
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now();
+    const lines = [];
+    caught.forEach((c, ci) => { for (const o of ['t', 'h']) for (let r = 0; r < hb.dets; r++) lines.push({ c, ci, o, r, key: o === 't' ? c.aT : c.aH, seed: redeal(c, r), tie: o === 'h' }); });
+    const res = lines.length ? await run(lines, agents, name, enc) : [];
+    const rows = caught.map((c, ci) => {
+      const m = { seed: c.seed, seat: c.seat, turn: c.turn, kind: c.kind, deck: c.deck, aT: c.aT, aH: c.aH, q: { t: [], h: [] }, qt: { t: [], h: [] },
+                  v: { t: [], h: [] }, tie: [], errors: 0 };
+      lines.forEach((L, li) => {
+        if (L.ci !== ci) return;
+        const x = res[li], bad = !!x.error;
+        m.errors += bad;
+        m.q[L.o][L.r] = bad ? null : x.q; m.qt[L.o][L.r] = bad ? null : x.qt; m.v[L.o][L.r] = bad ? null : +x.v.toFixed(5);
+        if (L.o === 'h') m.tie[L.r] = bad || x.tie === undefined ? null : x.tie;
+      });
+      return m;
+    });
+    let check;
+    if (hb.check) {
+      const cs = caught.slice(0, hb.check), a = { n: cs.length, redeals: 0, seenDiff: 0, hiddenChanged: 0 };
+      for (const c of cs) {
+        const base = seenAndHidden(c.game, c.seat);
+        for (let r = 0; r < hb.dets; r++) {
+          const d = seenAndHidden(c.game.clone(new Rng(redeal(c, r)), c.seat), c.seat);
+          a.redeals++; a.seenDiff += d.seen !== base.seen; a.hiddenChanged += d.hidden !== base.hidden;
+        }
+      }
+      const ls = cs.map(c => ({ c, key: c.chosen, seed: null, tie: false }));
+      const rs = ls.length ? await run(ls, agents, name, enc) : [];
+      const b = { n: cs.length, match: 0, errors: 0, bad: [] };
+      rs.forEach((x, i) => {
+        const f = finals.get(cs[i].seed);
+        b.errors += !!x.error;
+        if (!x.error && f && x.w === f.winner && x.ending === f.ending) b.match++;
+        else b.bad.push({ seed: cs[i].seed, step: cs[i].step, line: [x.w, x.ending, x.error], actual: f ? [f.winner, f.ending] : null });
+      });
+      check = { a, b };
+    }
+    return { eligible, caught: caught.length, rows, seconds: (Date.now() - t0) / 1000, ...(check ? { check } : {}) };
+  };
+  return { onDecision, play };
+}
+
+// P28 (plan row P28, rl/p28_bench.py; cmd.csBranch = { p, dets, selDets, seed, [max], [check] }, off: nothing runs; evaluation only):
+// at the job seat's main-phase decisions where playing Computer Search (an option key starting "trainer|Computer Search") is legal,
+// a copy is caught (a seeded coin keeps a share p). play() then plays, on `dets` evaluation re-deals shared by the branches
+// (Game.clone with the seat as viewer, one seed per decision and re-deal; greedy on both seats to the game's end through the Runner):
+//   n: the policy's own choice (only where it is not Computer Search); b: Computer Search with the policy's own discard and search picks;
+//   v: Computer Search with the value's best picks. The value's picks are chosen on `selDets` selection re-deals, whose seeds are odd
+//   where the evaluation seeds are even (never equal). Factorized: each discard pair (with the pilot answering the search), then each
+//   search target (with the policy's own discard pair), scored by the value at the seat's next asked main-phase decision, (v + 1) / 2,
+//   averaged over the selection re-deals; the best of each. A chosen target missing from the deck in an evaluation re-deal falls back
+//   to the pilot's own search answer there (counted). The lines are forced by stepping option keys on the re-dealt clone before the
+//   Runner takes it (fromGame). Returns { eligible, caught, rows, seconds, [check] }; one row per caught decision:
+//   { seed, seat, turn, step, group ('cs': the policy chose it, 'other'), chosen, own: { discard, search }, val: { discard, search },
+//     q: { n, b, v } (8 payoffs each, null where a line errored; n null in the 'cs' group), fallbacks, errors (evaluation lines),
+//     selErrors, pairs, targets (scored) }. cmd.csBranch.check = n: also, for the first n decisions, the chosen option on a plain clone
+//   against the replay's winner and ending, and every decision's evaluation and selection seeds for any equal pair.
+const CS_KEY = k => k.startsWith('trainer|Computer Search');
+const stepKey = (g, key) => {
+  const d = g.decision(), i = d ? d.options.findIndex(o => o.key === key) : -1;
+  if (i < 0) throw new Error('option ' + key + ' not on offer');
+  g.step(i);
+  if (g.error) throw g.error;
+};
+const hasKey = (g, key) => { const d = g.decision(); return !!d && d.options.some(o => o.key === key); };
+const pickKeys = g => g.decision().options.filter(o => o.key.startsWith('pick|')).map(o => o.key);
+
+function csCatch(cmd, bySeed) {
+  const cb = cmd.csBranch, caught = [], eligible = { cs: 0, other: 0 };
+  const mix = (c, salt, r) => (cb.seed ^ salt ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b) ^ Math.imul(r + 1, 0xc2b2ae35)) >>> 0;
+  const evalSeed = (c, r) => (mix(c, 0x28e1, r) & 0xfffffffe) >>> 0;      // even
+  const selSeed = (c, r) => (mix(c, 0x5e1a, r) | 1) >>> 0;                // odd
+  const onDecision = (s, answer) => {
+    const g = s.env.game, seat = bySeed.get(s.job.seed).iSeat;
+    if (s.t.playerId !== seat || g.decision().prompt || s.t.legal.length < 2) return;
+    const opts = s.env.current.options, cs = s.t.legal.map(a => opts[a].key).find(CS_KEY);
+    if (cs === undefined) return;
+    const chosen = opts[answer.action].key, group = CS_KEY(chosen) ? 'cs' : 'other';
+    eligible[group]++;
+    const coin = new Rng((cb.seed ^ 0x2545f491 ^ Math.imul(s.job.seed, 0x9e3779b1) ^ Math.imul(g.steps + 1, 0x85ebca6b)) >>> 0).float();
+    if (coin >= cb.p || (cb.max && caught.length >= cb.max)) return;
+    caught.push({ seed: s.job.seed, seat, turn: g.state.turn, step: g.steps, group, chosen, cs, game: g.clone(), decklists: s.env.decklists });
+  };
+  // Plays lines [{ c, build () -> a Game (throws: the line is an error), stop (stop at the seat's next main-phase decision), onStop }]
+  // in one batched Runner run; one row per line: error, q (a game played out), v ((value + 1) / 2 at the stop; q if the game ended first).
+  const run = async (lines, agents, name, enc) => {
+    const rows = lines.map(() => ({ error: null }));
+    let q = 0;
+    const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: 1 });
+    const out = await runner.run(() => {
+      while (q < lines.length) {
+        const i = q++, L = lines[i];
+        try {
+          const g = L.build();
+          return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, fromGame: () => g,
+                   ...(L.stop ? { stopAtMain: L.c.seat, onStop: s => { if (L.onStop) L.onStop(s, rows[i]); } } : {}) };
+        } catch (e) { rows[i].error = String(e.message || e); }
+      }
+      return null;
+    }, agents, {});
+    for (const r of out.results) {
+      const row = rows[r.tag], w = r.winner, me = lines[r.tag].c.seat;
+      row.error = r.error || null;
+      row.w = w; row.ending = r.ending;
+      row.q = w === me ? 1 : w === 1 || w === 2 ? 0 : 0.5;
+      row.v = r.stopped ? (r.stopped.value + 1) / 2 : row.q;
+    }
+    return rows;
+  };
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now(), nE = cb.dets, nS = cb.selDets;
+    const rows = caught.map(c => ({ seed: c.seed, seat: c.seat, turn: c.turn, step: c.step, group: c.group, chosen: c.chosen, own: null, val: null,
+      q: { n: null, b: [], v: [] }, fallbacks: 0, errors: 0, selErrors: 0, pairs: 0, targets: 0 }));
+    // Stage 1: the policy's own picks at the true state: the card played, the pilot answering, stopped at the next main-phase decision.
+    const own = await run(caught.map(c => ({ c, stop: true,
+      build: () => { const g = c.game.clone(); c.h0 = g.history.length; stepKey(g, c.cs); return g; },
+      onStop: (s, row) => {
+        const ks = s.env.game.history.slice(c.h0 + 1).filter(e => e.p === c.seat && e.pr).map(e => e.k);
+        const part = [[]];
+        for (const k of ks) { if (k === 'done') part.push([]); else if (k.startsWith('pick|')) part[part.length - 1].push(k); }
+        row.picks = { discard: part[0], search: part[1] && part[1].length ? part[1][0] : null, cancelled: ks.includes('cancel') };
+      } })), agents, name, enc);
+    const live = [];
+    caught.forEach((c, ci) => {
+      const o = own[ci].picks;
+      if (own[ci].error || !o || o.cancelled || o.discard.length !== 2 || !o.search) { rows[ci].errors++; return; }
+      rows[ci].own = { discard: o.discard, search: o.search };
+      live.push(ci);
+    });
+    // Stage 2: the selection lines (pairs with the pilot's own search answer; targets with the policy's own discard pair).
+    const sel = [];
+    for (const ci of live) {
+      const c = caught[ci], D0 = rows[ci].own.discard;
+      const pairs = new Map();
+      try {
+        const g0 = c.game.clone();
+        stepKey(g0, c.cs);
+        for (const X of pickKeys(g0)) {
+          const g1 = c.game.clone();
+          stepKey(g1, c.cs); stepKey(g1, X);
+          for (const Y of pickKeys(g1)) { const p = [X, Y].sort(); pairs.set(p.join('~'), p); }
+        }
+        pairs.set(D0.slice().sort().join('~'), D0.slice().sort());
+      } catch (e) { rows[ci].selErrors++; }
+      const P = [...pairs.values()], T = new Map();
+      const base = r => { const g = c.game.clone(new Rng(selSeed(c, r)), c.seat); stepKey(g, c.cs); return g; };
+      for (let r = 0; r < nS; r++) {
+        for (const p of P) sel.push({ c, ci, kind: 'pair', key: p.join('~'), r, stop: true, build: () => { const g = base(r); p.forEach(k => stepKey(g, k)); stepKey(g, 'done'); return g; } });
+        try {
+          const g = base(r);
+          D0.forEach(k => stepKey(g, k)); stepKey(g, 'done');
+          for (const t of pickKeys(g)) T.set(t, 1);
+          for (const t of pickKeys(g)) sel.push({ c, ci, kind: 'target', key: t, r, stop: true,
+            build: () => { const g2 = base(r); D0.forEach(k => stepKey(g2, k)); stepKey(g2, 'done'); stepKey(g2, t); stepKey(g2, 'done'); return g2; } });
+        } catch (e) { rows[ci].selErrors++; }
+      }
+    }
+    const sres = sel.length ? await run(sel, agents, name, enc) : [];
+    const score = new Map();                       // ci -> { pair: Map(key -> [v]), target: Map(key -> [v]) }
+    sel.forEach((L, li) => {
+      const x = sres[li], S = score.get(L.ci) || score.set(L.ci, { pair: new Map(), target: new Map() }).get(L.ci), m = S[L.kind];
+      if (x.error) { if (L.kind === 'target' || !/not on offer/.test(x.error)) rows[L.ci].selErrors++; return; }
+      if (!m.has(L.key)) m.set(L.key, []);
+      m.get(L.key).push(x.v);
+    });
+    const best = (m, ownKey) => {                   // the highest mean; the policy's own on a tie
+      let bk = null, bv = -Infinity;
+      const mean = a => a.reduce((u, v) => u + v, 0) / a.length;
+      for (const [k, a] of m) if (mean(a) > bv + 1e-9 || (k === ownKey && mean(a) >= bv - 1e-9)) { bk = k; bv = mean(a); }
+      return bk;
+    };
+    for (const ci of live) {
+      const S = score.get(ci), r = rows[ci];
+      if (!S || !S.pair.size || !S.target.size) { r.val = null; continue; }
+      r.pairs = S.pair.size; r.targets = S.target.size;
+      const own = r.own;
+      const bp = best(S.pair, own.discard.slice().sort().join('~'));
+      r.val = { discard: bp.split('~'), search: best(S.target, own.search) };
+    }
+    // Stage 3: the branches on the evaluation re-deals, to the game's end.
+    const lines = [];
+    for (const ci of live) {
+      const c = caught[ci], r = rows[ci];
+      if (!r.val) { r.errors++; continue; }
+      for (let d = 0; d < nE; d++) {
+        const base = () => c.game.clone(new Rng(evalSeed(c, d)), c.seat);
+        if (c.group === 'other') lines.push({ c, ci, o: 'n', d, build: () => { const g = base(); stepKey(g, c.chosen); return g; } });
+        lines.push({ c, ci, o: 'b', d, build: () => { const g = base(); stepKey(g, c.cs); return g; } });
+        lines.push({ c, ci, o: 'v', d, build: () => {
+          const g = base();
+          stepKey(g, c.cs); r.val.discard.forEach(k => stepKey(g, k)); stepKey(g, 'done');
+          if (hasKey(g, r.val.search)) { stepKey(g, r.val.search); stepKey(g, 'done'); } else r.fallbacks++;
+          return g;
+        } });
+      }
+    }
+    const eres = lines.length ? await run(lines, agents, name, enc) : [];
+    for (const ci of live) { if (rows[ci].val) { rows[ci].q.n = caught[ci].group === 'other' ? [] : null; } }
+    lines.forEach((L, li) => {
+      const x = eres[li], r = rows[L.ci], bad = !!x.error;
+      r.errors += bad;
+      r.q[L.o][L.d] = bad ? null : x.q;
+    });
+    // The check: the chosen option on a plain clone against the replay's winner and ending; the two seed sets.
+    let check;
+    if (cb.check) {
+      const cs = caught.slice(0, cb.check), b = { n: cs.length, match: 0, errors: 0, bad: [] };
+      const rs = cs.length ? await run(cs.map(c => ({ c, build: () => { const g = c.game.clone(); stepKey(g, c.chosen); return g; } })), agents, name, enc) : [];
+      rs.forEach((x, i) => {
+        const f = finals.get(cs[i].seed);
+        b.errors += !!x.error;
+        if (!x.error && f && x.w === f.winner && x.ending === f.ending) b.match++;
+        else b.bad.push({ seed: cs[i].seed, step: cs[i].step, line: [x.w, x.ending, x.error], actual: f ? [f.winner, f.ending] : null });
+      });
+      let overlap = 0, seeds = 0;
+      for (const c of caught) {
+        const ev = new Set(Array.from({ length: nE }, (_, d) => evalSeed(c, d)));
+        for (let r = 0; r < nS; r++) { seeds++; overlap += ev.has(selSeed(c, r)); }
+        seeds += ev.size;
+      }
+      check = { b, seeds: { decisions: caught.length, seeds, overlap } };
+    }
+    return { eligible, caught: caught.length, rows, seconds: (Date.now() - t0) / 1000, ...(check ? { check } : {}) };
+  };
+  return { onDecision, play };
+}
+
+// P29 (plan row P29, rl/p29_bench.py; cmd.koTrace = true, off: nothing runs; evaluation only, Prize and deck counts only): at the
+// first asked main-phase decision (no prompt open) of each own turn of BOTH seats, the seat's Prizes left and deck count are taken and
+// every legal option (at most 64) is played on a plain clone of the true state (no re-deal), then the pilot greedy on both seats to the
+// end of that turn (a Runner job with first + untilTurnEnd). A line takes a knockout if the seat's Prizes left fall before or at the
+// stop (or it wins by Prizes); it is known if the seat's deck count never fell at or before the first observation of the fall (the
+// mask hook sees every asked decision, the stop's too), else draw-dependent. play() returns one koTrace per game:
+// { [seat]: { turns: [[turn, availKnown, availAny, taken]], prizesLeftEnd, lines, lineErrs, chk: [n, bad] } }; taken: the seat's Prizes
+// left fell, by how many, between this turn's first decision and the next caught turn's (or the game's end); chk: the line of the option actually
+// played against taken (equal for a greedy game, which the clone replays exactly).
+const prizesLeft = (g, seat) => g.state.players.find(p => p.id === seat).prizes.reduce((a, z) => a + z.cards.length, 0);
+
+// P29's line labels (also P31's, koBranchCatch): every key of each caught decision played on a plain clone, then the pilot greedy on both
+// seats to the end of the turn. Returns { lines: [{ c, key }], rows: [{ err, minDeck, drop }] }; drop 1: a known knockout, 0: a draw-dependent
+// one, undefined: none (see above).
+async function koLines(cmd, caught, agents, name, enc) {
+  const lines = [];
+  caught.forEach(c => c.keys.forEach(key => lines.push({ c, key })));
+  const rows = lines.map(L => ({ err: false, minDeck: L.c.d0, drop: undefined }));
+  const seenAt = (L, row, g) => {       // known (1) or draw-dependent (0) at the first observed fall of the seat's Prizes left
+    const d = deckCount(g, L.c.seat);
+    if (d < row.minDeck) row.minDeck = d;
+    if (row.drop === undefined && prizesLeft(g, L.c.seat) < L.c.p0) row.drop = row.minDeck >= L.c.d0 ? 1 : 0;
+  };
+  const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: cmd.deckoutWin ?? 1,
+                                   mask: s => { seenAt(lines[s.job.tag], rows[s.job.tag], s.env.game); return null; } });
+  let q = 0;
+  const out = await runner.run(() => {
+    if (q >= lines.length) return null;
+    const i = q++, L = lines[i];
+    return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, first: L.key, untilTurnEnd: true,
+             fromGame: () => L.c.game.clone() };
+  }, agents, {});
+  for (const r of out.results) {
+    const L = lines[r.tag], row = rows[r.tag];
+    if (r.error) { row.err = true; continue; }
+    if (row.drop === undefined && (r.prizesLeft[L.c.seat] < L.c.p0 || (r.ending === 'prizes' && r.winner === L.c.seat))) row.drop = row.minDeck >= L.c.d0 ? 1 : 0;
+  }
+  return { lines, rows };
+}
+
+function koCatch(cmd) {
+  const caught = [], seen = new Set();
+  const onDecision = (s, answer) => {
+    const g = s.env.game, seat = s.t.playerId, turn = g.state.turn, id = s.job.seed + '|' + seat + '|' + turn;
+    if (g.decision().prompt || seen.has(id)) return;
+    seen.add(id);
+    const opts = s.env.current.options;
+    caught.push({ seed: s.job.seed, seat, turn, p0: prizesLeft(g, seat), d0: deckCount(g, seat), chosen: opts[answer.action].key,
+                  keys: [...new Set(opts.map(o => o.key))].slice(0, 64), game: g.clone(), decklists: s.env.decklists });
+  };
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now();
+    const { lines, rows } = await koLines(cmd, caught, agents, name, enc);
+    const by = new Map(), stats = { turns: caught.length, lines: lines.length, lineErrors: rows.filter(r => r.err).length };
+    const turnOf = new Map();             // caught -> { known, any, chosenTook }
+    lines.forEach((L, i) => {
+      const T = turnOf.get(L.c) || turnOf.set(L.c, { known: 0, any: 0, chosenTook: 0 }).get(L.c), row = rows[i];
+      if (row.drop === 1) T.known = 1;
+      if (row.drop !== undefined) T.any = 1;
+      if (L.key === L.c.chosen && !row.err) T.chosenTook = row.drop !== undefined ? 1 : 0;
+      const G = by.get(L.c.seed) || by.set(L.c.seed, {}).get(L.c.seed);
+      const S = G[L.c.seat] || (G[L.c.seat] = { turns: [], prizesLeftEnd: 0, lines: 0, lineErrs: 0, chk: [0, 0] });
+      S.lines++; S.lineErrs += row.err;
+    });
+    caught.forEach((c, i) => {            // caught is in play order, so the seat's next turn is the next entry with its seat
+      const next = caught.slice(i + 1).find(x => x.seed === c.seed && x.seat === c.seat);
+      const end = next ? next.p0 : (finals.get(c.seed) || { prizesLeft: { [c.seat]: c.p0 } }).prizesLeft[c.seat];
+      const taken = Math.max(c.p0 - end, 0), T = turnOf.get(c), S = by.get(c.seed)[c.seat];
+      S.turns.push([c.turn, T.known, T.any, taken]);
+      S.chk[0]++; S.chk[1] += T.chosenTook !== (taken > 0 ? 1 : 0);
+    });
+    for (const [seed, G] of by) for (const seat of Object.keys(G)) G[seat].prizesLeftEnd = (finals.get(seed) || { prizesLeft: {} }).prizesLeft[seat] ?? 0;
+    stats.seconds = (Date.now() - t0) / 1000;
+    return { by: seed => by.get(seed) || {}, stats };
+  };
+  return { onDecision, play };
+}
+
+// P31 (plan row P31, rl/p31_bench.py; cmd.koBranch = { targets: { "<job seed>": [[turn, 'declined' | 'taken'], ...] }, dets, seed, search, [check] },
+// off: nothing runs; evaluation only): at the job seat's first asked main-phase decision (no prompt) of each target turn, a copy of the true
+// state is caught (no re-deal; the same decision koCatch catches). play() then, per decision:
+//   1. labels the options as P29 does (koLines); K = the first moves whose line takes a known knockout (drop 1);
+//   2. a_take = the move in K the pilot ranks highest (its top 64); a_dec = the move played. A 'declined' decision whose a_dec is in K is
+//      counted and skipped. A 'taken' one (a_dec in K, so a_take = a_dec) is the calibration: it is read against a_dec = the pilot's
+//      best-ranked move that takes no Prize in its line (the decline it passed up), so that taking is compared with declining;
+//   3. runs the search once on the true state (PolicySearchAgent, cmd.koBranch.search = { k, dets, maxSteps, leaf }, CRN) and records its
+//      choice and whether it is in K;
+//   4. plays a_take and a_dec on `dets` common re-deals (Game.clone with the seat as viewer, one seed per decision and re-deal, as P24's
+//      holdCatch) greedy on both seats to the game's end through the Runner: q (win 1, loss 0, draw or cut 0.5), v (the pilot's value at the
+//      seat's next asked decision, (v + 1) / 2; q if the game ends first) and the ending.
+// Returns { rows, stats, [check] }. One row per caught decision: { seed, seat, turn, kind, p0 (Prizes the seat still needed), gameEnding,
+// [skip: 'chosenInK' | 'noRank' | 'notInK' | 'noAlt' | 'labelErr'], a_take, a_dec, K (its size), s, sDeclines, q: { take, dec }, v, end,
+// errors }. check = n: the first n decisions' chosen option also on a plain clone to the end, against the replay's winner and ending.
+function koBranchCatch(cmd, bySeed) {
+  const kb = cmd.koBranch, caught = [], seen = new Set();
+  const redeal = (c, r) => (kb.seed ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b) ^ Math.imul(r + 1, 0xc2b2ae35)) >>> 0;
+  const onDecision = (s, answer) => {
+    const targets = kb.targets[s.job.seed], g = s.env.game, seat = s.t.playerId, turn = g.state.turn;
+    if (!targets || seat !== bySeed.get(s.job.seed).iSeat || g.decision().prompt) return;
+    const id = s.job.seed + '|' + turn, T = targets.find(x => x[0] === turn);
+    if (!T || seen.has(id)) return;
+    seen.add(id);
+    const opts = s.env.current.options;
+    caught.push({ seed: s.job.seed, seat, turn, kind: T[1], step: g.steps, p0: prizesLeft(g, seat), d0: deckCount(g, seat), chosen: opts[answer.action].key,
+                  keys: [...new Set(opts.map(o => o.key))].slice(0, 64), rank: (answer.top || []).filter(a => a >= 0).map(a => opts[a].key),
+                  game: g.clone(), decklists: s.env.decklists });
+  };
+  const play = async (agents, name, enc, finals) => {
+    const t0 = Date.now(), { Env } = require('./env.js');
+    const { lines: ls, rows: lr } = await koLines(cmd, caught, agents, name, enc);
+    const stats = { caught: caught.length, labelLines: ls.length, labelErrs: lr.filter(r => r.err).length, branchLines: 0, branchErrs: 0,
+                    searched: 0, searchLines: 0, searchLineErrs: 0 };
+    const drop = new Map();                      // caught -> Map(key -> drop of its line)
+    const err = new Set();
+    ls.forEach((L, i) => {
+      const m = drop.get(L.c) || drop.set(L.c, new Map()).get(L.c);
+      if (lr[i].err) err.add(L.c); else m.set(L.key, lr[i].drop);
+    });
+    const finalOf = seed => finals.get(seed) || {};
+    const rows = caught.map(c => {
+      const m = drop.get(c), row = { seed: c.seed, seat: c.seat, turn: c.turn, kind: c.kind, p0: c.p0, gameEnding: finalOf(c.seed).ending, errors: 0 };
+      const K = new Set([...m].filter(([, d]) => d === 1).map(([k]) => k));
+      row.K = K.size;
+      row.take = c.rank.find(k => K.has(k));
+      if (err.has(c)) row.skip = 'labelErr';
+      else if (row.take === undefined) row.skip = 'noRank';
+      else if (c.kind === 'declined' && K.has(c.chosen)) row.skip = 'chosenInK';
+      else if (c.kind === 'taken' && !K.has(c.chosen)) row.skip = 'notInK';
+      else {
+        row.a_take = row.take;
+        row.a_dec = c.chosen;
+        if (c.kind === 'taken') {
+          row.a_dec = c.rank.find(k => m.has(k) && m.get(k) === undefined);
+          if (row.a_dec === undefined) row.skip = 'noAlt';
+        }
+      }
+      delete row.take;
+      return row;
+    });
+    const live = caught.map((c, i) => i).filter(i => !rows[i].skip);
+    // 3. The search at the true state, a few decisions at a time (each search holds up to k x dets copies).
+    const sc = kb.search || {};
+    for (let a = 0; a < live.length; a += 4) {
+      await Promise.all(live.slice(a, a + 4).map(async i => {
+        const c = caught[i], r = rows[i];
+        try {
+          const env = new Env(enc, { u8: true });
+          env.game = c.game.clone(); env.decklists = c.decklists;
+          const t = env.observe();
+          const sa = new PolicySearchAgent(new RemotePilot(0, sc.k || 64), enc, { k: sc.k || 64, dets: sc.dets || 4, maxSteps: sc.maxSteps || 40, crn: true,
+            leaf: sc.leaf || 'minus', seed: (kb.seed ^ Math.imul(c.seed, 0x9e3779b1) ^ Math.imul(c.step + 1, 0x85ebca6b)) >>> 0 });
+          const out = await sa.act([{ obs: t.obs, legal: t.legal, env }]);
+          r.s = env.current.options[out[0].action].key;
+          const K = [...drop.get(c)].filter(([, d]) => d === 1).map(([k]) => k);
+          r.sDeclines = !K.includes(r.s);
+          stats.searched++; stats.searchLines += sa.stats.lines; stats.searchLineErrs += sa.stats.lineErrors;
+        } catch (e) { r.errors++; r.sError = String(e.message || e); }
+      }));
+    }
+    // 4. The branches on the common re-deals, to the game's end.
+    const brs = [];
+    for (const i of live) for (const o of ['take', 'dec']) for (let d = 0; d < kb.dets; d++) brs.push({ i, o, d, key: rows[i]['a_' + o], seed: redeal(caught[i], d) });
+    const run = async lines => {
+      const out = lines.map(() => ({}));
+      let q = 0;
+      const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: 1 });
+      const onDec = (s, answer) => {
+        if (s.t.playerId === lines[s.job.tag].c.seat && out[s.job.tag].v === undefined) out[s.job.tag].v = (answer.value + 1) / 2;   // as P24
+      };
+      const res = await runner.run(() => {
+        if (q >= lines.length) return null;
+        const i = q++, L = lines[i];
+        return { seats: { 1: name, 2: name }, seed: i, tag: i, decklists: L.c.decklists, first: L.key,
+                 fromGame: () => L.seed === null ? L.c.game.clone() : L.c.game.clone(new Rng(L.seed), L.c.seat) };
+      }, agents, { onDecision: onDec });
+      for (const r of res.results) {
+        const row = out[r.tag], me = lines[r.tag].c.seat, w = r.winner;
+        row.w = w; row.ending = r.ending; row.error = r.error || null;
+        row.q = w === me ? 1 : w === 1 || w === 2 ? 0 : 0.5;
+        if (row.v === undefined) row.v = row.q;
+      }
+      return out;
+    };
+    const res = brs.length ? await run(brs.map(b => ({ ...b, c: caught[b.i] }))) : [];
+    for (const i of live) rows[i].q = { take: [], dec: [] }, rows[i].v = { take: [], dec: [] }, rows[i].end = { take: [], dec: [] };
+    brs.forEach((b, li) => {
+      const x = res[li], r = rows[b.i], bad = !!x.error;
+      stats.branchLines++; stats.branchErrs += bad; r.errors += bad;
+      r.q[b.o][b.d] = bad ? null : x.q; r.v[b.o][b.d] = bad ? null : +x.v.toFixed(5); r.end[b.o][b.d] = bad ? null : x.ending;
+    });
+    let check;
+    if (kb.check) {                             // the chosen option on a plain clone against the replay's winner and ending
+      const cs = caught.slice(0, kb.check), b = { n: cs.length, match: 0, errors: 0, bad: [] };
+      const rs = cs.length ? await run(cs.map(c => ({ c, key: c.chosen, seed: null }))) : [];
+      rs.forEach((x, i) => {
+        const f = finalOf(cs[i].seed);
+        b.errors += !!x.error;
+        if (!x.error && x.w === f.winner && x.ending === f.ending) b.match++;
+        else b.bad.push({ seed: cs[i].seed, step: cs[i].step, line: [x.w, x.ending, x.error], actual: [f.winner, f.ending] });
+      });
+      check = b;
+    }
+    stats.seconds = (Date.now() - t0) / 1000;
+    return { rows, stats, ...(check ? { check } : {}) };
+  };
+  return { onDecision, play };
 }
 
 // Plays the listed games and reports each one's result (rl/gpu_matrix.py, rl/metagame.py). Deck i is
@@ -425,7 +977,7 @@ async function games(cmd) {
   const pilot = (i, rec) => {
     const slot = cmd.slots ? cmd.slots[i] : 0;
     const name = (rec ? 'r' : 'o') + slot;
-    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy);
+    if (!agents[name]) agents[name] = new RemoteAgent(slot, encoding, !!cmd.greedy, cmd.policyLog || cmd.holdBranch || cmd.koBranch || cmd.p33Branch ? 64 : null);   // policyLog, holdBranch, koBranch, p33Branch: below
     return name;
   };
   // C138: cmd.loopSearch = { k, dets, maxSteps, seed }; a job with lsearch: true has both seats played by LoopSearchAgent, as
@@ -444,7 +996,8 @@ async function games(cmd) {
   const plainJobs = js ? cmd.jobs.filter(j => !j.search) : cmd.jobs;
   // A job with bot: "simplebot" has deck j played by SimpleBot instead of a model (pilots with memory, which have no
   // ONNX export, against SimpleBot; log #76).
-  const bots = { simplebot: () => new SimpleBotAgent() };
+  // F0: "tbot" (T-bot, env/agents.js) beside it; a job with botI has deck i (not j) played by that bot.
+  const bots = { simplebot: () => new SimpleBotAgent(), tbot: () => new TBotAgent() };
   const nextJob = () => {
     if (k >= plainJobs.length) return null;
     const job = plainJobs[k++];
@@ -453,9 +1006,10 @@ async function games(cmd) {
     const rec = !!cmd.out && job.rec !== false;
     const seat = i => {
       if (job.lsearch && ls) return lsName(cmd.slots ? cmd.slots[i] : 0, rec);   // C138: a searched game, both seats
-      if (!job.bot || i !== job.j) return pilot(i, rec);
-      if (!agents['bot:' + job.bot]) agents['bot:' + job.bot] = bots[job.bot]();
-      return 'bot:' + job.bot;
+      const bn = job.bot && i === job.j ? job.bot : job.botI && i === job.i ? job.botI : null;
+      if (!bn) return pilot(i, rec);
+      if (!agents['bot:' + bn]) agents['bot:' + bn] = bots[bn]();
+      return 'bot:' + bn;
     };
     return { deckA: a.cards, deckB: b.cards, deckName: a.name, deckBName: b.name, seed: job.seed,
              seats: { 1: seat(ia), 2: seat(ib) },
@@ -486,8 +1040,25 @@ async function games(cmd) {
     dmS.masked++; dmS.removed += s.t.legal.length - keep.length;
     return dm.dry ? null : keep;
   };
+  // trainerMask (F0, evaluation only; opt-in { deck: 0 | 1 }, off: nothing changes): the seat holding that job deck (deck 0 is job.i,
+  // at seat iSeat) is offered only its non-Trainer legal options whenever one exists; plays counts that seat's chosen 'trainer|' options.
+  const tm = cmd.trainerMask || null;
+  const tmS = tm ? { asked: 0, masked: 0, empty: 0, plays: 0 } : null;
+  const tmJobs = tm ? new Map(cmd.jobs.map(j => [j.seed, j])) : null;
+  const tmSeat = s => { const j = tmJobs.get(s.job.seed); return tm.deck === 0 ? j.iSeat : 3 - j.iSeat; };
+  const tmMask = !tm ? dmMask : s => {
+    const base = dmMask ? dmMask(s) : null, legal = base || s.t.legal;
+    if (s.t.playerId !== tmSeat(s)) return base;
+    tmS.asked++;
+    const opts = s.env.current.options;
+    const keep = legal.filter(a => !opts[a].key.startsWith('trainer|'));
+    if (keep.length === legal.length) return base;
+    if (!keep.length) { tmS.empty++; return base; }
+    tmS.masked++;
+    return keep;
+  };
   const runner = new Runner(enc, { concurrency: cmd.concurrency || 64, deckoutWin: cmd.deckoutWin ?? 1,
-                                   maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0, mask: dmMask });
+                                   maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0, mask: tmMask });
   // Searched games (log #148): both seats of deck i's model slot played by PolicySearchAgent (k candidates from the slot's
   // top k, dets re-dealt copies each, lines greedy to the end of the turn, scored by the slot's value), in a second Runner
   // run alongside the plain one (a Runner waits for every agent's answer each step, so a search's many line requests
@@ -515,7 +1086,10 @@ async function games(cmd) {
               score: js.score || 'value',                                             // C132's "prizes" score, off by default
               horizon: js.horizon || 1, lineOpponent: js.lineOpponent || null,        // C132b's horizon and line opponent
               searchKey: js.searchKey || null, allTrainers: !!js.allTrainers,       // C136's trigger; C138's candidate rule
-              trace: !!js.trace });                                                   // C202 Amendment 3's rule-9 check
+              trace: !!js.trace,                                                      // C202 Amendment 3's rule-9 check
+              leaf: js.leaf || 'minus',                                               // V4: the leaf's side (env/agents.js)
+              // P3: a path stem; this worker appends its searched roots' lines to <stem>-<pid>.jsonl (env/agents.js rootLog)
+              rootLog: js.rootLog ? (o => fs.appendFileSync(`${js.rootLog}-${process.pid}.jsonl`, JSON.stringify(o) + String.fromCharCode(10))) : null });
         }
         return 's' + slot;
       };
@@ -523,7 +1097,8 @@ async function games(cmd) {
     };
     const sRunner = new Runner(enc, { concurrency: js.concurrency || cmd.concurrency || 64,
                                       deckoutWin: cmd.deckoutWin ?? 1, maxTurns: cmd.maxTurns || 0, roundTurns: cmd.roundTurns || 0 });
-    const o = await sRunner.run(nextSearch, searchers, { record: new Set() });
+    // deckTrace (plan row D8o, opt-in) and koTrace (P29): the searched games traced too; onDecSearch is defined below and set before searchRun is called
+    const o = await sRunner.run(nextSearch, searchers, { record: new Set(), ...(cmd.deckTrace || cmd.koTrace ? { onDecision: onDecSearch } : {}) });
     sSeconds = (Date.now() - s0) / 1000;
     return o;
   };
@@ -584,16 +1159,122 @@ async function games(cmd) {
     }
     return c;
   };
-  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDec }), searchRun()]);
-  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDec });
+  // watch (plan row D1, rl/pair_bench.py; opt-in, off: nothing runs): card full names. Each plain game's result then carries
+  // watched { seat: n }, the copies of those names still in that seat's deck or face-down Prizes at the game's last asked decision.
+  const wt = cmd.watch ? { names: new Set(cmd.watch), by: new Map() } : null;
+  const onDecW = !wt ? onDec : (s, answer, k) => {
+    const c = {};
+    for (const p of s.env.game.state.players) c[p.id] = [p.deck, ...p.prizes].reduce((n, z) => n + z.cards.filter(x => wt.names.has(x.fullName)).length, 0);
+    wt.by.set(s.job.seed, c);
+    if (onDec) onDec(s, answer, k);
+  };
+  // policyLog (plan row P0, rl/policy_mass.py; opt-in, off: nothing runs): a file. The plain games' pilots then ask for their top-64
+  // reply (the same move is played), and each main-phase decision with two or more legal options appends one JSON line: seed, seat,
+  // game turn, the acting player's deck and hand sizes, every legal option's key with the policy's probability (best first; the
+  // first 64), and the option played.
+  const pl = cmd.policyLog || null;
+  const onDecP = !pl ? onDecW : (s, answer, k) => {
+    if (!s.env.game.decision().prompt && s.t.legal.length >= 2 && answer.top && answer.topLp) {
+      const opts = s.env.current.options, me = s.env.game.state.players.find(p => p.id === s.t.playerId);
+      fs.appendFileSync(pl, JSON.stringify({ seed: s.job.seed, seat: s.t.playerId, turn: s.env.game.state.turn, deck: me.deck.cards.length,
+        hand: me.hand.cards.length, n: s.t.legal.length, opts: answer.top.map((a, i) => [opts[a].key, +Math.exp(answer.topLp[i]).toFixed(5)]),
+        played: opts[answer.action].key }) + '\n');
+    }
+    if (onDecW) onDecW(s, answer, k);
+  };
+  const bySeed = new Map(cmd.jobs.map(j => [j.seed, j]));
+  // deckTrace (plan row P23, rl/p23_bench.py; opt-in, off: nothing runs; evaluation only, deck counts only): for each plain game's
+  // job seat (iSeat), (1) reach7: an asked decision with its deck at 7 cards or fewer; (2) thinPlays: main-phase moves after which
+  // its own deck was smaller (at the seat's next main-phase decision this turn, or the opponent's next decision; a later turn's
+  // draw discards it), bucketed by the deck before [<=7, 8-15, >=16], and thin7; (3) at main-phase decisions with deck <= 7, each
+  // option played out on a clone (its prompts answered 0): restraint [decisions with a thinning and a non-thinning option,
+  // those where the chosen option thins], turns7 [turns with a thinning option, those where no chosen move thinned]; (4) probes, probeErrors.
+  const dt = cmd.deckTrace ? new Map() : null;
+  const deckOf = (g, seat) => g.state.players.find(p => p.id === seat).deck.cards.length;
+  const onDecT = !dt ? onDecP : (s, answer, k) => {
+    const seat = bySeed.get(s.job.seed).iSeat, g = s.env.game, dec = g.decision(), turn = g.state.turn;
+    const T = dt.get(s.job.seed) || dt.set(s.job.seed, { reach7: 0, thinPlays: [0, 0, 0], thin7: 0, restraint: [0, 0], probes: 0,
+      probeErrors: 0, turns: new Map(), pend: null }).get(s.job.seed);
+    const mine = s.t.playerId === seat, main = !dec.prompt, deck = deckOf(g, seat);
+    if (T.pend && (main || !mine)) {                   // the pending move's result: counted unless a later turn's own draw came first
+      if (!mine || T.pend.turn === turn) {
+        if (deckOf(g, seat) < T.pend.deck) {
+          T.thinPlays[T.pend.deck <= 7 ? 0 : T.pend.deck <= 15 ? 1 : 2]++;
+          if (T.pend.deck <= 7) T.thin7 = 1;
+        }
+      }
+      T.pend = null;
+    }
+    if (mine && deck <= 7) T.reach7 = 1;
+    if (mine && main) {
+      T.pend = { deck, turn };
+      if (deck <= 7 && s.t.legal.length >= 2) {
+        const chosen = s.env.current.options[answer.action].key, thin = new Set(), keep = new Set();
+        for (const o of dec.options) {
+          T.probes++;
+          try {
+            const g2 = g.clone(), i2 = g2.decision().options.findIndex(x => x.key === o.key);
+            g2.step(i2);
+            for (let n = 0; n < 50 && !g2.done; n++) {
+              const d2 = g2.decision();
+              if (!d2 || !d2.prompt || d2.playerId !== seat || g2.state.turn !== turn) break;
+              g2.step(0);
+            }
+            (deckOf(g2, seat) < deck ? thin : keep).add(o.key);
+          } catch (e) { T.probeErrors++; }
+        }
+        const tt = T.turns.get(turn) || T.turns.set(turn, [0, 0]).get(turn);
+        if (thin.size) tt[0] = 1;
+        if (thin.has(chosen)) tt[1] = 1;
+        if (thin.size && keep.size) { T.restraint[0]++; T.restraint[1] += thin.has(chosen) ? 1 : 0; }
+      }
+    }
+    if (onDecP) onDecP(s, answer, k);
+  };
+  const dtrace = seed => {
+    const T = dt.get(seed) || { reach7: 0, thinPlays: [0, 0, 0], thin7: 0, restraint: [0, 0], probes: 0, probeErrors: 0, turns: new Map() };
+    const ts = [...T.turns.values()].filter(v => v[0]);
+    return { reach7: T.reach7, thinPlays: T.thinPlays, thin7: T.thin7, restraint: T.restraint, turns7: [ts.length, ts.filter(v => !v[1]).length],
+             probes: T.probes, probeErrors: T.probeErrors };
+  };
+  const hold = cmd.holdBranch ? holdCatch(cmd, bySeed) : null;      // P24: chained like the hooks above
+  const onDecH0 = !hold ? onDecT : (s, answer, k) => { if (onDecT) onDecT(s, answer, k); hold.onDecision(s, answer); };
+  const tc = cmd.trainerCheck ? trainerCheck(cmd, tokens) : null;      // P25 (env/trainer_check.js): chained like the hooks above
+  const onDecH = !tc ? onDecH0 : (s, answer, k) => { if (onDecH0) onDecH0(s, answer, k); tc.onDecision(s, answer, k); };
+  const sd = cmd.stateDump ? stateDump(cmd) : null;      // P26 (env/state_dump.js): chained like the hooks above
+  const onDecS = !sd ? onDecH : (s, answer, k) => { if (onDecH) onDecH(s, answer, k); sd.onDecision(s, answer); };
+  const tsr = cmd.trainerSearch ? trainerSearch(cmd, enc, bySeed) : null;      // P27 (env/trainer_search.js): chained like the hooks above
+  const onDecR = !tsr ? onDecS : (s, answer, k) => { if (onDecS) onDecS(s, answer, k); tsr.onDecision(s, answer); };
+  const csb = cmd.csBranch ? csCatch(cmd, bySeed) : null;      // P28: chained like the hooks above
+  const onDecC = !csb ? onDecR : (s, answer, k) => { if (onDecR) onDecR(s, answer, k); csb.onDecision(s, answer); };
+  const kt = cmd.koTrace ? koCatch(cmd) : null;      // P29: chained after the last hook; the searched games get it with deckTrace's
+  const onDecK = !kt ? onDecC : (s, answer, k) => { if (onDecC) onDecC(s, answer, k); kt.onDecision(s, answer); };
+  const kbr = cmd.koBranch ? koBranchCatch(cmd, bySeed) : null;      // P31: chained after P29's
+  const onDecB = !kbr ? onDecK : (s, answer, k) => { if (onDecK) onDecK(s, answer, k); kbr.onDecision(s, answer); };
+  const p33 = cmd.p33Branch ? p33Branch(cmd, enc, bySeed) : null;      // P33 (env/p33_branch.js): chained after P31's
+  const onDecP33 = !p33 ? onDecB : (s, answer, k) => { if (onDecB) onDecB(s, answer, k); p33.onDecision(s, answer); };
+  const onDecT2 = !tm ? onDecP33 : (s, answer, k) => {       // F0: the masked seat's chosen Trainer plays (must be 0)
+    if (onDecP33) onDecP33(s, answer, k);
+    if (s.t.playerId === tmSeat(s) && s.env.current.options[answer.action].key.startsWith('trainer|')) tmS.plays++;
+  };
+  const onDecSearch = (s, answer, k) => { if (cmd.deckTrace) onDecT(s, answer, k); if (kt) kt.onDecision(s, answer); };
+  if (searchJobs.length) [out, sOut] = await Promise.all([runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT2 }), searchRun()]);
+  else out = await runner.run(nextJob, agents, { record: cmd.out ? recorded : new Set(), onDecision: onDecT2 });
+  const trainerSearchOut = tsr ? await tsr.search(RemotePilot, PolicySearchAgent) : null;
+  const holdBranch = hold ? await hold.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
+  const csBranch = csb ? await csb.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, { winner: r.winner, ending: r.ending }]))) : null;
+  const koOut = kt ? await kt.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map([...out.results, ...(sOut ? sOut.results : [])].map(r => [r.seed, r]))) : null;
+  const koBranch = kbr ? await kbr.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, r]))) : null;
+  const p33Out = p33 ? await p33.play({ h0: new RemoteAgent(0, encoding, true) }, 'h0', enc, new Map(out.results.map(r => [r.seed, r])), RemotePilot, PolicySearchAgent) : null;
   const probes = cmd.out ? await pc.search() : undefined;
   if (cmd.out) fs.writeFileSync(cmd.out, packRollout(out.rec, 0, { encoding, actionSize: enc.MAX_CAND }));
-  const bySeed = new Map(cmd.jobs.map(j => [j.seed, j]));
   const row = (r, extra) => {
     const job = bySeed.get(r.seed);
     return { i: job.i, j: job.j, iSeat: job.iSeat, seed: job.seed, winner: r.winner, ending: r.ending, turns: r.turns,
              prizesLeft: r.prizesLeft, steps: r.steps, error: r.error, ...(r.roundT !== undefined ? { roundT: r.roundT } : {}),
-             ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}), ...extra };
+             ...(tp && !extra.search ? { tplay: tplay(r.seed), tplaySeat: tplaySeat(r.seed), turnSeat: turnSeat(r.seed) } : {}),
+             ...(wt && !extra.search ? { watched: wt.by.get(r.seed) || null } : {}),
+             ...(dt ? { deckTrace: dtrace(r.seed) } : {}), ...(koOut ? { koTrace: koOut.by(r.seed) } : {}), ...extra };          // searched games traced too (D8o)
   };
   const results = out.results.map(r => row(r, {}));
   if (sOut) results.push(...sOut.results.map(r => row(r, { search: true })));
@@ -604,18 +1285,22 @@ async function games(cmd) {
       for (const [k, v] of Object.entries(s.stats[q])) a[q][k] = (a[q][k] || 0) + v;
     }
     return a;
-  }, { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, seconds: sSeconds,
+  }, { searches: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0, seconds: sSeconds, leafOwn: 0, leafOther: 0,   // D8p: where leaves fall
+       cands: 0, opt9: 0, opt13: 0, opt17: 0, opt25: 0, leafBoth: 0, leafDiffer: 0,                 // V4's counters (env/agents.js)
        ...(js.score === 'prizes' ? { pCmp: 0, pChosen: 0, pValue: 0, pWorse: 0 } : {}),            // C132's check
        ...(js.lineOpponent ? { oppActs: 0, oppBad: 0 } : {}) }) : null;                            // C132b's check
   return { ok: true, games: results.length, seconds: (Date.now() - t0) / 1000, results,
            ...(cmd.out ? { out: cmd.out, transitions: out.rec.action.length } : {}), ...(js ? { searchStats } : {}),
            ...(dmS ? { drawMask: dmS } : {}),                                                   // C206's counters
+           ...(tmS ? { trainerMask: tmS } : {}),                                                // F0's counters
+           ...(agents['bot:tbot'] ? { tbotStats: agents['bot:tbot'].stats } : {}),              // F0: T-bot's counts
            ...(ls ? { loopSearch: Object.entries(agents).filter(([n]) => n.startsWith('ls')).reduce((a, [, x]) => ({
              decisions: a.decisions + x.stats.decisions, searched: a.searched + x.stats.searched,
              changed: a.changed + x.searcher.stats.changed, lines: a.lines + x.searcher.stats.lines,
              lineErrors: a.lineErrors + x.searcher.stats.lineErrors, capped: a.capped + x.searcher.stats.capped }),
              { decisions: 0, searched: 0, changed: 0, lines: 0, lineErrors: 0, capped: 0 }) } : {}),
-           ...(probes ? { probes } : {}) };
+           ...(probes ? { probes } : {}), ...(holdBranch ? { holdBranch } : {}), ...(csBranch ? { csBranch } : {}), ...(koOut ? { koStats: koOut.stats } : {}), ...(koBranch ? { koBranch } : {}), ...(tc ? { trainerCheck: tc.result() } : {}),
+           ...(trainerSearchOut ? { trainerSearch: trainerSearchOut } : {}), ...(p33Out ? { p33Branch: p33Out } : {}) };
 }
 
 // Ground-truth action values for the credit diagnostic (notes/scripts/credit_diag.py, log #75); evaluation only.
@@ -732,6 +1417,7 @@ F.readFrames(process.stdin, (type, payload) => {
     const K = header.k || 0;                     // a top-k reply (log #148): K options a row, -1 past its legal ones
     resolve(Array.from({ length: header.n }, (_, i) => ({ action: arrays.action[i], logp: arrays.logp[i], value: arrays.value[i],
                                                           sampled: arrays.sampled ? arrays.sampled[i] : 1,
+                                                          ...(arrays.value_other ? { valueOther: arrays.value_other[i] } : {}),   // V4
                                                           ...(K && arrays.top ? { top: Array.from(arrays.top.subarray(i * K, (i + 1) * K)).filter(a => a >= 0) } : {}),
                                                           ...(K && arrays.top_lp ? { topLp: Array.from(arrays.top_lp.subarray(i * K, (i + 1) * K)).filter(x => x > -1e8) } : {}) })));   // C133
     return;
@@ -751,6 +1437,15 @@ F.readFrames(process.stdin, (type, payload) => {
       if (msg.cmd === 'collect') { F.writeJson(process.stdout, await collect(msg)); return; }
       if (msg.cmd === 'games') { F.writeJson(process.stdout, await games(msg)); return; }
       if (msg.cmd === 'qprobe') { F.writeJson(process.stdout, await qprobe(msg)); return; }
+      // An extension command (opt-in; plan row P6): none is registered unless a hook worker (env/tools/p6_worker.js) adds
+      // one to global.__workerCommands before requiring this file, and then the handler gets the classes it needs. With none
+      // registered nothing changes.
+      const ext = (global.__workerCommands || {})[msg.cmd];
+      if (ext) {
+        tokens.history = msg.history || 0; tokens.chain = msg.chain || 0; tokens.canon = msg.canon || 0;
+        F.writeJson(process.stdout, await ext(msg, { RemoteAgent, RemotePilot, Runner, tokens, PolicySearchAgent, Rng }));
+        return;
+      }
       throw new Error('unknown command ' + msg.cmd);
     } catch (e) {
       F.writeJson(process.stdout, { ok: false, error: String(e && e.stack || e) });

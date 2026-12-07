@@ -943,7 +943,7 @@ def chain_inputs(m, rng, B, K, rows=True, n_cards=None):
 
 def check_chain(failures, table, text, rng):
     """The chain head (rl/token_model.py chain = K): (a) a chain-0 pilot's outputs are bit-identical with the last K
-    candidate rows filled or not; (b) a chain-16 pilot grown from C49-sd (runs/pilot/C49-sd/checkpoint.pt, when present)
+    candidate rows filled or not; (b) a chain-16 pilot grown from C49-sd (runs/baseline/C49-sd/checkpoint.pt, when present)
     gives C49-sd's logits and value within 1e-5 in fp32, in torch and through the ONNX export; (c) with chain_cross.proj
     perturbed the outputs depend on the rows (and not before); (d) the GPU server's trim (rl/remote.py trim_inputs) gives
     the full-width forward's outputs, its replies match it, and its guard raises for a chain pilot served no chain rows."""
@@ -1035,7 +1035,7 @@ def check_chain(failures, table, text, rng):
           f"chain_cross.proj perturbed they change the logits and value; ONNX matches; the server's trim keeps the rows "
           f"(outputs within {(tl[:, :M][vm] - full[0][:, :M][vm]).abs().max():.1e}), its replies match, its guard raises")
     # (b) C49-sd grown to chain 16
-    src = Path("runs/pilot/C49-sd/checkpoint.pt")
+    src = Path("runs/baseline/C49-sd/checkpoint.pt")
     if not src.exists():
         print("chain head: no runs/pilot/C49-sd checkpoint here; the growth check is skipped")
         return
@@ -1191,7 +1191,7 @@ def check_p1(failures):
     lg = torch.cat([F.pad(o[0], (0, 1000 - o[0].shape[1]), value=-1e9) for o in outs])
     if not (torch.equal(lg, ref["logits"]) and torch.equal(torch.cat([o[1] for o in outs]), ref["value"])):
         failures.append("P1: with every option off the outputs are not bit-identical to the baseline")
-    spec = importlib.util.spec_from_file_location("p1_gates", "notes/scripts/p1_gates.py")
+    spec = importlib.util.spec_from_file_location("p1_gates", "notes/scripts-archive/p1_gates.py")
     g = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(g)
     m, err = g.build_p1("ar/data/start.pt")

@@ -508,6 +508,13 @@ def main(argv=None):
     ap.add_argument("--probe-dets", type=int, default=4, help="--search-distill: re-dealt copies shared by the moves (CRN)")
     ap.add_argument("--distill-tau", type=float, default=0.1, help="--search-distill: target pi * exp(clip((q - mean q) / tau))")
     ap.add_argument("--distill-clip", type=float, default=1.0, help="--search-distill: the clip of (q - mean q) / tau")
+    ap.add_argument("--init-grown", action="store_true",
+                    help="--init-from through load_grown: encoder blocks beyond the checkpoint's start as the identity (C213 = P4)")
+    ap.add_argument("--probe-trainer-only", action="store_true",
+                    help="--search-distill: only decisions where a Trainer play is legal (C137's, as rl.metagame; C214 = P2)")
+    ap.add_argument("--distill-margin", type=float, default=None,
+                    help="--search-distill: C137's hard target where the best searched move beats the pilot's top-1 by this "
+                         "or more (ppo_update), as rl.metagame; unset: C49's soft target (C214 = P2)")
     ap.add_argument("--round-turns", type=round_turns, default=0,
                     help='the 2000 round rule (log #160): "T" cuts every game at turn T, "A-B" draws T per deal from A..B; '
                          'an unfinished game goes to the player with more Prizes taken, rewards are the event points')
@@ -546,7 +553,10 @@ def main(argv=None):
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
     start = 0
     ckpt = run / "checkpoint.pt"
-    if args.init_from:
+    if args.init_from and getattr(args, "init_grown", False):   # C213 = P4: a deeper pilot grown from the checkpoint
+        missing = load_grown(model, torch.load(ROOT / args.init_from, map_location=device)["model"])
+        print(f"init-grown: {len(missing)} new weights ({sorted({'.'.join(k.split('.')[:2]) for k in missing})}), extra blocks at identity")
+    elif args.init_from:
         # Layers the checkpoint lacks (extra candidate blocks) keep their identity initialization.
         missing, unexpected = model.load_state_dict(torch.load(ROOT / args.init_from, map_location=device)["model"],
                                                     strict=False)
@@ -573,7 +583,9 @@ def main(argv=None):
                      "concurrency": args.concurrency, "deckoutWin": args.deckout_win, "seed": args.seed * 1_000_003 + it * 1009 + w,
                      **({"roundTurns": args.round_turns} if getattr(args, "round_turns", 0) else {}),
                      **({"probe": {"p": args.probe_p, "k": args.probe_k, "dets": args.probe_dets, "maxSteps": 40,
-                                   "seed": args.seed * 7919 + it}} if getattr(args, "search_distill", 0) else {}),
+                                   "seed": args.seed * 7919 + it,
+                                   **({"trainerOnly": True} if getattr(args, "probe_trainer_only", False) else {})}}
+                        if getattr(args, "search_distill", 0) else {}),
                      "matchups": matchups, "opponents": [{"spec": "self", "weight": 1.0}],
                      "out": str(run / f"rollout_w{w}.bin"), "history": getattr(args, "history", 0),
                      "chain": getattr(args, "chain", 0),

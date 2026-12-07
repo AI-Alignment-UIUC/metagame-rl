@@ -358,6 +358,9 @@ def main(argv=None):
                     help="--search-distill: only decisions where a Trainer play is legal (C137)")
     ap.add_argument("--distill-tau", type=float, default=0.1, help="--search-distill, soft: target pi * exp(clip((q - mean q) / tau))")
     ap.add_argument("--distill-clip", type=float, default=1.0, help="--search-distill, soft: the clip of (q - mean q) / tau")
+    ap.add_argument("--dump-probes", action="store_true",
+                    help="--search-distill, P1 (notes/plan-orthogonal.csv): after the first iteration's games, keep its rollout "
+                         "files and each worker's probes as a fixed buffer (buffer_w*.bin, buffer.json) and end before PPO")
     ap.add_argument("--distill-margin", type=float, default=None,
                     help="--search-distill: C137's hard target, the best-scored searched move where it beats the pilot's top-1 by "
                          "this or more (rl/train.py ppo_update); unset: C49's soft target")
@@ -747,6 +750,15 @@ def main(argv=None):
             distill = None
             if args.search_distill:                      # C137: the workers' search targets, per transition (rl/train.py)
                 batch["probe_c"], batch["probe_q"], distill = probe_targets(replies, rolls, args.probe_k)
+                if args.dump_probes:                     # P1: exactly what PPO would train on, made by the start net; nothing updates
+                    for w_, r_ in enumerate(replies):
+                        os.replace(r_["out"], run / f"buffer_w{w_}.bin")
+                    (run / "buffer.json").write_text(json.dumps({
+                        "iter": it, "seed": args.seed, "probe_k": args.probe_k, "init_from": args.init_from, "info": info,
+                        "workers": [{"bin": f"buffer_w{w_}.bin", "probes": r_.get("probes") or []} for w_, r_ in enumerate(replies)]}),
+                        encoding="utf-8")
+                    print(f"dump-probes: {recorded} transitions, {distill['probes']} probes in {run}; ending before PPO", flush=True)
+                    return
             if args.win_turn_cost:                       # --win-turn-cost (C130): sooner full wins pay more; off skips it
                 batch["reward"] = win_speed(batch["reward"], batch["obs.glob"].reshape(recorded, -1)[:, 0],
                                             args.win_turn_cost, args.win_floor)
